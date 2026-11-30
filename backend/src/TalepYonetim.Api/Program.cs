@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using TalepYonetim.Api.Contracts;
 using TalepYonetim.Api.Errors;
+using TalepYonetim.Api.OpenApiTransformers;
 using TalepYonetim.Identity;
 using TalepYonetim.Reporting;
 using TalepYonetim.Reporting.Endpoints;

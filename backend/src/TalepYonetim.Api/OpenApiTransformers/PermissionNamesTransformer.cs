@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 using TalepYonetim.Identity.Contracts;
 
-namespace TalepYonetim.Api.Contracts;
+namespace TalepYonetim.Api.OpenApiTransformers;
 
 /// <summary>
 /// Spec 0003: publishes the permission names as a <c>Permission</c> string enum and types the user's
