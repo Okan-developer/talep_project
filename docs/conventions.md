@@ -81,6 +81,9 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
 - İstemci tarafı iptal (AbortController / zaman aşımı) sunucuda `RequestAborted`'a bağlı işi de
   iptal eder — tamamlanması gereken yan etkiler (çıkışta oturum iptali gibi) istek iptal token'ına
   bağlanmaz — from review 0002 round 2 M-1.
+- Windows'ta büyük/küçük harf ayrımı olmadığından `OpenApi/` kaynak klasörü derleme çıktısı
+  `openapi/` ile çakışır — kaynak klasörüne farklı bir ad verin (ör. `OpenApiTransformers/`) —
+  from plan 0003 A-1.
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:
