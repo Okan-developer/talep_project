@@ -27,6 +27,14 @@ export type SystemStatus = components['schemas']['SystemStatus'];
 export type AuthSession = components['schemas']['AuthSession'];
 export type CurrentUser = components['schemas']['CurrentUser'];
 export type DemoUser = components['schemas']['DemoUserView'];
+export type Category = components['schemas']['CategoryView'];
+export type ItUnit = components['schemas']['ItUnit'];
+export type Priority = components['schemas']['Priority'];
+export type RequestStatus = components['schemas']['RequestStatus'];
+export type RequestSummary = components['schemas']['RequestSummaryView'];
+export type RequestPage = components['schemas']['RequestPageView'];
+export type RequestDetail = components['schemas']['RequestDetailView'];
+export type CreateRequestInput = components['schemas']['CreateRequestInput'];
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 

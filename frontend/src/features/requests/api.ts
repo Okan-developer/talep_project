@@ -1,0 +1,99 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  apiClient,
+  withTimeout,
+  type Category,
+  type CreateRequestInput,
+  type RequestDetail,
+  type RequestPage,
+} from '@/shared/api/client';
+
+export const requestsQueryKey = ['requests'] as const;
+
+async function call<T>(
+  signal: AbortSignal | undefined,
+  send: (signal: AbortSignal) => Promise<{ data?: T; response: Response }>,
+): Promise<{ data?: T; response: Response }> {
+  const timeout = withTimeout(signal);
+  try {
+    return await timeout.race(send(timeout.signal));
+  } finally {
+    timeout.dispose();
+  }
+}
+
+/** The categories of both IT units, in their defined order (spec 0004, R-1). */
+export function useCategories() {
+  return useQuery({
+    queryKey: ['categories'],
+    queryFn: async ({ signal }): Promise<Category[]> => {
+      const { data, response } = await call(signal, (s) =>
+        apiClient.GET('/api/catalog/categories', { signal: s }),
+      );
+      if (!response.ok || !data) throw new Error(`Categories request failed (${response.status})`);
+      return data;
+    },
+    staleTime: Infinity,
+  });
+}
+
+/** One page of the user's own requests (spec 0004, R-7). */
+export function useMyRequests(page: number) {
+  return useQuery({
+    queryKey: [...requestsQueryKey, 'mine', page],
+    queryFn: async ({ signal }): Promise<RequestPage> => {
+      const { data, response } = await call(signal, (s) =>
+        apiClient.GET('/api/requests/mine', { params: { query: { page } }, signal: s }),
+      );
+      if (!response.ok || !data) throw new Error(`My requests failed (${response.status})`);
+      return data;
+    },
+  });
+}
+
+/** A request by its number; `null` when the server says it is not found (spec 0004, R-8). */
+export function useRequest(number: string) {
+  return useQuery({
+    queryKey: [...requestsQueryKey, 'detail', number],
+    queryFn: async ({ signal }): Promise<RequestDetail | null> => {
+      const { data, response } = await call(signal, (s) =>
+        apiClient.GET('/api/requests/{number}', { params: { path: { number } }, signal: s }),
+      );
+      if (response.status === 404) return null;
+      if (!response.ok || !data) throw new Error(`Request detail failed (${response.status})`);
+      return data;
+    },
+  });
+}
+
+export type CreateOutcome =
+  | { kind: 'created'; request: RequestDetail }
+  | { kind: 'invalid'; errors: Record<string, string[]> }
+  | { kind: 'failed' };
+
+/** Sends the new-request form; field errors come back as data, not as a thrown error. */
+export function useCreateRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreateRequestInput): Promise<CreateOutcome> => {
+      try {
+        const timeout = withTimeout(undefined);
+        const { data, error, response } = await timeout
+          .race(apiClient.POST('/api/requests', { body: input, signal: timeout.signal }))
+          .finally(() => timeout.dispose());
+        if (response.status === 201 && data) return { kind: 'created', request: data };
+        if (response.status === 400 && error && 'errors' in error && error.errors) {
+          return { kind: 'invalid', errors: error.errors as Record<string, string[]> };
+        }
+        return { kind: 'failed' };
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    onSuccess: async (outcome) => {
+      // the new request shows at the top of "Taleplerim" without a manual reload (G6)
+      if (outcome.kind === 'created')
+        await queryClient.invalidateQueries({ queryKey: requestsQueryKey });
+    },
+  });
+}

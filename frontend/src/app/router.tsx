@@ -1,6 +1,10 @@
+import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
+import { MyRequestsPage } from '@/features/requests/MyRequestsPage';
+import { NewRequestPage } from '@/features/requests/NewRequestPage';
+import { RequestDetailPage } from '@/features/requests/RequestDetailPage';
 import { LOGIN_PATH } from '@/shared/auth/returnTo';
 import { AppShell } from './AppShell';
 import { navItems } from './navigation';
@@ -8,6 +12,12 @@ import { ComingSoonPage } from './pages/ComingSoonPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { GuestOnly, RequireAuth } from './RequireAuth';
 import { RequirePermission } from './RequirePermission';
+
+/** Menu items whose screen exists; the others still show "Bu ekran hazırlanıyor". */
+export const screens: Record<string, ReactNode> = {
+  '/taleplerim': <MyRequestsPage />, // spec 0004
+  '/talepler/yeni': <NewRequestPage />, // spec 0004
+};
 
 export const routes: RouteObject[] = [
   {
@@ -32,10 +42,12 @@ export const routes: RouteObject[] = [
               path: item.path,
               element: (
                 <RequirePermission permission={item.permission}>
-                  <ComingSoonPage title={item.label} />
+                  {screens[item.path] ?? <ComingSoonPage title={item.label} />}
                 </RequirePermission>
               ),
             })),
+          // spec 0004: the detail of one's own request; the server decides what is visible (R-8)
+          { path: '/talepler/:requestNumber', element: <RequestDetailPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
