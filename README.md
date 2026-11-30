@@ -55,6 +55,10 @@ Komutlar repo kökünden çalıştırılır. Her biri ayrı bir terminalde açı
    listesinden bir kullanıcıya tıklayın (ya da aşağıdaki tablodan e-posta ve parolayı girin).
    Genel Bakış ekranındaki **Sistem Durumu** kartında "API: Çalışıyor", "Veritabanı: Erişilebilir"
    ve "Departman sayısı: 6" görünmelidir; menüde yalnızca kullanıcının rolüne açık öğeler bulunur.
+5. Menüden **Yeni Talep Oluştur**'u açın: BT birimini, kategoriyi ve önceliği seçip başlık ve
+   açıklamayı yazın, **Talep Oluştur**'a basın. Talep `TLP-<yıl>-000001` gibi bir numarayla
+   oluşur ve detayı açılır; **Taleplerim** listesinde de görünür. Kullanıcı yalnızca kendi
+   taleplerini görür.
 
 ### Demo kullanıcılar (yalnızca Development)
 

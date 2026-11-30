@@ -35,6 +35,10 @@ açık tek yüzey olarak bir `Contracts` bölümü bulunur. Tek PostgreSQL verit
 Paylaşılan çekirdek (`SharedKernel`): Result tipi, hata modeli, `TimeProvider` kullanımı,
 domain event altyapısı. İş kuralı içermez.
 
+Spec 0004 ile ilk dilimleri gelenler: Katalog (7 demo kategori, adımsız akış), Talep (oluşturma,
+Talep No, geçmiş, kendi taleplerini listeleme ve detay; görünürlük filtresinde yalnızca Talep Sahibi
+kuralı) ve Denetim (yalnızca eklenen `audit.audit_log`; ekranı henüz yok).
+
 ### Frontend
 | Bölüm | Sorumluluk |
 |---|---|
@@ -49,7 +53,9 @@ domain event altyapısı. İş kuralı içermez.
   çağrıyla kullanır (ör. Talep → Katalog: "bu kategorinin onay akışını getir").
 - Bildirim ve Denetim, Talep ve Kimlik modüllerinin yayınladığı **süreç içi domain event'lerle**
   beslenir. Event işleyicileri **aynı transaction içinde** çalışır: işlem geri alınırsa bildirim ve
-  denetim kaydı da geri alınır.
+  denetim kaydı da geri alınır. İşlemi başlatan modül transaction'ı istek kapsamındaki
+  `ModuleTransaction`'a koyar; diğer modülün DbContext'i aynı bağlantıya ve transaction'a katılır
+  (`SharedKernel`: `DomainEventPublisher`, `IDomainEventSubscriber<T>`; spec 0004).
 - Onay verme/reddetme, atama ve durum değişikliği **Talep modülü içinde tek transaction'da** yapılır.
 - Raporlama, diğer modüllerin `Contracts` altında yayınladığı salt okuma sorgu arayüzlerini (ya da
   o modülün tanımladığı salt okuma view'larını) kullanır; tablolara doğrudan erişmez.

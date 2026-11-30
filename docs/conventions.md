@@ -53,8 +53,10 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
 ## Data rules
 - Zaman: DB'de `timestamptz` (UTC); kodda `DateTimeOffset` kullanılır ve "şimdi" yalnızca
   `TimeProvider`'dan alınır. Ekranda `Europe/Istanbul` saat dilimi ve `tr-TR` biçimi kullanılır.
-- Kimlikler: UUID v7. Talep No ayrı bir anahtardır; yıl bazlı bir DB sequence'tan atomik olarak
-  üretilir (BR-13).
+- Kimlikler: UUID v7. Talep No ayrı bir anahtardır; yılın sayaç satırından
+  (`requests.request_number_counter`), talebi oluşturan transaction içinde atomik olarak üretilir
+  (BR-13). Satır kilidi eşzamanlı talepleri sıraya sokar; geri alınan bir talep numarasını da geri
+  verir, bu yüzden numaralar boşluksuzdur. Yıl, oluşturma anının Europe/Istanbul yılıdır (spec 0004).
 - Eşzamanlılık: `Request` üzerinde iyimser eşzamanlılık (PostgreSQL `xmin`) kullanılır.
   `RequestApproval` için (talep, adım sırası) unique kısıtı vardır. Çakışma 409 döner (BR-8).
 - SLA ve gecikme hesabı takvim günüyle yapılır.
@@ -81,6 +83,8 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
 - İstemci tarafı iptal (AbortController / zaman aşımı) sunucuda `RequestAborted`'a bağlı işi de
   iptal eder — tamamlanması gereken yan etkiler (çıkışta oturum iptali gibi) istek iptal token'ına
   bağlanmaz — from review 0002 round 2 M-1.
+- .NET regex'inde `\d` yalnızca 0–9 değildir, başka yazı sistemlerinin rakamlarını da eşler —
+  biçim doğrulamasında `[0-9]` yazın — from plan 0004 BUILD (`RequestNumber`).
 - Windows'ta büyük/küçük harf ayrımı olmadığından `OpenApi/` kaynak klasörü derleme çıktısı
   `openapi/` ile çakışır — kaynak klasörüne farklı bir ad verin (ör. `OpenApiTransformers/`) —
   from plan 0003 A-1.
