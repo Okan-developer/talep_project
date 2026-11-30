@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 using Shouldly;
 
 namespace TalepYonetim.IntegrationTests;
@@ -145,6 +146,51 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
     }
 
     [Fact]
+    public async Task Logout_StillEndsTheSession_WhenTheClientGivesUpWhileTheServerIsBusy()
+    {
+        // The browser stops waiting for logout after 10 s (A-4c). The server must finish ending the
+        // session anyway: a cancelled request must not cancel the revocation (review round 2, M-1).
+        var ct = TestContext.Current.CancellationToken;
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        await host.SeedUserAsync(Email, "SoftwareStaff");
+        using var client = host.CreateHttpsClient();
+        var (_, refresh) = await AuthClient.SignInAsync(client, Email);
+
+        // Another transaction holds the session's row, so the logout's revocation has to wait.
+        await using var blocker = new NpgsqlConnection(connectionString);
+        await blocker.OpenAsync(ct);
+        await using var hold = await blocker.BeginTransactionAsync(ct);
+        await using (var lockRow = new NpgsqlCommand("SELECT 1 FROM identity.refresh_token FOR UPDATE", blocker, hold))
+        {
+            await lockRow.ExecuteNonQueryAsync(ct);
+        }
+
+        using var giveUp = new CancellationTokenSource();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        request.Headers.Add("Cookie", $"{AuthClient.CookieName}={refresh}");
+        var logout = client.SendAsync(request, giveUp.Token);
+        await WaitUntilAsync(connectionString, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", ct);
+        await giveUp.CancelAsync();
+        // Give a request-bound revocation time to be cancelled before the row is released. Too short a
+        // pause could only let the unfixed code pass, never fail the fixed code.
+        await Task.Delay(TimeSpan.FromSeconds(1), ct);
+        await hold.CommitAsync(ct);
+        try
+        {
+            (await logout).Dispose(); // the test server may still answer once the handler is done
+        }
+        catch (OperationCanceledException)
+        {
+            // the client gave up — expected
+        }
+
+        await WaitUntilAsync(connectionString, "SELECT count(*) FROM identity.refresh_token WHERE revoked_at IS NOT NULL", ct);
+        using var afterwards = await AuthClient.PostWithCookieAsync(client, RefreshPath, refresh);
+        await AssertSessionExpiredAsync(afterwards);
+    }
+
+    [Fact]
     public async Task Logout_WithoutACookie_StillSucceeds()
     {
         await using var host = await StartAsync();
@@ -160,6 +206,25 @@ public sealed class SessionTests(PostgresFixture postgres) : IClassFixture<Postg
         var host = new AuthTestHost(await postgres.CreateDatabaseAsync(), time: time);
         await host.SeedUserAsync(Email, "SoftwareStaff");
         return host;
+    }
+
+    /// <summary>Polls <paramref name="countSql"/> on a fresh connection until it counts at least one row (at most 10 s).</summary>
+    private static async Task WaitUntilAsync(string connectionString, string countSql, CancellationToken ct)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            await using var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync(ct);
+            await using var command = new NpgsqlCommand(countSql, connection);
+            if ((long)(await command.ExecuteScalarAsync(ct))! > 0)
+            {
+                return;
+            }
+
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, $"timed out waiting for: {countSql}");
+            await Task.Delay(50, ct);
+        }
     }
 
     private static async Task AssertSessionExpiredAsync(HttpResponseMessage response)

@@ -95,9 +95,12 @@ public static class AuthEndpoints
         return TypedResults.Ok(result.Value.Session);
     }
 
-    private static async Task<NoContent> LogoutAsync(LogoutHandler handler, HttpContext http, CancellationToken cancellationToken)
+    // Not bound to RequestAborted: the browser gives up on logout after 10 s, and a client that stops
+    // waiting must not cancel the revocation half-way (review 0002 round 2, M-1). The database
+    // command timeout still bounds the work.
+    private static async Task<NoContent> LogoutAsync(LogoutHandler handler, HttpContext http)
     {
-        await handler.HandleAsync(http.Request.Cookies[RefreshCookie], cancellationToken);
+        await handler.HandleAsync(http.Request.Cookies[RefreshCookie], CancellationToken.None);
         ClearRefreshCookie(http);
         return TypedResults.NoContent();
     }
