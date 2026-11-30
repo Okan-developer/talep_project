@@ -11,6 +11,8 @@ uygulamasıdır. Tek repoda iki ayrı proje vardır:
   üzerinden bağlanır.
 
 API sözleşmesi backend'in OpenAPI çıktısıdır; frontend tipleri ve istemcisi bu çıktıdan üretilir.
+İzin adları da sözleşmede `Permission` listesi olarak yayımlanır; frontend izinleri yalnızca bu
+üretilmiş tiple kullanır, elle yazılmış izin dizgisi tipi yoktur (spec 0003).
 Gerekçe: ADR 0001 (modüler monolit + ayrı SPA).
 
 ## Modules / components and ownership
