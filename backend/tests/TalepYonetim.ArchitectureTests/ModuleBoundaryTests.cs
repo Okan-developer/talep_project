@@ -2,8 +2,11 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using NetArchTest.Rules;
 using Shouldly;
+using TalepYonetim.Audit;
+using TalepYonetim.Catalog;
 using TalepYonetim.Identity;
 using TalepYonetim.Reporting;
+using TalepYonetim.Requests;
 
 namespace TalepYonetim.ArchitectureTests;
 
@@ -16,6 +19,9 @@ public sealed class ModuleBoundaryTests
     [
         new("Identity", typeof(IdentityModule).Assembly, "TalepYonetim.Identity", "identity"),
         new("Reporting", typeof(ReportingModule).Assembly, "TalepYonetim.Reporting", null),
+        new("Catalog", typeof(CatalogModule).Assembly, "TalepYonetim.Catalog", "catalog"), // spec 0004
+        new("Requests", typeof(RequestsModule).Assembly, "TalepYonetim.Requests", "requests"), // spec 0004
+        new("Audit", typeof(AuditModule).Assembly, "TalepYonetim.Audit", "audit"), // spec 0004
     ];
 
     public static TheoryData<string, string> ModulePairs()

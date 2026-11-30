@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Text.Json;
+using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -49,21 +51,14 @@ public static class AuthEndpoints
     }
 
     private static async Task<Results<Ok<AuthSession>, ValidationProblem, ProblemHttpResult>> LoginAsync(
-        LoginInput input, LoginHandler handler, HttpContext http, CancellationToken cancellationToken)
+        LoginInput input, LoginHandler handler, IValidator<LoginInput> validator, HttpContext http, CancellationToken cancellationToken)
     {
-        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        if (string.IsNullOrWhiteSpace(input.Email))
+        var validation = await validator.ValidateAsync(input, cancellationToken);
+        if (!validation.IsValid)
         {
-            errors["email"] = [ValidationMessages.RequiredField];
-        }
-
-        if (string.IsNullOrEmpty(input.Password))
-        {
-            errors["password"] = [ValidationMessages.RequiredField];
-        }
-
-        if (errors.Count > 0)
-        {
+            var errors = validation.Errors
+                .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName))
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray(), StringComparer.Ordinal);
             return TypedResults.ValidationProblem(
                 errors,
                 title: ValidationMessages.Title,

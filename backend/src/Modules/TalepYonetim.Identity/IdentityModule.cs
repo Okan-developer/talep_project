@@ -26,6 +26,7 @@ public static class IdentityModule
             configuration.GetConnectionString("Default"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", IdentityDbContext.Schema)));
         services.AddScoped<IDepartmentDirectory, DepartmentDirectory>();
+        services.AddScoped<IUserDirectory, UserDirectory>(); // spec 0004: the requester's department
 
         services.TryAddTimeProvider();
         services
@@ -53,6 +54,7 @@ public static class IdentityModule
         services.AddScoped<RefreshTokenStore>();
         services.AddScoped<SessionIssuer>();
         services.AddScoped<LoginHandler>();
+        services.AddScoped<FluentValidation.IValidator<LoginInput>, LoginInputValidator>(); // backlog B-8
         services.AddScoped<RefreshHandler>();
         services.AddScoped<LogoutHandler>();
         return services;
