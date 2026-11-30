@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { AuthSession, CurrentUser, DemoUser, SystemStatus } from '@/shared/api/client';
+import type { Permission } from '@/shared/auth/permissions';
 
 export const healthyStatus: SystemStatus = { api: 'up', database: 'available', departmentCount: 6 };
 
@@ -15,7 +16,7 @@ export function statusResponse(status: SystemStatus) {
 }
 
 /** What the backend's role → permission map grants (spec 0002, R-11 table). */
-const rolePermissions: Record<string, string[]> = {
+const rolePermissions: Record<string, Permission[]> = {
   Requester: [],
   DepartmentManager: ['approvals.view'],
   SoftwareStaff: ['assignments.view_own'],

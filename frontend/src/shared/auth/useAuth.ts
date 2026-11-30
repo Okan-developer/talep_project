@@ -1,5 +1,6 @@
 import { createContext, use } from 'react';
 import type { CurrentUser } from '@/shared/api/client';
+import type { Permission } from './permissions';
 
 export type LoginOutcome =
   | { ok: true }
@@ -12,7 +13,7 @@ export interface AuthContextValue {
   /** The session ended without a logout: the login screen tells the user (spec 0002, R-8). */
   sessionExpired: boolean;
   /** Whether the user holds a permission — for showing or hiding UI only; the server decides. */
-  can: (permission: string) => boolean;
+  can: (permission: Permission) => boolean;
   login: (email: string, password: string) => Promise<LoginOutcome>;
   logout: () => Promise<void>;
 }

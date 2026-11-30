@@ -13,6 +13,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import type { Permission } from '@/shared/auth/permissions';
 import { tr } from '@/shared/i18n/tr';
 
 export interface NavItem {
@@ -20,7 +21,7 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   /** The permission that shows the item (spec 0002, R-11); none = every signed-in user. */
-  permission?: string;
+  permission?: Permission;
 }
 
 /**

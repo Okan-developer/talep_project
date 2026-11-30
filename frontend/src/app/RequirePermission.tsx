@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Permission } from '@/shared/auth/permissions';
 import { useAuth } from '@/shared/auth/useAuth';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 
@@ -7,7 +8,7 @@ export function RequirePermission({
   permission,
   children,
 }: {
-  permission?: string;
+  permission?: Permission;
   children: ReactNode;
 }) {
   const { can } = useAuth();

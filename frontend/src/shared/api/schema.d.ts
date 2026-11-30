@@ -118,7 +118,7 @@ export interface components {
             fullName: string;
             email: string;
             roles: string[];
-            permissions: string[];
+            permissions: components["schemas"]["Permission"][];
         };
         /** @enum {unknown} */
         DatabaseStatus: "available" | "unavailable";
@@ -143,6 +143,8 @@ export interface components {
             email: null | string;
             password: null | string;
         };
+        /** @enum {string} */
+        Permission: "approvals.view" | "requests.view_unit" | "assignments.view_own" | "requests.view_all" | "reports.view" | "admin.users" | "admin.categories" | "admin.workflows" | "admin.settings";
         SystemStatus: {
             api: components["schemas"]["ApiStatus"];
             database: components["schemas"]["DatabaseStatus"];
