@@ -14,22 +14,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
 
-- **B-1** — Git deposu, uzak sunucu (remote) ve CI henüz yok; bootstrap çıktısı commit'lenmedi
-  (`chore/bootstrap` bekliyor). Full green'in nereden geleceği (CI ya da yerel full koşu,
-  `docs/testing.md` rule 6) ve `chore/bootstrap`'ın nasıl merge edileceği depo verildiğinde
-  kararlaştırılır — Source: bootstrap 2026-11-20 — Severity: Medium — Recommendation: depo
-  verildiğinde ilk iş olarak bootstrap çıktısını `chore/bootstrap` branch'ine commit'leyip PR ile
-  `main`'e almak; CI'da `.github/workflows/check.yml` ile full profil + `./scripts/doctor --strict`
-  — Deferred by: proje sahibi, 2026-11-20, depo daha sonra verilecek
 - **B-2** — Kişisel veri (KVKK) hassas alanı: gerçek kullanıcı verisine geçilmeden önce
   `docs/domain.md` Sensitive areas'a eklenmeli — Source: bootstrap 2026-11-20 — Severity: Medium
   — Recommendation: gerçek veriye geçiş spec'inden önce eklemek — Deferred by: proje sahibi,
   2026-11-20, ilk aşama demo veriyle çalışıyor
-- **B-3** — ProblemDetails `title`/`detail` İngilizce üretiliyor; `docs/conventions.md` (Error
-  handling) Türkçe istiyor — Source: spec 0001, review round 1 (backend/src/TalepYonetim.Api/Program.cs:10,24)
-  — Severity: Info — Recommendation: hata yanıtı içeren ilk spec'te (muhtemelen 0002) Türkçe mesaj
-  kataloğuyla `AddProblemDetails(CustomizeProblemDetails)` — Deferred by: Okan Özkan, 2026-11-23,
-  spec 0001'in hiçbir kriteri hata yanıtı içermiyor
 - **B-4** — AC-10 görünür odak için otomatik test yok; kanıt yalnızca `theme.css` `:focus-visible`
   kuralı ve ekran görüntüsü — Source: spec 0001, VERIFY G-2 (frontend/src/styles/theme.css) —
   Severity: Low — Recommendation: `theme-contrast.test.ts` tarzında `:focus-visible` kuralının
@@ -43,3 +31,24 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Source: spec 0001, VERIFY G-6 (frontend/src/app/pages/NotFoundPage.tsx) — Severity: Info —
   Recommendation: EmptyState başlığı bu sayfada başlık rolü taşımasın ya da farklı metin kullansın
   — Deferred by: Okan Özkan, 2026-11-23, üretim kodu değişikliği; sayfalar işlendiğinde ele alınır
+- **B-7** — `refresh_token` tablosu temizlenmiyor; her yenileme yeni satır ekliyor — Source: spec 0002,
+  review round 1 L-5 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/RefreshTokenStore.cs) —
+  Severity: Low — Recommendation: süresi 7 günden fazla geçmiş satırları silen periyodik temizlik —
+  Deferred by: Okan Özkan, 2026-11-27, hiçbir kriteri etkilemiyor; üretime geçiş spec'inde ele alınır
+- **B-8** — Login girdisi endpoint'te elle doğrulanıyor; docs/security.md FluentValidation ya da
+  DataAnnotations diyor — Source: spec 0002, review round 1 I-3
+  (backend/src/Modules/TalepYonetim.Identity/Endpoints/AuthEndpoints.cs) — Severity: Info —
+  Recommendation: girdi alan bir sonraki uçla birlikte doğrulama mekanizmasına taşımak — Deferred by:
+  Okan Özkan, 2026-11-27, doğrulama sunucuda var ve AC-3 karşılanıyor
+- **B-9** — Development'taki demo kullanıcı listesinin (`GET /api/auth/demo-users`) 7 kullanıcıyı ve
+  çalışan parolayı döndürdüğünü doğrulayan backend testi yok; frontend testi MSW fixture kullanıyor —
+  Source: spec 0002, VERIFY F-1 (backend/src/Modules/TalepYonetim.Identity/Endpoints/AuthEndpoints.cs) —
+  Severity: Low — Recommendation: Development host'ta "liste 7 kullanıcı döndürür ve her biri dönen
+  parolayla giriş yapar" entegrasyon testi — Deferred by: Okan Özkan, 2026-11-30, AC-6 bu commit'te
+  gerçek API gözlemiyle kanıtlandı; yalnızca regresyon koruması eksik
+- **B-10** — İzin adları backend (`Permissions.*`) ile frontend (`navigation.ts`, test fixture'ı)
+  arasında birbirine sabitlenmemiş; bir backend sabitinin değeri değişirse testler yeşil kalır, menü
+  öğesi sessizce kaybolur — Source: spec 0002, VERIFY F-2 (backend `Permissions`,
+  frontend/src/app/navigation.ts) — Severity: Low — Recommendation: izin stringlerini literal olarak
+  sabitleyen backend testi ya da OpenAPI'den üretilen paylaşılan sabitler — Deferred by: Okan Özkan,
+  2026-11-30, bugünkü değerler gerçek `/me` yanıtıyla eşleşiyor (VERIFY gözlemi)

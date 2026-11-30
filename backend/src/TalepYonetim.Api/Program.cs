@@ -1,13 +1,22 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using TalepYonetim.Api.Errors;
 using TalepYonetim.Identity;
 using TalepYonetim.Reporting;
 using TalepYonetim.Reporting.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddProblemDetails();
+// The build-time OpenAPI generator starts this host too; it must not touch the database, and it
+// never issues a token, so it gets a throwaway signing key instead of failing the key check.
+var isOpenApiGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+if (isOpenApiGeneration)
+{
+    builder.Configuration["Jwt:SigningKey"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
+}
+
+builder.Services.AddTurkishProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -22,21 +31,28 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseRateLimiter();
+// Explicit, after the status-code pages, so a bodyless 401/403 becomes a Turkish ProblemDetails (spec 0002, R-12).
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
+app.MapIdentityEndpoints(app.Environment.IsDevelopment());
 app.MapSystemStatusEndpoints();
 
-// The build-time OpenAPI generator starts this host too; it must not touch the database.
-var isOpenApiGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 if (!isOpenApiGeneration)
 {
     try
     {
         await app.Services.MigrateIdentityModuleAsync(CancellationToken.None);
+        if (app.Environment.IsDevelopment())
+        {
+            await app.Services.SeedIdentityDemoUsersAsync(CancellationToken.None); // spec 0002, R-2
+        }
     }
 #pragma warning disable CA1031 // the API must start without a database (spec 0001, AC-5)
     catch (Exception exception)
