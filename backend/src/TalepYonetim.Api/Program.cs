@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using TalepYonetim.Api.Contracts;
 using TalepYonetim.Api.Errors;
 using TalepYonetim.Identity;
 using TalepYonetim.Reporting;
@@ -17,7 +18,7 @@ if (isOpenApiGeneration)
 }
 
 builder.Services.AddTurkishProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<PermissionNamesTransformer>()); // spec 0003
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));

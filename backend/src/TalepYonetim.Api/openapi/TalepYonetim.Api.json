@@ -201,7 +201,7 @@
           "permissions": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Permission"
             }
           }
         }
@@ -300,6 +300,20 @@
             ]
           }
         }
+      },
+      "Permission": {
+        "enum": [
+          "approvals.view",
+          "requests.view_unit",
+          "assignments.view_own",
+          "requests.view_all",
+          "reports.view",
+          "admin.users",
+          "admin.categories",
+          "admin.workflows",
+          "admin.settings"
+        ],
+        "type": "string"
       },
       "SystemStatus": {
         "required": [
