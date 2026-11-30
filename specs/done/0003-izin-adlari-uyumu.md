@@ -1,6 +1,6 @@
 # Spec 0003 — İzin adları uyumu (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0003-plan.md`
 - Self-critique: done
@@ -20,32 +20,32 @@ ondan üretilen frontend tipiyle sağlanır (S1-B); frontend test verisi de ayn�
 kapsam yalnızca izin adlarıdır (S3). Öz-eleştiri G1–G3 işlendi (2026-11-30).
 
 ## Changed behavior
-- [ ] CB-1 — API sözleşmesi, kullanıcının izin listesindeki her değerin backend'in tanımlı izin
+- [x] CB-1 — API sözleşmesi, kullanıcının izin listesindeki her değerin backend'in tanımlı izin
   adlarından biri olduğunu, adların tam listesiyle yayımlar; liste backend'deki tanımla birebir
   aynıdır, eksik ya da fazla ad yoktur (bugün 9 ad). Kanıt: yayımlanan listeyi backend'deki tanımla
   karşılaştıran otomatik backend testi.
-- [ ] CB-2 — Frontend menüsünde bir öğenin gerektirdiği izin, yalnızca bu yayımlanan adlardan biri
+- [x] CB-2 — Frontend menüsünde bir öğenin gerektirdiği izin, yalnızca bu yayımlanan adlardan biri
   olabilir: listede olmayan bir ad yazılırsa `scripts/check` kırmızı biter.
-- [ ] CB-3 — Backend'de bir izin adı değiştirilir, eklenir ya da kaldırılırsa:
+- [x] CB-3 — Backend'de bir izin adı değiştirilir, eklenir ya da kaldırılırsa:
   (a) frontend'in sözleşmeden üretilen tipi yenilenmemişse `scripts/check` kırmızı biter;
   (b) tip yenilendiğinde menü ya da frontend test verisi artık var olmayan bir adı kullanıyorsa
   `scripts/check` kırmızı biter. Kanıt: VERIFY'da `Permissions.ReportsView` değerinin kasıtlı
   değiştirilmesi (spec 0002 F-2'deki deneyin tekrarı) önce (a)'yı, tip yenilenince (b)'yi
   kırmızıya döndürür. Yeni bir adın eklenip tipin yenilenmesi tek başına hata değildir.
-- [ ] CB-4 — Frontend test verisindeki rol → izin tablosu da yalnızca yayımlanan adları
+- [x] CB-4 — Frontend test verisindeki rol → izin tablosu da yalnızca yayımlanan adları
   kullanabilir; listede olmayan bir ad yazılırsa `scripts/check` kırmızı biter.
 
 ## Preserved behavior
-- [ ] PB-1 — 7 demo kullanıcının her biri için menü, spec 0002 R-11 tablosundaki öğeleri ve
+- [x] PB-1 — 7 demo kullanıcının her biri için menü, spec 0002 R-11 tablosundaki öğeleri ve
   yalnızca onları, spec 0001 sırasıyla göstermeye devam eder; çok rollü kullanıcı birleşimi görür
   (spec 0002 AC-14 testleri değişmeden yeşil).
-- [ ] PB-2 — Gereken izni olmayan girişli kullanıcının izin isteyen bir işleme isteği Türkçe "yetki
+- [x] PB-2 — Gereken izni olmayan girişli kullanıcının izin isteyen bir işleme isteği Türkçe "yetki
   yok" yanıtıyla reddedilmeye, rol → izin eşlemesi bugünkü gibi kalmaya devam eder (spec 0002 AC-13
   testleri değişmeden yeşil).
-- [ ] PB-3 — Oturum açan kullanıcının bilgisi (`/me` ve giriş/yenileme yanıtındaki kullanıcı)
+- [x] PB-3 — Oturum açan kullanıcının bilgisi (`/me` ve giriş/yenileme yanıtındaki kullanıcı)
   bugünkü alanları ve değerleriyle döner; izin değerleri bugünkü dizgilerle aynıdır (değişen
   yalnızca sözleşmedeki tip tanımıdır).
-- [ ] PB-4 — Menüsünde olmayan bir adresi elle açan kullanıcı "Bu sayfayı görüntüleme yetkiniz
+- [x] PB-4 — Menüsünde olmayan bir adresi elle açan kullanıcı "Bu sayfayı görüntüleme yetkiniz
   yok" ekranını görmeye devam eder (spec 0002 AC-15 testi değişmeden yeşil).
 
 ## Out of scope
@@ -58,7 +58,7 @@ kapsam yalnızca izin adlarıdır (S3). Öz-eleştiri G1–G3 işlendi (2026-11-
   alanın parçasıdır.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
