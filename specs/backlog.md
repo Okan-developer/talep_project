@@ -40,3 +40,15 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (backend/src/Modules/TalepYonetim.Identity/Endpoints/AuthEndpoints.cs) — Severity: Info —
   Recommendation: girdi alan bir sonraki uçla birlikte doğrulama mekanizmasına taşımak — Deferred by:
   Okan Özkan, 2026-11-27, doğrulama sunucuda var ve AC-3 karşılanıyor
+- **B-9** — Development'taki demo kullanıcı listesinin (`GET /api/auth/demo-users`) 7 kullanıcıyı ve
+  çalışan parolayı döndürdüğünü doğrulayan backend testi yok; frontend testi MSW fixture kullanıyor —
+  Source: spec 0002, VERIFY F-1 (backend/src/Modules/TalepYonetim.Identity/Endpoints/AuthEndpoints.cs) —
+  Severity: Low — Recommendation: Development host'ta "liste 7 kullanıcı döndürür ve her biri dönen
+  parolayla giriş yapar" entegrasyon testi — Deferred by: Okan Özkan, 2026-11-30, AC-6 bu commit'te
+  gerçek API gözlemiyle kanıtlandı; yalnızca regresyon koruması eksik
+- **B-10** — İzin adları backend (`Permissions.*`) ile frontend (`navigation.ts`, test fixture'ı)
+  arasında birbirine sabitlenmemiş; bir backend sabitinin değeri değişirse testler yeşil kalır, menü
+  öğesi sessizce kaybolur — Source: spec 0002, VERIFY F-2 (backend `Permissions`,
+  frontend/src/app/navigation.ts) — Severity: Low — Recommendation: izin stringlerini literal olarak
+  sabitleyen backend testi ya da OpenAPI'den üretilen paylaşılan sabitler — Deferred by: Okan Özkan,
+  2026-11-30, bugünkü değerler gerçek `/me` yanıtıyla eşleşiyor (VERIFY gözlemi)

@@ -1,6 +1,6 @@
 # Spec 0002 — Kimlik ve yetki
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -144,78 +144,78 @@ spec'e işlenmiştir.
   edilemez.
 
 ## Acceptance criteria
-- [ ] AC-1 — Development'ta boş veritabanına karşı başlatılan backend R-2'deki 7 demo kullanıcıyı
+- [x] AC-1 — Development'ta boş veritabanına karşı başlatılan backend R-2'deki 7 demo kullanıcıyı
   departman ve rolleriyle oluşturur; ikinci başlatmada sayı 7 kalır. Development dışında başlatılan
   backend hiçbir demo kullanıcı oluşturmaz ve demo kullanıcı listesi istendiğinde bulunamadı döner.
-- [ ] AC-2 — Doğru e-posta ve parolayla giriş yapan kullanıcı kabuğa ulaşır; üst barda adı ve
+- [x] AC-2 — Doğru e-posta ve parolayla giriş yapan kullanıcı kabuğa ulaşır; üst barda adı ve
   "Çıkış" görünür. E-posta farklı büyük/küçük harfle ya da baş/son boşlukla girildiğinde de giriş
   başarılıdır.
-- [ ] AC-3 — Yanlış parola ve kayıtlı olmayan e-posta aynı yanıtı ve aynı "E-posta ya da parola
+- [x] AC-3 — Yanlış parola ve kayıtlı olmayan e-posta aynı yanıtı ve aynı "E-posta ya da parola
   hatalı." mesajını üretir; girilen e-posta korunur, parola temizlenir. Boş e-posta ya da parola ile
   gönderimde alanın altında Türkçe zorunlu alan mesajı görünür ve backend'e istek gitmez; backend de
   boş alanları Türkçe doğrulama hatasıyla reddeder.
-- [ ] AC-4 — Üst üste 5 başarısız denemeden sonra 6. deneme (doğru parolayla da) kilit mesajını ve
+- [x] AC-4 — Üst üste 5 başarısız denemeden sonra 6. deneme (doğru parolayla da) kilit mesajını ve
   kalan dakikayı döner; 15 dakika sonra doğru parola kabul edilir. 4 başarısız denemeden sonraki
   başarılı giriş sayacı sıfırlar (ardından gelen 4 hatalı deneme kilitlemez).
-- [ ] AC-5 — Aynı istemci adresinden bir dakika içinde 11. giriş isteği "Çok fazla deneme
+- [x] AC-5 — Aynı istemci adresinden bir dakika içinde 11. giriş isteği "Çok fazla deneme
   yapıldı…" mesajıyla reddedilir; 10. istek reddedilmez.
-- [ ] AC-6 — Development'ta giriş ekranı 7 demo kullanıcıyı listeler; birine tıklamak o kullanıcıyla
+- [x] AC-6 — Development'ta giriş ekranı 7 demo kullanıcıyı listeler; birine tıklamak o kullanıcıyla
   normal giriş yolundan oturum açar. Development dışında liste görünmez.
-- [ ] AC-7 — Girişten sonra erişim yetkisi tarayıcının kalıcı depolamasında (localStorage,
+- [x] AC-7 — Girişten sonra erişim yetkisi tarayıcının kalıcı depolamasında (localStorage,
   sessionStorage, okunabilir cookie) bulunmaz. 15 dakikayı aşan kullanımda kullanıcı yeniden giriş
   yapmadan çalışmaya devam eder; sayfa yenilendiğinde ve yeni sekmede oturum giriş istemeden geri
   yüklenir; iki sekme aynı anda açıldığında oturum sona ermez.
-- [ ] AC-8 — Kullanılmış (yerine yenisi verilmiş) bir oturum yenilemesi tekrar kullanıldığında
+- [x] AC-8 — Kullanılmış (yerine yenisi verilmiş) bir oturum yenilemesi tekrar kullanıldığında
   reddedilir ve o zincirin en yeni yenilemesi de geçersiz olur; 7 günü aşmış bir yenileme
   reddedilir.
-- [ ] AC-9 — "Çıkış"tan sonra kullanıcı giriş ekranına döner; çıkıştan önceki yenileme tekrar
+- [x] AC-9 — "Çıkış"tan sonra kullanıcı giriş ekranına döner; çıkıştan önceki yenileme tekrar
   kullanıldığında reddedilir; aynı oturumun açık diğer sekmesi bir sonraki sunucu isteğinde giriş
   ekranına döner.
-- [ ] AC-10 — Yenileme başarısız olduğunda kullanıcı "Oturumunuz sona erdi…" mesajıyla giriş
+- [x] AC-10 — Yenileme başarısız olduğunda kullanıcı "Oturumunuz sona erdi…" mesajıyla giriş
   ekranına döner ve girişten sonra kaldığı adrese gider. Girişsiz açılan bir uygulama adresi giriş
   sonrası o adrese döner; uygulama dışı bir adrese yönlendirme yapılmaz (Genel Bakış'a gidilir).
   Oturum geri yüklenirken tam sayfa yükleniyor göstergesi görünür.
-- [ ] AC-11 — Kimlik doğrulaması olmayan bir istek, giriş, oturum yenileme, çıkış ve (Development'ta)
+- [x] AC-11 — Kimlik doğrulaması olmayan bir istek, giriş, oturum yenileme, çıkış ve (Development'ta)
   demo kullanıcı listesi dışındaki her backend işleminde Türkçe "kimlik doğrulama gerekli" yanıtıyla
   reddedilir; bu, sistem durumu bilgisi için de geçerlidir. Backend'e yeni bir işlem anonim
   işaretlenmeden eklendiğinde de varsayılan olarak kimlik doğrulama ister (otomatik testle).
-- [ ] AC-12 — Girişli her kullanıcı, hangi rolde olursa olsun, sistem durumu bilgisini alır ve Genel
+- [x] AC-12 — Girişli her kullanıcı, hangi rolde olursa olsun, sistem durumu bilgisini alır ve Genel
   Bakış'taki Sistem Durumu kartı spec 0001'deki gibi çalışır.
-- [ ] AC-13 — Rol → izin eşlemesi otomatik testle doğrulanır; çok rollü bir kullanıcının izinleri
+- [x] AC-13 — Rol → izin eşlemesi otomatik testle doğrulanır; çok rollü bir kullanıcının izinleri
   rollerinin birleşimidir (otomatik testte oluşturulan iki rollü bir kullanıcıyla, ör.
   DepartmentManager + SoftwareStaff). Gereken izni olmayan girişli bir kullanıcının izin isteyen bir işleme
   isteği Türkçe "yetki yok" yanıtıyla reddedilir; izin kontrolü kasıtlı olarak kaldırıldığında
   bunu yakalayan test kırmızıya döner.
-- [ ] AC-14 — R-2'deki 7 demo kullanıcının her biri için menü, R-11 tablosundaki öğeleri ve yalnızca
+- [x] AC-14 — R-2'deki 7 demo kullanıcının her biri için menü, R-11 tablosundaki öğeleri ve yalnızca
   onları, spec 0001 sırasıyla gösterir; çok rollü bir kullanıcı birleşimi görür (otomatik testle;
   demo kullanıcılar tek rollüdür).
-- [ ] AC-15 — Menüsünde olmayan bir adresi elle açan girişli kullanıcı "Bu sayfayı görüntüleme
+- [x] AC-15 — Menüsünde olmayan bir adresi elle açan girişli kullanıcı "Bu sayfayı görüntüleme
   yetkiniz yok" ekranını ve Genel Bakış'a dönüş bağlantısını görür; menü çalışmaya devam eder.
-- [ ] AC-16 — Backend'in doğrulama, kimlik doğrulama gerekli, yetki yok, bulunamadı, çok fazla istek
+- [x] AC-16 — Backend'in doğrulama, kimlik doğrulama gerekli, yetki yok, bulunamadı, çok fazla istek
   ve beklenmeyen hata yanıtlarının başlığı ve açıklaması Türkçedir ve iç detay içermez.
-- [ ] AC-17 — Giriş ekranı klavyeyle doldurulup Enter ile gönderilir; alanların Türkçe etiketleri
+- [x] AC-17 — Giriş ekranı klavyeyle doldurulup Enter ile gönderilir; alanların Türkçe etiketleri
   vardır; hata mesajları alana bağlı ve ekran okuyucuya duyurulur; demo listesi klavyeyle gezilir;
   odak görünür; giriş ekranındaki her metin/arka plan çifti iki temada da en az 4.5:1 kontrastlıdır.
-- [ ] AC-18 — GitHub'da bu spec'in PR'ında `./scripts/doctor --strict` ve `./scripts/check` (full)
+- [x] AC-18 — GitHub'da bu spec'in PR'ında `./scripts/doctor --strict` ve `./scripts/check` (full)
   koşar ve yeşil biter; `scripts/check`'in kırmızı olduğu bir commit'te CI kontrolü başarısız
   görünür (kanıt: geçici bir branch'e push edilen, kasıtlı kırılmış commit'in kırmızı CI koşusunun
   bağlantısı; branch merge edilmeden silinir).
-- [ ] AC-19 — Giriş gönderilirken buton devre dışıdır ve ikinci istek gitmez; API'ye
+- [x] AC-19 — Giriş gönderilirken buton devre dışıdır ve ikinci istek gitmez; API'ye
   ulaşılamadığında ya da 10 saniye içinde yanıt gelmediğinde Türkçe hata mesajı görünür ve form
   tekrar gönderilebilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onay sonrası (Q1–Q7 netleştirmesi onaydan önce işlendi; plan sapmaları A-1…A-5 planda) |
+| Fix rounds | 2 (fix-1 review round 1, fix-2 review round 2); review round 3 ve VERIFY temiz |
+| Review findings: real / noise / deferred | 8 / 2 / 5 (review round 1–3 ve VERIFY toplamı; ertelenenler B-7…B-10 ve mevcut B-4) |
+| Regressions introduced | 0 (bilinen) |
+| Bugs escaped to production | 0 (henüz üretime çıkmadı) |
