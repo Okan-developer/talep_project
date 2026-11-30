@@ -78,6 +78,9 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
 - `dotnet format` her koşuda örtük ve kilitsiz bir restore yapar; bayat bir `packages.lock.json`'u
   sessizce yeniden yazar — check'te önce kilitli restore'lu build (`-p:RestoreLockedMode=true`),
   ardından `dotnet format --no-restore` koşun — from review 0001 round 2 L-1.
+- İstemci tarafı iptal (AbortController / zaman aşımı) sunucuda `RequestAborted`'a bağlı işi de
+  iptal eder — tamamlanması gereken yan etkiler (çıkışta oturum iptali gibi) istek iptal token'ına
+  bağlanmaz — from review 0002 round 2 M-1.
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:
