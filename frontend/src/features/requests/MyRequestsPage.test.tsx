@@ -4,13 +4,16 @@ import { describe, expect, it } from 'vitest';
 import type { RequestSummary } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
 import {
+  loginUrl,
   myRequestsResponse,
   myRequestsUrl,
   requestDetail,
   requestsUrl,
   requestUrl,
   server,
+  sessionFor,
   summaries,
+  userWith,
 } from '@/test/server';
 
 const table = () => screen.getByRole('table', { name: 'Taleplerim' });
@@ -143,5 +146,44 @@ describe('MyRequestsPage (spec 0004)', () => {
     await user.keyboard('{Enter}');
 
     expect(router.state.location.pathname).toBe('/talepler/TLP-2026-000001');
+  });
+
+  it('AC-9: after "Çıkış" the next user in the same tab never sees the previous user’s requests', async () => {
+    const userA = userWith(['Requester'], 'Ayşe Yılmaz');
+    const userB = {
+      ...userWith(['Requester'], 'Mehmet Demir'),
+      id: '019ab000-0000-7000-8000-0000000000aa',
+    };
+    let releaseB!: () => void;
+    const bAnswered = new Promise<void>((resolve) => (releaseB = resolve));
+    let signedIn = userA;
+    server.use(
+      http.get(myRequestsUrl, async () => {
+        if (signedIn === userB) {
+          await bAnswered;
+          return HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0 });
+        }
+        return HttpResponse.json({ items: summaries(1), page: 1, pageSize: 20, totalCount: 1 });
+      }),
+      http.post(loginUrl, () => {
+        signedIn = userB;
+        return HttpResponse.json(sessionFor(userB));
+      }),
+    );
+    const { user } = renderApp('/taleplerim', { user: userA });
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Çıkış' }));
+    await user.type(await screen.findByLabelText('E-posta'), 'mehmet@demo.local');
+    await user.type(screen.getByLabelText('Parola'), 'Demo.2026!');
+    await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
+    await user.click(await screen.findByRole('link', { name: 'Taleplerim' }));
+
+    // B's own list has not arrived yet: nothing of A's may be on the screen meanwhile
+    expect(await screen.findByRole('status', { name: 'Talepler yükleniyor' })).toBeInTheDocument();
+    expect(screen.queryByText('TLP-2026-000001')).not.toBeInTheDocument();
+    releaseB();
+    expect(await screen.findByText('Henüz talebiniz yok')).toBeInTheDocument();
+    expect(screen.queryByText('TLP-2026-000001')).not.toBeInTheDocument();
   });
 });

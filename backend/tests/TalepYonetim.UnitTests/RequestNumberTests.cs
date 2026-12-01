@@ -45,6 +45,7 @@ public sealed class RequestNumberTests
     [InlineData("TLP-26-000001")]
     [InlineData("TLP-2026-00000a")]
     [InlineData("TLP-2026-٠٠٠٠٠١")] // non-ASCII digits are not a number
+    [InlineData("TLP-2026-000001\n")] // .NET's $ would also match before a trailing newline
     public void TryParse_RefusesAnythingElse(string? text) =>
         RequestNumber.TryParse(text, out _).ShouldBeFalse();
 

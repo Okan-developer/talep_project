@@ -98,6 +98,23 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
             .ShouldBe([RequestEndpoints.InvalidPage]);
     }
 
+    [Theory]
+    [InlineData("107374184")] // (page - 1) * 20 no longer fits an int from here on
+    [InlineData("2147483647")]
+    public async Task AHugePageNumber_IsAnEmptyPage_NotAServerError(string pageNumber)
+    {
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "buyuk@test.local");
+        await RequestApi.CreateAsync(client, token, "Talep 1");
+
+        using var page = await GetPageAsync(client, token, $"?page={pageNumber}");
+
+        page.RootElement.GetProperty("items").GetArrayLength().ShouldBe(0);
+        page.RootElement.GetProperty("page").GetInt32().ShouldBe(int.Parse(pageNumber, System.Globalization.CultureInfo.InvariantCulture));
+        page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(1);
+    }
+
     [Fact]
     public async Task AUserWithoutRequests_GetsAnEmptyList()
     {
