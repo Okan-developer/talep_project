@@ -46,3 +46,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Severity: Low — Recommendation: Development host'ta "liste 7 kullanıcı döndürür ve her biri dönen
   parolayla giriş yapar" entegrasyon testi — Deferred by: Okan Özkan, 2026-11-30, AC-6 bu commit'te
   gerçek API gözlemiyle kanıtlandı; yalnızca regresyon koruması eksik
+- **B-11** — snake_case dönüştürücü iki yerde: `SharedKernel/SnakeCase.cs` ve `IdentityDbContext.ToSnakeCase` —
+  Source: spec 0004, review round 1 ek bulgular I-1 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/IdentityDbContext.cs:76)
+  — Severity: Info — Recommendation: Identity'yi `SharedKernel.SnakeCase`'e geçirmek — Deferred by: Okan Özkan,
+  2026-12-01, davranış aynı; Identity'ye dokunan spec 0005'te kapatılabilir
