@@ -91,6 +91,17 @@ public sealed class AuthTestHost(
         return user.Id;
     }
 
+    /// <summary>Moves a seeded user to <paramref name="departmentId"/> (review 0004 round 1, L-2: a test that tells departments apart).</summary>
+    public async Task MoveToDepartmentAsync(Guid userId, Guid departmentId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = await users.FindByIdAsync(userId.ToString());
+        user.ShouldNotBeNull();
+        user.DepartmentId = departmentId;
+        (await users.UpdateAsync(user)).Succeeded.ShouldBeTrue();
+    }
+
     private sealed class TestEndpointsFilter : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
