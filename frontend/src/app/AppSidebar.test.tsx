@@ -16,7 +16,7 @@ const expectedMenu = [
   'Kullanıcı Yönetimi',
   'Kategori Yönetimi',
   'Onay Akışı Yönetimi',
-  'Ayarlar',
+  'Profil',
 ];
 
 function menuLinks() {
@@ -80,7 +80,8 @@ describe('AppSidebar (spec 0001 AC-1, AC-9)', () => {
 });
 
 describe('role-based menu (spec 0002, R-11 / AC-14)', () => {
-  const everyone = ['Genel Bakış', 'Taleplerim', 'Yeni Talep Oluştur'];
+  // spec 0007, R-1 / AC-1: Profil, last, for every role; Ayarlar for none
+  const everyone = ['Genel Bakış', 'Taleplerim', 'Yeni Talep Oluştur', 'Profil'];
   const unitManager = [
     'Onay Bekleyenler',
     'Birim Talepleri',
@@ -106,7 +107,6 @@ describe('role-based menu (spec 0002, R-11 / AC-14)', () => {
         'Kullanıcı Yönetimi',
         'Kategori Yönetimi',
         'Onay Akışı Yönetimi',
-        'Ayarlar',
       ],
     ],
   ];
@@ -116,15 +116,20 @@ describe('role-based menu (spec 0002, R-11 / AC-14)', () => {
 
     const expected = expectedMenu.filter((item) => everyone.includes(item) || extra.includes(item));
     expect(menuLinks().map((link) => link.textContent)).toEqual(expected);
+    expect(menuLinks().at(-1)).toHaveTextContent('Profil');
+    expect(screen.queryByRole('link', { name: 'Ayarlar' })).not.toBeInTheDocument();
   });
 
   it('a user with two roles sees the union of both', () => {
     renderApp('/', { user: userWith(['DepartmentManager', 'SoftwareStaff'], 'İki Rollü') });
 
     expect(menuLinks().map((link) => link.textContent)).toEqual([
-      ...everyone,
+      'Genel Bakış',
+      'Taleplerim',
+      'Yeni Talep Oluştur',
       'Onay Bekleyenler',
       'Bana Atanan İşler',
+      'Profil',
     ]);
   });
 });

@@ -7,14 +7,17 @@ import {
   GitBranch,
   LayoutDashboard,
   List,
-  Settings,
   Tags,
   UserCheck,
+  UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { Permission } from '@/shared/auth/permissions';
 import { tr } from '@/shared/i18n/tr';
+
+/** The profile page (spec 0007, R-1 / R-2). */
+export const PROFILE_PATH = '/profil';
 
 export interface NavItem {
   label: string;
@@ -70,5 +73,6 @@ export const navItems: readonly NavItem[] = [
     icon: GitBranch,
     permission: 'admin.workflows',
   },
-  { label: tr.nav.settings, path: '/ayarlar', icon: Settings, permission: 'admin.settings' },
+  // spec 0007, R-1: "Ayarlar" left the menu; every signed-in user's own profile takes its place
+  { label: tr.nav.profile, path: PROFILE_PATH, icon: UserRound },
 ];

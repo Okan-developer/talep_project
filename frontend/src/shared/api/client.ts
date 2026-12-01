@@ -35,6 +35,8 @@ export type RequestSummary = components['schemas']['RequestSummaryView'];
 export type RequestPage = components['schemas']['RequestPageView'];
 export type RequestDetail = components['schemas']['RequestDetailView'];
 export type CreateRequestInput = components['schemas']['CreateRequestInput'];
+export type Profile = components['schemas']['ProfileView'];
+export type ChangePasswordInput = components['schemas']['ChangePasswordInput'];
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 

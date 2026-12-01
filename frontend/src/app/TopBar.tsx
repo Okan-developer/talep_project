@@ -1,12 +1,16 @@
 import { LogOut, UserRound } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { LOGIN_PATH } from '@/shared/auth/returnTo';
 import { useAuth } from '@/shared/auth/useAuth';
 import { tr } from '@/shared/i18n/tr';
 import { Button } from '@/shared/ui/button';
+import { PROFILE_PATH } from './navigation';
 import { ThemeToggle } from './ThemeToggle';
 
-/** The right side of the top bar: theme, the signed-in user's name and "Çıkış" (spec 0002, R-7). */
+/**
+ * The right side of the top bar: theme, the signed-in user's name — a link to the profile (spec 0007,
+ * R-2) — and "Çıkış" (spec 0002, R-7).
+ */
 export function TopBar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -20,11 +24,16 @@ export function TopBar() {
     <div className="ml-auto flex min-w-0 items-center gap-2">
       <ThemeToggle />
       {user && (
-        <p className="flex min-w-0 items-center gap-1.5 text-sm">
+        // spec 0007, R-2: the name opens the profile
+        <Link
+          to={PROFILE_PATH}
+          title={tr.shell.openProfile}
+          className="flex min-w-0 items-center gap-1.5 rounded-md px-1 text-sm hover:underline"
+        >
           <UserRound aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           <span className="sr-only">{tr.shell.signedInAs}: </span>
           <span className="truncate font-medium">{user.fullName}</span>
-        </p>
+        </Link>
       )}
       <Button variant="ghost" size="sm" onClick={() => void signOut()}>
         <LogOut aria-hidden="true" />
