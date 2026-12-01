@@ -88,6 +88,10 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
 - Windows'ta büyük/küçük harf ayrımı olmadığından `OpenApi/` kaynak klasörü derleme çıktısı
   `openapi/` ile çakışır — kaynak klasörüne farklı bir ad verin (ör. `OpenApiTransformers/`) —
   from plan 0003 A-1.
+- Kullanıcıya özel sunucu verisi TanStack Query önbelleğinde kalır; SPA içi yönlendirme (çıkış,
+  yeni giriş) önbelleği temizlemez ve sonraki kullanıcı öncekinin verisini görür — her
+  `QueryClient`'ı `scopeCacheToUser` ile bağlayın; oturumdaki kullanıcı değişince önbellek boşalır
+  — from review 0004 round 1 H-1 (A-2).
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:

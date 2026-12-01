@@ -6,6 +6,7 @@ import { routes } from '@/app/router';
 import { ThemeProvider } from '@/app/ThemeProvider';
 import type { CurrentUser } from '@/shared/api/client';
 import { AuthProvider } from '@/shared/auth/AuthProvider';
+import { scopeCacheToUser } from '@/shared/auth/scopeCacheToUser';
 import { setSession } from '@/shared/auth/session';
 import { sessionFor, userWith } from './server';
 
@@ -26,6 +27,7 @@ export function renderApp(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
   });
+  scopeCacheToUser(queryClient);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const user = userEvent.setup(options.userEvent);
   const view = render(
