@@ -54,3 +54,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   içindeki kopyadan geçiyor — Source: spec 0004, review round 2 I-1 (frontend/src/main.tsx:14) — Severity: Info —
   Recommendation: `QueryClient` oluşturma ve bağlamayı tek fabrikada (`app/queryClient.ts`) toplamak; `main.tsx` ve
   `renderApp` aynı fonksiyonu çağırsın — Deferred by: Okan Özkan, 2026-12-01, bugün doğru çalışıyor; yapı iyileştirmesi
+- **B-12** — Alan hatalarının ekran okuyucuya duyurulduğunu (`aria-describedby` hedefinin `role="alert"`
+  taşıdığını) assert eden test yok; plan haritası bunu iddia ediyor — Source: spec 0004, VERIFY round 1 G-3
+  (frontend/src/features/requests/NewRequestPage.test.tsx) — Severity: Low — Recommendation: Yeni Talep
+  formunda dört alanın hata öğesinin `role="alert"` taşıdığını doğrulayan bileşen testi — Deferred by:
+  Okan Özkan, 2026-12-01, QA probe testiyle doğrulandı; yalnızca regresyon koruması eksik
