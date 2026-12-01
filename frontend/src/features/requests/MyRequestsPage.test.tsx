@@ -118,6 +118,69 @@ describe('MyRequestsPage (spec 0004)', () => {
     expect(screen.getByRole('table', { name: 'Taleplerim' })).toHaveFocus();
   });
 
+  it('AC-14: while the next page loads, the page area says so visibly and its buttons wait', async () => {
+    const rows = summaries(41);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(myRequestsUrl, async ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+        if (page === 2) await gate;
+        return HttpResponse.json({
+          items: rows.slice((page - 1) * 20, page * 20),
+          page,
+          pageSize: 20,
+          totalCount: rows.length,
+        });
+      }),
+    );
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    const pages = () => screen.getByRole('navigation', { name: 'Sayfalar' });
+    expect(within(pages()).queryByText('Talepler yükleniyor')).not.toBeInTheDocument();
+
+    await user.click(within(pages()).getByRole('button', { name: 'Sonraki sayfa' }));
+
+    expect(await within(pages()).findByText('Talepler yükleniyor')).toBeVisible();
+    expect(within(pages()).getByRole('button', { name: 'Sonraki sayfa' })).toBeDisabled();
+
+    release();
+
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000021' })).toBeInTheDocument();
+    expect(within(pages()).queryByText('Talepler yükleniyor')).not.toBeInTheDocument();
+    expect(within(pages()).getByRole('button', { name: 'Sonraki sayfa' })).toBeEnabled();
+    expect(pages()).toHaveTextContent('Sayfa 2 / 3');
+  });
+
+  it('AC-15: when the next page fails, the focus goes to the retry button, which recovers', async () => {
+    const rows = summaries(21);
+    server.use(
+      http.get(myRequestsUrl, ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+        if (page === 2) return HttpResponse.error();
+        return HttpResponse.json({
+          items: rows.slice(0, 20),
+          page,
+          pageSize: 20,
+          totalCount: rows.length,
+        });
+      }),
+    );
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Talepler alınamadı. Sunucuya şu anda ulaşılamıyor.');
+    expect(within(alert).getByRole('button', { name: 'Tekrar dene' })).toHaveFocus();
+
+    server.use(myRequestsResponse(rows));
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
+  });
+
   it('AC-10: exactly 20 requests have no next page', async () => {
     server.use(myRequestsResponse(summaries(20)));
     renderApp('/taleplerim');
