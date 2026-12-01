@@ -143,6 +143,139 @@
           }
         }
       }
+    },
+    "/api/catalog/categories": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "GetCategories",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "CreateRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/mine": {
+      "get": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "GetMyRequests",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestPageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{number}": {
+      "get": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "GetRequest",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -169,6 +302,68 @@
           },
           "user": {
             "$ref": "#/components/schemas/CurrentUser"
+          }
+        }
+      },
+      "CategoryView": {
+        "required": [
+          "id",
+          "name",
+          "itUnit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "itUnit": {
+            "$ref": "#/components/schemas/ItUnit"
+          }
+        }
+      },
+      "CreateRequestInput": {
+        "required": [
+          "itUnit",
+          "categoryId",
+          "priority",
+          "title",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "itUnit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categoryId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "priority": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -235,6 +430,11 @@
           }
         }
       },
+      "HistoryKind": {
+        "enum": [
+          "created"
+        ]
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -280,6 +480,12 @@
           }
         }
       },
+      "ItUnit": {
+        "enum": [
+          "software",
+          "system"
+        ]
+      },
       "LoginInput": {
         "required": [
           "email",
@@ -315,6 +521,163 @@
         ],
         "type": "string"
       },
+      "Priority": {
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "RequestDetailView": {
+        "required": [
+          "number",
+          "title",
+          "description",
+          "itUnit",
+          "categoryName",
+          "priority",
+          "status",
+          "createdAt",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "itUnit": {
+            "$ref": "#/components/schemas/ItUnit"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequestHistoryView"
+            }
+          }
+        }
+      },
+      "RequestHistoryView": {
+        "required": [
+          "occurredAt",
+          "kind",
+          "actorName",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HistoryKind"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          }
+        }
+      },
+      "RequestPageView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequestSummaryView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RequestStatus": {
+        "enum": [
+          "pendingApproval",
+          "forwardedToUnit",
+          "assigned",
+          "inProgress",
+          "awaitingInformation",
+          "completed",
+          "closed",
+          "rejected",
+          "cancelled"
+        ]
+      },
+      "RequestSummaryView": {
+        "required": [
+          "number",
+          "title",
+          "itUnit",
+          "categoryName",
+          "priority",
+          "status",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "itUnit": {
+            "$ref": "#/components/schemas/ItUnit"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SystemStatus": {
         "required": [
           "api",
@@ -346,6 +709,12 @@
     },
     {
       "name": "System"
+    },
+    {
+      "name": "Catalog"
+    },
+    {
+      "name": "Requests"
     }
   ]
 }

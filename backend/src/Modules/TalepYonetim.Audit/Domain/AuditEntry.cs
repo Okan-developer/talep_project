@@ -1,0 +1,38 @@
+namespace TalepYonetim.Audit.Domain;
+
+/// <summary>
+/// One immutable record of a critical operation (docs/domain.md: Denetim Kaydı; BR-14). Append-only:
+/// the type has no way to change or remove an entry once it exists.
+/// </summary>
+public sealed class AuditEntry
+{
+    public const string RequestStatusChanged = "RequestStatusChanged";
+
+    public AuditEntry(Guid id, DateTimeOffset occurredAt, Guid actorUserId, string action, string subjectType, Guid subjectId, string details)
+    {
+        Id = id;
+        OccurredAt = occurredAt;
+        ActorUserId = actorUserId;
+        Action = action;
+        SubjectType = subjectType;
+        SubjectId = subjectId;
+        Details = details;
+    }
+
+    public Guid Id { get; private init; }
+
+    public DateTimeOffset OccurredAt { get; private init; }
+
+    public Guid ActorUserId { get; private init; }
+
+    /// <summary>What happened, e.g. <see cref="RequestStatusChanged"/>.</summary>
+    public string Action { get; private init; }
+
+    /// <summary>The kind of record it happened to, e.g. <c>Request</c>.</summary>
+    public string SubjectType { get; private init; }
+
+    public Guid SubjectId { get; private init; }
+
+    /// <summary>A short human-readable account, e.g. <c>TLP-2026-000001: (yeni) → forwardedToUnit</c>.</summary>
+    public string Details { get; private init; }
+}

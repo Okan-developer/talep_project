@@ -3,9 +3,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using TalepYonetim.Api.Errors;
 using TalepYonetim.Api.OpenApiTransformers;
+using TalepYonetim.Audit;
+using TalepYonetim.Catalog;
 using TalepYonetim.Identity;
 using TalepYonetim.Reporting;
 using TalepYonetim.Reporting.Endpoints;
+using TalepYonetim.Requests;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +29,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Services.AddIdentityModule(builder.Configuration);
+builder.Services.AddCatalogModule(builder.Configuration); // spec 0004
+builder.Services.AddRequestsModule(builder.Configuration); // spec 0004
+builder.Services.AddAuditModule(builder.Configuration); // spec 0004
 builder.Services.AddReportingModule();
 
 var app = builder.Build();
@@ -44,12 +50,17 @@ if (app.Environment.IsDevelopment())
 
 app.MapIdentityEndpoints(app.Environment.IsDevelopment());
 app.MapSystemStatusEndpoints();
+app.MapCatalogEndpoints();
+app.MapRequestsEndpoints();
 
 if (!isOpenApiGeneration)
 {
     try
     {
         await app.Services.MigrateIdentityModuleAsync(CancellationToken.None);
+        await app.Services.MigrateCatalogModuleAsync(CancellationToken.None);
+        await app.Services.MigrateRequestsModuleAsync(CancellationToken.None);
+        await app.Services.MigrateAuditModuleAsync(CancellationToken.None);
         if (app.Environment.IsDevelopment())
         {
             await app.Services.SeedIdentityDemoUsersAsync(CancellationToken.None); // spec 0002, R-2

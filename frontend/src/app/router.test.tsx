@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { navItems } from '@/app/navigation';
+import { screens } from '@/app/router';
 import { expireSession } from '@/shared/auth/session';
 import { allMenuUser, renderApp } from '@/test/renderApp';
 import {
@@ -16,15 +17,31 @@ import {
 } from '@/test/server';
 
 describe('routing (spec 0001 AC-2)', () => {
-  it.each(navItems.filter((item) => item.path !== '/').map((item) => [item.label]))(
-    'menu item "%s" opens its "Bu ekran hazırlanıyor" page and is highlighted',
+  // spec 0004 replaced the placeholders of "Taleplerim" and "Yeni Talep Oluştur" with their screens
+  it.each(
+    navItems
+      .filter((item) => item.path !== '/' && !(item.path in screens))
+      .map((item) => [item.label]),
+  )('menu item "%s" opens its "Bu ekran hazırlanıyor" page and is highlighted', async (label) => {
+    const { user } = renderApp('/');
+
+    await user.click(screen.getByRole('link', { name: label }));
+
+    expect(screen.getByRole('heading', { level: 1, name: label })).toBeInTheDocument();
+    expect(screen.getByText('Bu ekran hazırlanıyor')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Genel Bakış' })).not.toHaveAttribute('aria-current');
+  });
+
+  it.each([['Taleplerim'], ['Yeni Talep Oluştur']])(
+    'menu item "%s" opens its own screen (spec 0004) and is highlighted',
     async (label) => {
       const { user } = renderApp('/');
 
       await user.click(screen.getByRole('link', { name: label }));
 
       expect(screen.getByRole('heading', { level: 1, name: label })).toBeInTheDocument();
-      expect(screen.getByText('Bu ekran hazırlanıyor')).toBeInTheDocument();
+      expect(screen.queryByText('Bu ekran hazırlanıyor')).not.toBeInTheDocument();
       expect(screen.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
       expect(screen.getByRole('link', { name: 'Genel Bakış' })).not.toHaveAttribute('aria-current');
     },

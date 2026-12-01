@@ -1,0 +1,102 @@
+import { act, screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '@/test/renderApp';
+import { requestDetail, requestNotFoundProblem, requestUrl, server } from '@/test/server';
+
+const path = '/talepler/TLP-2026-000001';
+
+describe('RequestDetailPage (spec 0004)', () => {
+  it('AC-12: shows the fields and the "Talep oluşturuldu" history line', async () => {
+    server.use(
+      http.get(requestUrl, () => HttpResponse.json(requestDetail({ priority: 'critical' }))),
+    );
+    renderApp(path);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' }),
+    ).toBeInTheDocument();
+    const value = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling;
+    expect(value('Talep No')).toHaveTextContent('TLP-2026-000001');
+    expect(value('Durum')).toHaveTextContent('Birime İletildi');
+    expect(value('BT Birimi')).toHaveTextContent('BT Yazılım');
+    expect(value('Kategori')).toHaveTextContent('Hata Bildirimi');
+    expect(value('Öncelik')).toHaveTextContent('Kritik');
+    expect(value('Oluşturma tarihi')).toHaveTextContent('30.11.2026 14:05');
+    expect(screen.getByText('Üçüncü kattaki yazıcı kağıt sıkıştırıyor.')).toBeInTheDocument();
+
+    const history = screen.getByRole('region', { name: 'Geçmiş' });
+    const line = within(history).getByRole('listitem');
+    expect(line).toHaveTextContent('Talep oluşturuldu');
+    expect(line).toHaveTextContent('Ayşe Yılmaz · 30.11.2026 14:05 · Birime İletildi');
+  });
+
+  it('AC-12: the description is plain text: line breaks kept, markup shown as typed', async () => {
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(requestDetail({ description: 'Birinci satır\n<b>kalın</b> değil' })),
+      ),
+    );
+    renderApp(path);
+
+    const description = await screen.findByText(/Birinci satır/);
+    expect(description.textContent).toBe('Birinci satır\n<b>kalın</b> değil');
+    expect(description).toHaveClass('whitespace-pre-wrap');
+    expect(description.querySelector('b')).toBeNull();
+  });
+
+  it('AC-13: a request the server does not show is "Talep bulunamadı" with a way back', async () => {
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(requestNotFoundProblem, {
+          status: 404,
+          headers: { 'Content-Type': 'application/problem+json' },
+        }),
+      ),
+    );
+    const { user, router } = renderApp('/talepler/TLP-2026-999999');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Talep bulunamadı' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Taleplerim’e dön' }));
+    expect(router.state.location.pathname).toBe('/taleplerim');
+  });
+
+  it('AC-4: opened directly (or reloaded) it does not say "Talebiniz oluşturuldu"', async () => {
+    server.use(http.get(requestUrl, () => HttpResponse.json(requestDetail())));
+    renderApp(path);
+
+    await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' });
+    expect(screen.queryByText(/Talebiniz oluşturuldu/)).not.toBeInTheDocument();
+  });
+
+  it('AC-4: after creation the note shows once; the address keeps no state that would show it again', async () => {
+    server.use(http.get(requestUrl, () => HttpResponse.json(requestDetail())));
+    const { router } = renderApp('/');
+
+    await act(() => router.navigate(path, { state: { created: 'TLP-2026-000001' } }));
+
+    expect(await screen.findByText('Talebiniz oluşturuldu: TLP-2026-000001')).toBeInTheDocument();
+    expect(router.state.location.state).toBeNull(); // a reload starts from this state
+    await act(() => router.navigate('/taleplerim'));
+    await act(() => router.navigate(path));
+    await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' });
+    expect(screen.queryByText(/Talebiniz oluşturuldu/)).not.toBeInTheDocument();
+  });
+
+  it('AC-14: shows loading, then a Turkish error whose retry recovers', async () => {
+    server.use(http.get(requestUrl, () => HttpResponse.error()));
+    const { user } = renderApp(path);
+
+    expect(screen.getByRole('status', { name: 'Talep yükleniyor' })).toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Talep alınamadı. Sunucuya şu anda ulaşılamıyor.');
+
+    server.use(http.get(requestUrl, () => HttpResponse.json(requestDetail())));
+    await user.click(within(alert).getByRole('button', { name: 'Tekrar dene' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' }),
+    ).toBeInTheDocument();
+  });
+});

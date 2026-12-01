@@ -270,9 +270,27 @@
           "Microsoft.IdentityModel.Tokens": "8.19.2"
         }
       },
+      "talepyonetim.audit": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "TalepYonetim.Requests": "[1.0.0, )",
+          "TalepYonetim.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "talepyonetim.catalog": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "TalepYonetim.SharedKernel": "[1.0.0, )"
+        }
+      },
       "talepyonetim.identity": {
         "type": "Project",
         "dependencies": {
+          "FluentValidation": "[12.2.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.15, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
@@ -287,8 +305,25 @@
           "TalepYonetim.SharedKernel": "[1.0.0, )"
         }
       },
+      "talepyonetim.requests": {
+        "type": "Project",
+        "dependencies": {
+          "FluentValidation": "[12.2.0, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "TalepYonetim.Catalog": "[1.0.0, )",
+          "TalepYonetim.Identity": "[1.0.0, )",
+          "TalepYonetim.SharedKernel": "[1.0.0, )"
+        }
+      },
       "talepyonetim.sharedkernel": {
         "type": "Project"
+      },
+      "FluentValidation": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
         "type": "CentralTransitive",
