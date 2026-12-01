@@ -57,10 +57,16 @@ export function NewRequestPage() {
         return;
       }
       if (outcome.kind === 'invalid') {
+        let shown = false;
         for (const field of fields) {
           const message = outcome.errors[field]?.[0];
-          if (message) setError(field, { message });
+          if (message) {
+            setError(field, { message });
+            shown = true;
+          }
         }
+        // An error on no field of the form must still be seen (review 0004 round 1, I-2).
+        if (!shown) setServerError(true);
         return;
       }
       setServerError(true);

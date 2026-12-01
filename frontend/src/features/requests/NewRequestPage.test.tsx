@@ -175,6 +175,32 @@ describe('NewRequestPage (spec 0004)', () => {
     expect(titleInput()).toHaveValue('Yazıcı çalışmıyor');
   });
 
+  it('a validation error on no form field still shows the Turkish message and keeps every value', async () => {
+    server.use(
+      http.post(requestsUrl, () =>
+        HttpResponse.json(
+          {
+            status: 400,
+            title: 'Geçersiz istek',
+            detail: 'İstekteki bilgiler doğrulanamadı.',
+            errors: { $: ['The JSON value could not be converted.'] },
+          },
+          { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    const { user } = renderApp('/talepler/yeni');
+    await fillValidForm(user);
+
+    await user.click(submitButton());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Talep oluşturulamadı. Lütfen tekrar deneyin.',
+    );
+    expect(titleInput()).toHaveValue('Yazıcı çalışmıyor');
+    expect(descriptionInput()).toHaveValue('Üçüncü kattaki yazıcı kağıt sıkıştırıyor.');
+  });
+
   it('AC-14: a server failure shows a Turkish message and keeps every value', async () => {
     server.use(http.post(requestsUrl, () => HttpResponse.json({}, { status: 500 })));
     const { user } = renderApp('/talepler/yeni');
