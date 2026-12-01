@@ -59,7 +59,7 @@ public readonly partial record struct RequestNumber
     public override string ToString() =>
         string.Create(CultureInfo.InvariantCulture, $"TLP-{Year:D4}-{Sequence:D6}");
 
-    // [0-9], not \d: .NET's \d also matches non-ASCII digits
-    [GeneratedRegex("^TLP-([0-9]{4})-([0-9]{6})$", RegexOptions.CultureInvariant)]
+    // [0-9], not \d: .NET's \d also matches non-ASCII digits; \z, not $: $ also matches before a trailing \n
+    [GeneratedRegex(@"^TLP-([0-9]{4})-([0-9]{6})\z", RegexOptions.CultureInvariant)]
     private static partial Regex Pattern();
 }

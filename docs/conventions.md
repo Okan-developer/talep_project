@@ -85,6 +85,8 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   bağlanmaz — from review 0002 round 2 M-1.
 - .NET regex'inde `\d` yalnızca 0–9 değildir, başka yazı sistemlerinin rakamlarını da eşler —
   biçim doğrulamasında `[0-9]` yazın — from plan 0004 BUILD (`RequestNumber`).
+- .NET regex'inde `$` dizenin sonunda ve sondaki `\n`'den hemen önce de eşleşir — tam eşleşmede
+  `\z` yazın — from review 0004 round 1 L-1 (A-3).
 - Windows'ta büyük/küçük harf ayrımı olmadığından `OpenApi/` kaynak klasörü derleme çıktısı
   `openapi/` ile çakışır — kaynak klasörüne farklı bir ad verin (ör. `OpenApiTransformers/`) —
   from plan 0003 A-1.
