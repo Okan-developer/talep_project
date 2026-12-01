@@ -50,3 +50,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Source: spec 0004, review round 1 ek bulgular I-1 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/IdentityDbContext.cs:76)
   — Severity: Info — Recommendation: Identity'yi `SharedKernel.SnakeCase`'e geçirmek — Deferred by: Okan Özkan,
   2026-12-01, davranış aynı; Identity'ye dokunan spec 0005'te kapatılabilir
+- **B-13** — `main.tsx` içindeki `scopeCacheToUser` bağlantısını hiçbir test doğrudan korumuyor; testler `renderApp`
+  içindeki kopyadan geçiyor — Source: spec 0004, review round 2 I-1 (frontend/src/main.tsx:14) — Severity: Info —
+  Recommendation: `QueryClient` oluşturma ve bağlamayı tek fabrikada (`app/queryClient.ts`) toplamak; `main.tsx` ve
+  `renderApp` aynı fonksiyonu çağırsın — Deferred by: Okan Özkan, 2026-12-01, bugün doğru çalışıyor; yapı iyileştirmesi
