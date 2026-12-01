@@ -86,6 +86,8 @@ public sealed class CreateRequestTests(PostgresFixture postgres) : IClassFixture
         { "title", "   ", ValidationMessages.RequiredField },
         { "description", "kısa", ValidationMessages.TooShort(10) },
         { "description", new string('a', 4001), ValidationMessages.TooLong(4000) },
+        { "title", "Yazıcı\u0000arızası", ValidationMessages.InvalidCharacter },
+        { "description", "Üçüncü kattaki yazıcı\u0000 kağıt sıkıştırıyor.", ValidationMessages.InvalidCharacter },
     };
 
     [Theory]
