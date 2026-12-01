@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   apiClient,
   withTimeout,
@@ -48,6 +48,9 @@ export function useMyRequests(page: number) {
       if (!response.ok || !data) throw new Error(`My requests failed (${response.status})`);
       return data;
     },
+    // The previous page stays on screen while the next one loads, so the list and the focus do not
+    // vanish on a page change (review 0004 round 1, L-3).
+    placeholderData: keepPreviousData,
   });
 }
 

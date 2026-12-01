@@ -98,6 +98,26 @@ describe('MyRequestsPage (spec 0004)', () => {
     expect(await screen.findByRole('link', { name: 'TLP-2026-000021' })).toBeInTheDocument();
   });
 
+  it('AC-15: after a page change with the keyboard the focus is on the list, and Tab reaches its first request', async () => {
+    server.use(myRequestsResponse(summaries(21)));
+    const { user } = renderApp('/taleplerim');
+    const table = await screen.findByRole('table', { name: 'Taleplerim' });
+
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
+    expect(table).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'TLP-2026-000001' })).toHaveFocus();
+
+    screen.getByRole('button', { name: 'Önceki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000021' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Taleplerim' })).toHaveFocus();
+  });
+
   it('AC-10: exactly 20 requests have no next page', async () => {
     server.use(myRequestsResponse(summaries(20)));
     renderApp('/taleplerim');

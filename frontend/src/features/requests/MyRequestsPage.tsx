@@ -1,5 +1,5 @@
 import { FilePlus, Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
@@ -16,6 +16,14 @@ const columns = tr.requests.fields;
 export function MyRequestsPage() {
   const [page, setPage] = useState(1);
   const requests = useMyRequests(page);
+  const tableRef = useRef<HTMLTableElement>(null);
+
+  // A page button can disappear on the new page; the focus moves to the list instead of falling to the
+  // page body, so a keyboard user carries on from the rows (review 0004 round 1, L-3).
+  const changePage = (next: number) => {
+    setPage(next);
+    tableRef.current?.focus();
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,7 +62,12 @@ export function MyRequestsPage() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full text-left text-sm">
+            <table
+              ref={tableRef}
+              tabIndex={-1}
+              aria-busy={requests.isPlaceholderData}
+              className="w-full text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
               <caption className="sr-only">{tr.nav.myRequests}</caption>
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
@@ -110,7 +123,7 @@ export function MyRequestsPage() {
           <Pagination
             page={requests.data.page}
             pageCount={Math.ceil(requests.data.totalCount / requests.data.pageSize)}
-            onChange={setPage}
+            onChange={changePage}
           />
         </>
       )}
