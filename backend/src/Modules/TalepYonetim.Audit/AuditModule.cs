@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TalepYonetim.Audit.Application;
 using TalepYonetim.Audit.Infrastructure;
+using TalepYonetim.Identity.Contracts;
 using TalepYonetim.Requests.Contracts;
 using TalepYonetim.SharedKernel;
 
@@ -16,6 +17,7 @@ public static class AuditModule
             configuration.GetConnectionString("Default"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", AuditDbContext.Schema)));
         services.AddScoped<IDomainEventSubscriber<RequestCreated>, RequestCreatedAuditHandler>();
+        services.AddScoped<IDomainEventSubscriber<PasswordChanged>, PasswordChangedAuditHandler>(); // spec 0007
         return services;
     }
 

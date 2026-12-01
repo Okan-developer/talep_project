@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\TalepYonetim.SharedKernel\TalepYonetim.SharedKernel.csproj" />
     <ProjectReference Include="..\TalepYonetim.Requests\TalepYonetim.Requests.csproj" />
+    <ProjectReference Include="..\TalepYonetim.Identity\TalepYonetim.Identity.csproj" />
   </ItemGroup>
 </Project>

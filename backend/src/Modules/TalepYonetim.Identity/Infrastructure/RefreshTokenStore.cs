@@ -63,6 +63,37 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
         await transaction.CommitAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Ends every session of <paramref name="userId"/> except the one <paramref name="keepTokenValue"/>
+    /// belongs to (spec 0007, R-6); with no (known) token to keep, ends them all. Runs inside the
+    /// caller's transaction.
+    /// </summary>
+    public async Task RevokeOtherSessionsAsync(Guid userId, string? keepTokenValue, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // Lock the user's active tokens first: a rotation already in flight finishes before we go on,
+        // and the UPDATE below — a new statement, so a new snapshot — then also sees its successor.
+        // A rotation that starts later waits for this transaction and finds its token revoked.
+        var active = await db.RefreshTokens
+            .FromSql($"SELECT * FROM identity.refresh_token WHERE user_id = {userId} AND revoked_at IS NULL FOR UPDATE")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        Guid? keepFamily = null;
+        if (!string.IsNullOrEmpty(keepTokenValue))
+        {
+            var hash = TokenService.Hash(keepTokenValue);
+            keepFamily = active.FirstOrDefault(t => t.TokenHash == hash)?.FamilyId;
+        }
+
+        var others = db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null);
+        if (keepFamily is { } family)
+        {
+            others = others.Where(t => t.FamilyId != family);
+        }
+
+        await others.ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
+    }
+
     // Row lock: two concurrent rotations of one token are serialised, so at most one succeeds.
     // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no FOR UPDATE operator.
     private Task<RefreshToken?> FindForUpdateAsync(string value, CancellationToken cancellationToken)
