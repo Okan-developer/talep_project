@@ -17,12 +17,16 @@ public sealed class MyRequestsQuery(RequestsDbContext db, ICategoryCatalog categ
         ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
         var mine = db.Requests.AsNoTracking().VisibleTo(actor);
         var total = await mine.CountAsync(cancellationToken);
-        var rows = await mine
-            .OrderByDescending(r => r.CreatedAt)
-            .ThenByDescending(r => r.Number)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .ToListAsync(cancellationToken);
+        // long: (page - 1) * PageSize overflows an int from page 107374184 on (review 0004 round 1 M-1)
+        var offset = (long)(page - 1) * PageSize;
+        var rows = offset >= total
+            ? []
+            : await mine
+                .OrderByDescending(r => r.CreatedAt)
+                .ThenByDescending(r => r.Number)
+                .Skip((int)offset)
+                .Take(PageSize)
+                .ToListAsync(cancellationToken);
 
         var names = (await categories.ListAsync(cancellationToken)).ToDictionary(c => c.Id, c => c.Name);
         var items = rows
