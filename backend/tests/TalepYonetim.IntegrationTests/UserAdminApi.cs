@@ -90,6 +90,51 @@ public static class UserAdminApi
     public static string[] NamesOf(JsonDocument page) =>
         page.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("fullName").GetString()!).ToArray();
 
+    /// <summary>The user's current version, as the edit page would read it.</summary>
+    public static async Task<string> VersionOfAsync(HttpClient client, string token, Guid userId)
+    {
+        using var detail = await GetJsonAsync(client, $"{UsersPath}/{userId}", token);
+        return detail.RootElement.GetProperty("version").GetString()!;
+    }
+
+    /// <summary>An edit body; extra fields (an e-mail) can be added by passing an anonymous object instead.</summary>
+    public static object EditBody(string fullName, Guid departmentId, string[] roles, string version) =>
+        new { fullName, departmentId = departmentId.ToString(), roles, version };
+
+    public static Task<HttpResponseMessage> UpdateAsync(HttpClient client, string token, Guid userId, object body) =>
+        SendAsync(client, HttpMethod.Put, $"{UsersPath}/{userId}", token, body);
+
+    /// <summary>Edits with the current version.</summary>
+    public static async Task<HttpResponseMessage> UpdateFreshAsync(
+        HttpClient client, string token, Guid userId, string fullName, Guid departmentId, params string[] roles) =>
+        await UpdateAsync(client, token, userId, EditBody(fullName, departmentId, roles, await VersionOfAsync(client, token, userId)));
+
+    public static Task<HttpResponseMessage> SetActiveAsync(HttpClient client, string token, Guid userId, bool activate, string version) =>
+        SendAsync(client, HttpMethod.Post, $"{UsersPath}/{userId}/{(activate ? "activate" : "deactivate")}", token, new { version });
+
+    /// <summary>Deactivates or reactivates with the current version.</summary>
+    public static async Task<HttpResponseMessage> SetActiveFreshAsync(HttpClient client, string token, Guid userId, bool activate) =>
+        await SetActiveAsync(client, token, userId, activate, await VersionOfAsync(client, token, userId));
+
+    /// <summary>The audit entries about <paramref name="userId"/>: action, actor and details, oldest first.</summary>
+    public static async Task<List<(string Action, Guid Actor, string Details)>> AuditOfAsync(string connectionString, Guid userId)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new Npgsql.NpgsqlCommand(
+            "SELECT action, actor_user_id, details FROM audit.audit_log WHERE subject_type = 'User' AND subject_id = @id ORDER BY occurred_at, id",
+            connection);
+        command.Parameters.AddWithValue("id", userId);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        var entries = new List<(string, Guid, string)>();
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            entries.Add((reader.GetString(0), reader.GetGuid(1), reader.GetString(2)));
+        }
+
+        return entries;
+    }
+
     public static async Task<string?> DetailOf(HttpResponseMessage response)
     {
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));

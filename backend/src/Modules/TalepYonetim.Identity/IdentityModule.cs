@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -61,6 +62,11 @@ public static class IdentityModule
         // spec 0005: user administration
         services.AddScoped<UserListQuery>();
         services.AddScoped<UserDetailQuery>();
+        services.AddScoped<FluentValidation.IValidator<UpdateUserInput>, UpdateUserValidator>();
+        services.AddScoped<UpdateUserHandler>();
+        services.AddScoped<SetUserActiveHandler>();
+        services.TryAddScoped<TalepYonetim.SharedKernel.ModuleTransaction>();
+        services.TryAddScoped<TalepYonetim.SharedKernel.DomainEventPublisher>();
         return services;
     }
 

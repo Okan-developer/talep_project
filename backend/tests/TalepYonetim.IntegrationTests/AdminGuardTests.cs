@@ -1,0 +1,106 @@
+using System.Net;
+using Shouldly;
+using static TalepYonetim.IntegrationTests.UserAdminApi;
+
+namespace TalepYonetim.IntegrationTests;
+
+/// <summary>Spec 0005, AC-8 (R-7): no administrator locks themselves or the system out, even concurrently.</summary>
+[Trait("Category", "Integration")]
+public sealed class AdminGuardTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+{
+    [Fact]
+    public async Task AnAdmin_CannotDeactivateThemselves()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var (me, token) = await SignedInAdminAsync(host, client);
+        await SignedInAdminAsync(host, client, "ikinci@test.local");
+
+        using var refused = await SetActiveFreshAsync(client, token, me, activate: false);
+
+        await AssertRefusedAsync(refused, "Kendi hesabınızı pasifleştiremezsiniz.");
+        await AssertStillAdminAsync(client, token, me, connectionString);
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotRemoveTheirOwnAdminRole_ButCanChangeTheirOthers()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var (me, token) = await SignedInAdminAsync(host, client);
+        await SignedInAdminAsync(host, client, "ikinci@test.local");
+
+        using var refused = await UpdateFreshAsync(client, token, me, "Zeynep Yönetici", Operations, "Requester");
+
+        await AssertRefusedAsync(refused, "Kendi Sistem Yöneticisi rolünüzü kaldıramazsınız.");
+        await AssertStillAdminAsync(client, token, me, connectionString);
+
+        using var allowed = await UpdateFreshAsync(client, token, me, "Zeynep Yönetici", Operations, "Admin", "ItUnitManager");
+        allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task TheLastActiveAdmin_CannotBeDeactivatedOrLoseTheRole_ByAnyone()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var (admin, adminToken) = await SignedInAdminAsync(host, client);
+        var (other, otherToken) = await SignedInAdminAsync(host, client, "ikinci@test.local");
+
+        // the other admin leaves: "admin" is now the only active Admin, and "other" still holds a valid token
+        using (var left = await SetActiveFreshAsync(client, adminToken, other, activate: false))
+        {
+            left.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using var deactivate = await SetActiveFreshAsync(client, otherToken, admin, activate: false);
+        using var demote = await UpdateFreshAsync(client, otherToken, admin, "Zeynep Yönetici", Operations, "Requester");
+
+        await AssertRefusedAsync(deactivate, "Sistemde en az bir aktif Sistem Yöneticisi kalmalıdır.");
+        await AssertRefusedAsync(demote, "Sistemde en az bir aktif Sistem Yöneticisi kalmalıdır.");
+        await AssertStillAdminAsync(client, adminToken, admin, connectionString);
+    }
+
+    [Fact]
+    public async Task TwoAdminsDeactivatingEachOtherAtOnce_LeaveAtLeastOneActiveAdmin()
+    {
+        for (var round = 0; round < 20; round++)
+        {
+            await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+            using var client = host.CreateHttpsClient();
+            var (a, tokenA) = await SignedInAdminAsync(host, client, "a@test.local");
+            var (b, tokenB) = await SignedInAdminAsync(host, client, "b@test.local");
+            var versionA = await VersionOfAsync(client, tokenA, a);
+            var versionB = await VersionOfAsync(client, tokenA, b);
+
+            var responses = await Task.WhenAll(
+                SetActiveAsync(client, tokenA, b, activate: false, versionB),
+                SetActiveAsync(client, tokenB, a, activate: false, versionA));
+
+            responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBeLessThanOrEqualTo(1, $"round {round}");
+            using var list = await GetJsonAsync(client, $"{UsersPath}?role=Admin&status=active", tokenA);
+            list.RootElement.GetProperty("totalCount").GetInt32().ShouldBeGreaterThanOrEqualTo(1, $"round {round}");
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+    private static async Task AssertRefusedAsync(HttpResponseMessage response, string message)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await DetailOf(response)).ShouldBe(message);
+    }
+
+    private static async Task AssertStillAdminAsync(HttpClient client, string token, Guid id, string connectionString)
+    {
+        using var detail = await GetJsonAsync(client, $"{UsersPath}/{id}", token);
+        detail.RootElement.GetProperty("isActive").GetBoolean().ShouldBeTrue();
+        detail.RootElement.GetProperty("roles").EnumerateArray().Select(r => r.GetString()).ShouldContain("Admin");
+        (await AuditOfAsync(connectionString, id)).ShouldBeEmpty();
+    }
+}

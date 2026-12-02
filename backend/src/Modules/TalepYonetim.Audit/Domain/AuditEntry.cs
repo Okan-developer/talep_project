@@ -8,6 +8,15 @@ public sealed class AuditEntry
 {
     public const string RequestStatusChanged = "RequestStatusChanged";
 
+    /// <summary>A user's name, department or roles changed (spec 0005, R-8).</summary>
+    public const string UserUpdated = "UserUpdated";
+
+    /// <summary>A user was deactivated (spec 0005, R-8).</summary>
+    public const string UserDeactivated = "UserDeactivated";
+
+    /// <summary>A user was reactivated (spec 0005, R-8).</summary>
+    public const string UserActivated = "UserActivated";
+
     public AuditEntry(Guid id, DateTimeOffset occurredAt, Guid actorUserId, string action, string subjectType, Guid subjectId, string details)
     {
         Id = id;

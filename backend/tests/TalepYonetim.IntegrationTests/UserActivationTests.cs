@@ -60,6 +60,93 @@ public sealed class UserActivationTests(PostgresFixture postgres) : IClassFixtur
         again.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task RoleChange_EndsTheOpenSession_AndTheNextLoginHasTheNewMenu()
+    {
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+        var id = await UserAdminApi.SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", UserAdminApi.Accounting, "Requester");
+        var (_, refresh) = await AuthClient.SignInAsync(client, "ayse@test.local");
+
+        (await UserAdminApi.UpdateFreshAsync(client, admin, id, "Ayşe Yılmaz", UserAdminApi.Accounting, "Requester", "ItUnitManager"))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var refused = await AuthClient.PostWithCookieAsync(client, UserAdminApi.RefreshPath, refresh);
+        var (granted, _) = await AuthClient.SignInAsync(client, "ayse@test.local");
+        (await UserAdminApi.UpdateFreshAsync(client, admin, id, "Ayşe Yılmaz", UserAdminApi.Accounting, "Requester"))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        var (revoked, _) = await AuthClient.SignInAsync(client, "ayse@test.local");
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await PermissionsOf(client, granted)).ShouldContain("requests.view_all");
+        (await PermissionsOf(client, revoked)).ShouldNotContain("requests.view_all");
+    }
+
+    [Fact]
+    public async Task DepartmentChange_EndsTheOpenSession()
+    {
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+        var id = await UserAdminApi.SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", UserAdminApi.Accounting, "Requester");
+        var (_, refresh) = await AuthClient.SignInAsync(client, "ayse@test.local");
+
+        (await UserAdminApi.UpdateFreshAsync(client, admin, id, "Ayşe Yılmaz", UserAdminApi.Finance, "Requester")).Dispose();
+        using var refused = await AuthClient.PostWithCookieAsync(client, UserAdminApi.RefreshPath, refresh);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task NameChangeOnly_KeepsTheSession_AndTheRefreshShowsTheNewName()
+    {
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+        var id = await UserAdminApi.SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", UserAdminApi.Accounting, "Requester");
+        var (_, refresh) = await AuthClient.SignInAsync(client, "ayse@test.local");
+
+        (await UserAdminApi.UpdateFreshAsync(client, admin, id, "Ayşe Demir", UserAdminApi.Accounting, "Requester")).Dispose();
+        using var refreshed = await AuthClient.PostWithCookieAsync(client, UserAdminApi.RefreshPath, refresh);
+
+        refreshed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await refreshed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        body.RootElement.GetProperty("user").GetProperty("fullName").GetString().ShouldBe("Ayşe Demir");
+    }
+
+    [Fact]
+    public async Task Deactivation_ShowsPassive_EndsTheSession_KeepsTheRequests_AndReactivationLetsThemIn()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+        var id = await UserAdminApi.SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", UserAdminApi.Accounting, "Requester");
+        var (access, refresh) = await AuthClient.SignInAsync(client, "ayse@test.local");
+        var number = await RequestApi.CreateAsync(client, access);
+
+        (await UserAdminApi.SetActiveFreshAsync(client, admin, id, activate: false)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var list = await UserAdminApi.GetJsonAsync(client, $"{UserAdminApi.UsersPath}?search=ayşe", admin);
+        using var refused = await AuthClient.PostWithCookieAsync(client, UserAdminApi.RefreshPath, refresh);
+        using var login = await AuthClient.LoginAsync(client, "ayse@test.local", AuthTestHost.Password);
+
+        list.RootElement.GetProperty("items")[0].GetProperty("isActive").GetBoolean().ShouldBeFalse();
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await DetailOf(login)).ShouldBe(Disabled);
+        (await RequestApi.ScalarAsync<long>(connectionString, $"SELECT count(*) FROM requests.request WHERE number = '{number}'")).ShouldBe(1);
+
+        (await UserAdminApi.SetActiveFreshAsync(client, admin, id, activate: true)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var again = await AuthClient.LoginAsync(client, "ayse@test.local", AuthTestHost.Password);
+        again.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    private static async Task<string[]> PermissionsOf(HttpClient client, string accessToken)
+    {
+        using var me = await AuthClient.GetWithTokenAsync(client, "/api/auth/me", accessToken);
+        using var body = JsonDocument.Parse(await me.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return body.RootElement.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()!).ToArray();
+    }
+
     private static async Task<string?> DetailOf(HttpResponseMessage response)
     {
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));

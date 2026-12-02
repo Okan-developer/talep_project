@@ -70,6 +70,9 @@ public sealed class UserAdminAuthorizationTests(PostgresFixture postgres) : ICla
         yield return (HttpMethod.Get, UsersPath, null);
         yield return (HttpMethod.Get, $"{UsersPath}/{target}", null);
         yield return (HttpMethod.Get, DepartmentsPath, null);
+        yield return (HttpMethod.Put, $"{UsersPath}/{target}", EditBody("Değişmiş Ad", Finance, ["Admin"], "x"));
+        yield return (HttpMethod.Post, $"{UsersPath}/{target}/deactivate", new { version = "x" });
+        yield return (HttpMethod.Post, $"{UsersPath}/{target}/activate", new { version = "x" });
     }
 
     private static async Task AssertUnchangedAsync(AuthTestHost host, Guid target)
