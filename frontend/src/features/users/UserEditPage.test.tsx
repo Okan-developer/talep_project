@@ -133,13 +133,14 @@ describe('UserEditPage (spec 0005)', () => {
   });
 
   it.each([
-    ['AC-12', 'Bu kullanıcı siz düzenlerken değiştirildi. Sayfayı yenileyip tekrar deneyin.'],
-    ['AC-8', 'Sistemde en az bir aktif Sistem Yöneticisi kalmalıdır.'],
+    ['AC-12', 409, 'Bu kullanıcı siz düzenlerken değiştirildi. Sayfayı yenileyip tekrar deneyin.'],
+    ['AC-8', 409, 'Sistemde en az bir aktif Sistem Yöneticisi kalmalıdır.'],
+    ['M-1', 403, 'Bu işlem için yetkiniz yok.'],
   ])(
     '%s: a refused save shows the server message and keeps the entered values',
-    async (_, message) => {
+    async (_, status, message) => {
       userServer(userDetail({ roles: ['Admin'] }), () =>
-        problem(409, { code: 'x', detail: message }),
+        problem(status, { code: 'x', detail: message }),
       );
       const { user } = await openPage();
 

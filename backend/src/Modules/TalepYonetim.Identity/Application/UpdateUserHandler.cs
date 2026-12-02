@@ -56,6 +56,11 @@ public sealed class UpdateUserHandler(
         using (moduleTransaction.Begin(transaction.GetDbTransaction()))
         {
             await UserAdministrationLock.AcquireAsync(db, cancellationToken);
+            if (!await UserAdministrationLock.IsActiveAdminAsync(db, actorId, cancellationToken))
+            {
+                return UserWriteOutcome.Refused(UserAdminErrors.NotAllowed);
+            }
+
             var user = await UserAdministrationLock.FindUserForUpdateAsync(db, userId, cancellationToken);
             if (user is null)
             {
@@ -146,6 +151,17 @@ internal static class UserAdministrationLock
     // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no FOR UPDATE operator.
     public static Task<AppUser?> FindUserForUpdateAsync(IdentityDbContext db, Guid userId, CancellationToken cancellationToken) =>
         db.Users.FromSql($"SELECT * FROM identity.\"user\" WHERE id = {userId} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// Whether <paramref name="actorId"/> is, now, an active Admin. The access token still carries the
+    /// permission for up to 15 minutes after a deactivation or a lost Admin role; a write must not let
+    /// such a user undo that or hand out roles (review 0005 round 1, M-1).
+    /// </summary>
+    public static Task<bool> IsActiveAdminAsync(IdentityDbContext db, Guid actorId, CancellationToken cancellationToken) =>
+        db.Users.AnyAsync(
+            u => u.Id == actorId && u.IsActive
+                && db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin)),
+            cancellationToken);
 
     /// <summary>Active users holding the Admin role.</summary>
     public static Task<int> CountActiveAdminsAsync(IdentityDbContext db, CancellationToken cancellationToken) =>
