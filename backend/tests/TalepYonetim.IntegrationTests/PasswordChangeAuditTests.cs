@@ -62,6 +62,49 @@ public sealed class PasswordChangeAuditTests(PostgresFixture postgres) : IClassF
         otherSession.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // the 500 path: the exception is logged
+    public async Task NoLogLine_HoldsAPassword_AHash_OrAToken(bool auditFails)
+    {
+        // Review round 1, F-2: AC-8 says no log line holds a password, a password hash or a token.
+        var connectionString = await postgres.CreateDatabaseAsync();
+        var logs = new LogCapture();
+        await using var host = new AuthTestHost(connectionString, testServices: services =>
+        {
+            logs.AddTo(services);
+            if (auditFails)
+            {
+                services.AddScoped<IDomainEventSubscriber<PasswordChanged>, FailingSubscriber>();
+            }
+        });
+        var userId = await host.SeedUserAsync(Email, "Requester");
+        using var client = host.CreateHttpsClient();
+        var (access, refresh) = await AuthClient.SignInAsync(client, Email);
+        var hashBefore = await PasswordHashAsync(connectionString, userId);
+
+        using var wrong = await PasswordApi.ChangeAsync(client, access, refresh, "yanlis-mevcut-parola", NewPassword);
+        using var changed = await PasswordApi.ChangeAsync(client, access, refresh, AuthTestHost.Password, NewPassword);
+
+        wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        changed.StatusCode.ShouldBe(auditFails ? HttpStatusCode.InternalServerError : HttpStatusCode.NoContent);
+        var hashAfter = await PasswordHashAsync(connectionString, userId);
+        var text = string.Join('\n', logs.Lines);
+        text.ShouldContain("/api/auth/password"); // the capture saw the requests
+        if (auditFails)
+        {
+            text.ShouldContain("Denetim kaydı yazılamadı (test).");
+        }
+
+        foreach (var secret in new[] { AuthTestHost.Password, NewPassword, "yanlis-mevcut-parola", refresh, access, hashBefore, hashAfter })
+        {
+            text.ShouldNotContain(secret);
+        }
+    }
+
+    private static Task<string> PasswordHashAsync(string connectionString, Guid userId) =>
+        RequestApi.ScalarAsync<string>(connectionString, $"SELECT password_hash FROM identity.\"user\" WHERE id = '{userId}'");
+
     private sealed class FailingSubscriber : IDomainEventSubscriber<PasswordChanged>
     {
         public Task HandleAsync(PasswordChanged domainEvent, CancellationToken cancellationToken) =>
