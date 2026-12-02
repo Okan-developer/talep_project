@@ -41,6 +41,8 @@ public sealed partial class DefaultDenyTests(PostgresFixture postgres) : IClassF
         var guarded = ProductEndpoints(host).Where(e => e.Endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null).ToList();
         guarded.Select(e => e.Key).ShouldContain("GET /api/system/status");
         guarded.Select(e => e.Key).ShouldContain("GET /api/auth/me");
+        guarded.Select(e => e.Key).ShouldContain("GET /api/auth/profile"); // spec 0007
+        guarded.Select(e => e.Key).ShouldContain("POST /api/auth/password"); // spec 0007
 
         foreach (var (key, method, path, _) in guarded)
         {

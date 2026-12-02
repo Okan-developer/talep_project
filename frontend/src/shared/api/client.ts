@@ -40,6 +40,8 @@ export type UserPage = components['schemas']['UserPageView'];
 export type UserDetail = components['schemas']['UserDetailView'];
 export type Department = components['schemas']['DepartmentView'];
 export type UpdateUserInput = components['schemas']['UpdateUserInput'];
+export type Profile = components['schemas']['ProfileView'];
+export type ChangePasswordInput = components['schemas']['ChangePasswordInput'];
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 

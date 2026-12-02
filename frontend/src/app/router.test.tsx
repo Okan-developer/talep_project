@@ -33,8 +33,8 @@ describe('routing (spec 0001 AC-2)', () => {
     expect(screen.getByRole('link', { name: 'Genel Bakış' })).not.toHaveAttribute('aria-current');
   });
 
-  it.each([['Taleplerim'], ['Yeni Talep Oluştur']])(
-    'menu item "%s" opens its own screen (spec 0004) and is highlighted',
+  it.each([['Taleplerim'], ['Yeni Talep Oluştur'], ['Profil']])(
+    'menu item "%s" opens its own screen (spec 0004, 0007) and is highlighted',
     async (label) => {
       const { user } = renderApp('/');
 
@@ -46,6 +46,15 @@ describe('routing (spec 0001 AC-2)', () => {
       expect(screen.getByRole('link', { name: 'Genel Bakış' })).not.toHaveAttribute('aria-current');
     },
   );
+
+  it.each([
+    ['Sistem Yöneticisi', ['Admin']],
+    ['Talep Sahibi', ['Requester']],
+  ])('spec 0007, AC-1: the old Ayarlar address shows "Sayfa bulunamadı" for %s', (name, roles) => {
+    renderApp('/ayarlar', { user: userWith(roles, name) });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sayfa bulunamadı' })).toBeInTheDocument();
+  });
 
   it('an unknown address shows "Sayfa bulunamadı" with a way back to Genel Bakış', async () => {
     const { user, router } = renderApp('/boyle-bir-sayfa-yok');
@@ -159,7 +168,7 @@ describe('sign-in routing (spec 0002, R-8 / R-11)', () => {
       screen.getByRole('heading', { level: 1, name: 'Bana Atanan İşler' }),
     ).toBeInTheDocument();
 
-    await router.navigate('/ayarlar');
+    await router.navigate('/yonetim/kategoriler'); // spec 0007: '/ayarlar' is no page any more
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
     ).toBeInTheDocument();

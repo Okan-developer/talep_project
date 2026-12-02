@@ -68,6 +68,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ChangePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/demo-users": {
         parameters: {
             query?: never;
@@ -262,6 +294,11 @@ export interface components {
             name: string;
             itUnit: components["schemas"]["ItUnit"];
         };
+        ChangePasswordInput: {
+            currentPassword: null | string;
+            newPassword: null | string;
+            newPasswordConfirmation: null | string;
+        };
         CreateRequestInput: {
             itUnit: null | string;
             categoryId: null | string;
@@ -313,6 +350,12 @@ export interface components {
         Permission: "approvals.view" | "requests.view_unit" | "assignments.view_own" | "requests.view_all" | "reports.view" | "admin.users" | "admin.categories" | "admin.workflows" | "admin.settings";
         /** @enum {unknown} */
         Priority: "low" | "medium" | "high" | "critical";
+        ProfileView: {
+            fullName: string;
+            email: string;
+            department: string;
+            roles: string[];
+        };
         RequestDetailView: {
             number: string;
             title: string;
@@ -496,6 +539,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentUser"];
+                };
+            };
+        };
+    };
+    GetProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChangePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

@@ -37,6 +37,16 @@ public static class AuthEndpoints
             .WithName("GetCurrentUser")
             .RequireAuthorization();
 
+        // spec 0007, R-3: the signed-in user's own current record
+        auth.MapGet("/profile", ProfileAsync)
+            .WithName("GetProfile")
+            .RequireAuthorization();
+
+        // spec 0007, R-4…R-6: under /api/auth so the refresh cookie arrives and the current session is kept
+        auth.MapPost("/password", ChangePasswordAsync)
+            .WithName("ChangePassword")
+            .RequireAuthorization();
+
         // Outside Development the endpoint exists only to answer "not found" (spec 0002, R-5 / AC-1):
         // without it the fallback policy would answer 401 instead.
         auth.MapGet(
@@ -95,6 +105,30 @@ public static class AuthEndpoints
     {
         await handler.HandleAsync(http.Request.Cookies[RefreshCookie], CancellationToken.None);
         ClearRefreshCookie(http);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<Ok<ProfileView>, NotFound>> ProfileAsync(
+        ClaimsPrincipal principal, ProfileQuery query, CancellationToken cancellationToken)
+    {
+        var profile = await query.FindAsync(CurrentUserQuery.From(principal).Id, cancellationToken);
+        return profile is null ? TypedResults.NotFound() : TypedResults.Ok(profile);
+    }
+
+    private static async Task<Results<NoContent, ValidationProblem>> ChangePasswordAsync(
+        ChangePasswordInput input, ClaimsPrincipal principal, ChangePasswordHandler handler, HttpContext http, CancellationToken cancellationToken)
+    {
+        var outcome = await handler.HandleAsync(
+            input, CurrentUserQuery.From(principal).Id, http.Request.Cookies[RefreshCookie], cancellationToken);
+        if (!outcome.Succeeded)
+        {
+            return TypedResults.ValidationProblem(
+                outcome.Errors!,
+                title: ValidationMessages.Title,
+                detail: ValidationMessages.Detail,
+                extensions: new Dictionary<string, object?> { [ProblemExtensions.Code] = outcome.Code });
+        }
+
         return TypedResults.NoContent();
     }
 

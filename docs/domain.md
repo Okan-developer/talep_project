@@ -20,7 +20,7 @@ parantez içinde verilmiştir (`docs/conventions.md`, Language).
 | Onay Durumu (`ApprovalStatus`) | Tek bir onay adımının sonucu: Bekliyor · Onaylandı · Reddedildi · Atlandı | Talep Durumu değildir |
 | Atama (`RequestAssignment`) | Talebin bir BT personeline verilmesi; yeniden atamalar geçmişte tutulur | |
 | Öncelik (`Priority`) | Düşük · Orta · Yüksek · Kritik | SLA süresini belirler |
-| SLA / Hedef Süre | Önceliğe göre talebin kapanması gereken süre (takvim günü). Varsayılan: Kritik 1 · Yüksek 3 · Orta 5 · Düşük 10 gün. Ayarlar'dan değiştirilir | |
+| SLA / Hedef Süre | Önceliğe göre talebin kapanması gereken süre (takvim günü). Varsayılan: Kritik 1 · Yüksek 3 · Orta 5 · Düşük 10 gün. Sistem Ayarları'ndan değiştirilir | |
 | Geciken Talep | Oluşturulmasının üzerinden SLA süresi geçmiş, Tamamlandı/Kapatıldı/Reddedildi/İptal Edildi olmayan talep | |
 | Dahili Not (`InternalNote`) | Yalnızca BT rollerinin görebildiği yorum | Normal yorumu talep sahibi de görür |
 | Geçmiş (`RequestHistory`) | Talep üzerindeki her durum, onay, atama, yorum ve ek olayının kronolojik kaydı | Denetim kaydından (`AuditLog`) farklıdır: Geçmiş kullanıcıya gösterilir |
@@ -66,7 +66,7 @@ Bir kullanıcının birden fazla rolü olabilir. Her kullanıcı aynı zamanda t
 - **BR-15** Bildirim oluşturan olaylar: talep oluşturulması, yeni onay beklenmesi (sıradaki
   onaycıya), onay, ret, personel ataması, ek bilgi istenmesi, durum değişikliği, tamamlanma.
   Bildirim, okunma durumuyla birlikte alıcı başına tutulur.
-- **BR-16** Geciken Talep tanımı yukarıdaki sözlüktedir. SLA süreleri Ayarlar'dan okunur.
+- **BR-16** Geciken Talep tanımı yukarıdaki sözlüktedir. SLA süreleri Sistem Ayarları'ndan okunur.
 - **BR-17** Kullanıcı yalnızca görme yetkisi olduğu talepleri görür (`docs/security.md`, AuthZ).
   Liste, detay, dashboard, rapor ve Excel çıktısı aynı görünürlük kuralına tabidir.
 

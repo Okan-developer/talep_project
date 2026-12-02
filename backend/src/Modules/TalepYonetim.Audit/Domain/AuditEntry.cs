@@ -17,6 +17,9 @@ public sealed class AuditEntry
     /// <summary>A user was reactivated (spec 0005, R-8).</summary>
     public const string UserActivated = "UserActivated";
 
+    /// <summary>A user changed their own password (spec 0007, R-6).</summary>
+    public const string PasswordChanged = "PasswordChanged";
+
     public AuditEntry(Guid id, DateTimeOffset occurredAt, Guid actorUserId, string action, string subjectType, Guid subjectId, string details)
     {
         Id = id;

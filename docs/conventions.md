@@ -65,6 +65,11 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
 
 ## Known traps
 <!-- "<trap> — <what to do instead> — from <spec/finding>" -->
+- Bir JSON yanıtında metnin kaçışlanıp kaçışlanmadığı yazıcının encoder ayarına bağlıdır
+  (System.Text.Json'un varsayılanı ASCII dışını ve `+`'yı `\uXXXX` yapar; bugün bu API'nin
+  problem+json çıktısı Türkçe harfleri kaçışlamıyor) — "yanıtta X yok" testlerinde ham metne
+  güvenmeyin: gövdeyi `JsonDocument` ile çözüp değerlerde arayın ve `JsonEncodedText.Encode(...)`
+  biçimini de kontrol edin — from spec 0007, review round 4 (M-1).
 - Türkçe büyük/küçük harf (`I/ı/İ/i`): `ToUpper()`/`ToLower()` ve kültüre duyarlı karşılaştırmalar
   kod, enum ve anahtarları bozar — teknik karşılaştırmalarda `ToUpperInvariant` ve
   `StringComparison.Ordinal` kullanın; Türkçe arama/sıralamada `tr-TR` kültürünü bilinçli olarak

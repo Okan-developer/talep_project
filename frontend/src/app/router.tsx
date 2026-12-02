@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
+import { ProfilePage } from '@/features/profile/ProfilePage';
 import { MyRequestsPage } from '@/features/requests/MyRequestsPage';
 import { NewRequestPage } from '@/features/requests/NewRequestPage';
 import { RequestDetailPage } from '@/features/requests/RequestDetailPage';
@@ -9,7 +10,7 @@ import { UserEditPage } from '@/features/users/UserEditPage';
 import { UsersPage } from '@/features/users/UsersPage';
 import { LOGIN_PATH } from '@/shared/auth/returnTo';
 import { AppShell } from './AppShell';
-import { navItems } from './navigation';
+import { navItems, PROFILE_PATH } from './navigation';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { GuestOnly, RequireAuth } from './RequireAuth';
@@ -20,6 +21,7 @@ export const screens: Record<string, ReactNode> = {
   '/taleplerim': <MyRequestsPage />, // spec 0004
   '/talepler/yeni': <NewRequestPage />, // spec 0004
   '/yonetim/kullanicilar': <UsersPage />, // spec 0005
+  [PROFILE_PATH]: <ProfilePage />, // spec 0007
 };
 
 export const routes: RouteObject[] = [

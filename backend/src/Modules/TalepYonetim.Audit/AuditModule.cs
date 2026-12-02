@@ -19,6 +19,7 @@ public static class AuditModule
         services.AddScoped<IDomainEventSubscriber<RequestCreated>, RequestCreatedAuditHandler>();
         services.AddScoped<IDomainEventSubscriber<UserUpdated>, UserAuditHandlers>(); // spec 0005
         services.AddScoped<IDomainEventSubscriber<UserActivationChanged>, UserAuditHandlers>();
+        services.AddScoped<IDomainEventSubscriber<PasswordChanged>, PasswordChangedAuditHandler>(); // spec 0007
         return services;
     }
 
