@@ -1,6 +1,6 @@
 # Spec 0007 — Profil sayfası ve parola değiştirme
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
@@ -113,56 +113,56 @@ kuralı olmaması, eski Ayarlar adresinin Admin için de "bulunamadı" olması.
   - Sistem Ayarları (SLA, dosya limitleri) ekranı.
 
 ## Acceptance criteria
-- [ ] AC-1 — Her demo rol (Requester, DepartmentManager, SoftwareStaff, SystemStaff,
+- [x] AC-1 — Her demo rol (Requester, DepartmentManager, SoftwareStaff, SystemStaff,
   ItUnitManager, Admin) menünün en sonunda "Profil"i görür; hiçbir rolde "Ayarlar" görünmez.
   "Profil"e tıklamak Profil sayfasını açar; eski Ayarlar adresi Admin dahil her rolde "Sayfa
   bulunamadı" gösterir.
-- [ ] AC-2 — Üst bardaki kullanıcı adı, fareyle ve klavyeyle (Tab + Enter) Profil sayfasını açan
+- [x] AC-2 — Üst bardaki kullanıcı adı, fareyle ve klavyeyle (Tab + Enter) Profil sayfasını açan
   bir bağlantıdır.
-- [ ] AC-3 — `talep.sahibi@demo.local` ile girişte Profil; "Talep Sahibi", `talep.sahibi@demo.local`,
+- [x] AC-3 — `talep.sahibi@demo.local` ile girişte Profil; "Talep Sahibi", `talep.sahibi@demo.local`,
   "Muhasebe" ve "Standart Kullanıcı (Talep Sahibi)" gösterir; bu bilgileri değiştiren bir kontrol
   yoktur. Hesap bilgisi isteği girişsiz yapılırsa "giriş gerekli" yanıtı alır; yanıt yalnızca giriş
   yapan kullanıcının bilgisini içerir. Oturum açıkken kullanıcının adı kayıtta değiştirilirse
   Profil yeniden açıldığında yeni adı gösterir.
-- [ ] AC-4 — Doğru mevcut parola ve geçerli yeni parolayla değiştirme "Parolanız değiştirildi."
+- [x] AC-4 — Doğru mevcut parola ve geçerli yeni parolayla değiştirme "Parolanız değiştirildi."
   gösterir ve alanları temizler. Çıkış yapıp eski parolayla giriş "E-posta ya da parola hatalı."
   alır; yeni parolayla giriş başarılı olur.
-- [ ] AC-5 — Doğrulama: boş alan; 9 karakterlik ve 129 karakterlik yeni parola; mevcut parolayla
+- [x] AC-5 — Doğrulama: boş alan; 9 karakterlik ve 129 karakterlik yeni parola; mevcut parolayla
   aynı yeni parola; tekrarı eşleşmeyen yeni parola; yalnızca boşluktan oluşan 10 karakterlik yeni
   parola reddedilir. 10 ve 128 karakterlik yeni parola (Türkçe harfli ve içinde boşluk olan dahil)
   kabul edilir; baştaki/sondaki boşluk kırpılmadan saklanır (kırpılmış hali girişte kabul edilmez). Hata Türkçe olarak alanın altında görünür. Sunucu formu
   atlayan doğrudan isteklerde de aynı kuralları uygular; reddedilen her durumda parola değişmez.
-- [ ] AC-6 — Yanlış mevcut parola "Mevcut parola hatalı." alır ve parola değişmez. Üst üste 5
+- [x] AC-6 — Yanlış mevcut parola "Mevcut parola hatalı." alır ve parola değişmez. Üst üste 5
   başarısız deneme (parola değiştirme ve giriş denemeleri karışık sayılır) hesabı 15 dakika
   kilitler: kilit süresince parola değiştirme doğru mevcut parolayla da kilit mesajını alır, giriş
   de kilitlidir; açık oturum ise sürer (yenilemesi çalışır). Başarılı bir parola değiştirme sayacı
   sıfırlar. Başarısız denemeler denetim kaydı üretmez. Yanlış mevcut parola ve kilit durumunda
   yalnızca mevcut parola alanı temizlenir ve odak oraya gider; doğrulama, sunucu ve ağ hatasında
   girilen değerler korunur.
-- [ ] AC-7 — Aynı kullanıcı A ve B oturumlarında açıkken A'da parola değiştirilince B'nin oturum
+- [x] AC-7 — Aynı kullanıcı A ve B oturumlarında açıkken A'da parola değiştirilince B'nin oturum
   yenilemesi reddedilir ve B giriş ekranına döner; A'nın oturum yenilemesi çalışmaya devam eder.
-- [ ] AC-8 — Başarılı her parola değiştirme tek bir denetim kaydı üretir (işlemi yapan, işlem türü,
+- [x] AC-8 — Başarılı her parola değiştirme tek bir denetim kaydı üretir (işlemi yapan, işlem türü,
   zaman). Reddedilen değiştirme denetim kaydı üretmez; denetim kaydı yazılamazsa parola değişmez.
   Hiçbir denetim kaydında, log satırında ya da yanıtta parola, parola özeti ya da token yoktur.
-- [ ] AC-9 — Hesap bilgileri yüklenirken yükleniyor bilgisi, yükleme başarısız olunca Türkçe hata ve
+- [x] AC-9 — Hesap bilgileri yüklenirken yükleniyor bilgisi, yükleme başarısız olunca Türkçe hata ve
   yeniden dene görünür. Gönderim sırasında düğme kullanılamaz ve çift tıklama ikinci istek
   göndermez. Sunucu ya da ağ hatasında genel Türkçe mesaj görünür ve form tekrar gönderilebilir.
-- [ ] AC-10 — Profil sayfası yalnızca klavyeyle kullanılabilir: her alanın görünür etiketi vardır,
+- [x] AC-10 — Profil sayfası yalnızca klavyeyle kullanılabilir: her alanın görünür etiketi vardır,
   Enter formu gönderir, hatalar alana bağlanıp duyurulur, başarı mesajı duyurulur; parola alanları
   mevcut ve yeni parola olarak işaretlidir; odak görünürdür.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onay sonrası (G1–G7 onaydan önce işlendi; plan sapmaları A-1…A-5 planda) |
+| Fix rounds | 5 (fix-1 review round 1'den; fix-2 fix-1'in getirdiği F2-1'den; fix-3 yalnızca belge; fix-4 VERIFY round 1'den, R-06 → A-4; fix-5 review round 4'ten, R-06 → A-5) |
+| Review findings: real / noise / deferred | 11 / 5 / 6 (review round 1–5 ve VERIFY round 1–2; ertelenenler B-15…B-19) |
+| Regressions introduced | Merge edilen kodda 0 (bilinen); branch içinde fix-1 bir güvenlik açığı getirdi (F2-1: çalınıp yenilenmiş çerezin ailesi açık kalıyordu), review round 2'de yakalandı ve fix-2'de kapandı |
+| Bugs escaped to production | 0 (henüz üretime çıkmadı) |
