@@ -64,6 +64,9 @@ async function login(email: string, password: string): Promise<LoginOutcome> {
     if (response.status === 429) return { ok: false, kind: 'throttled' };
     if (problem.code === 'account_locked')
       return { ok: false, kind: 'locked', message: problem.detail };
+    // spec 0005, R-5: told only after the right password
+    if (problem.code === 'account_disabled')
+      return { ok: false, kind: 'disabled', message: problem.detail };
     if (response.status === 400) return { ok: false, kind: 'invalid' };
     if (response.status === 401) return { ok: false, kind: 'invalid' };
     return { ok: false, kind: 'network' };

@@ -8,6 +8,9 @@ public sealed class AppUser : IdentityUser<Guid>
     public string FullName { get; set; } = string.Empty;
 
     public Guid DepartmentId { get; set; }
+
+    /// <summary>A deactivated user cannot sign in or refresh a session; nothing of theirs is deleted (spec 0005, R-5).</summary>
+    public bool IsActive { get; set; } = true;
 }
 
 // ASP.NET Core Identity's entity types, sub-classed so every mapped entity lives in this module's

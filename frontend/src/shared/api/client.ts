@@ -35,6 +35,11 @@ export type RequestSummary = components['schemas']['RequestSummaryView'];
 export type RequestPage = components['schemas']['RequestPageView'];
 export type RequestDetail = components['schemas']['RequestDetailView'];
 export type CreateRequestInput = components['schemas']['CreateRequestInput'];
+export type UserSummary = components['schemas']['UserSummaryView'];
+export type UserPage = components['schemas']['UserPageView'];
+export type UserDetail = components['schemas']['UserDetailView'];
+export type Department = components['schemas']['DepartmentView'];
+export type UpdateUserInput = components['schemas']['UpdateUserInput'];
 export type Profile = components['schemas']['ProfileView'];
 export type ChangePasswordInput = components['schemas']['ChangePasswordInput'];
 

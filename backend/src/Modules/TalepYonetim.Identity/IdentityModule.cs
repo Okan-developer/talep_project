@@ -75,11 +75,19 @@ public static class IdentityModule
         services.AddScoped<ProfileQuery>();
         services.AddScoped<ChangePasswordHandler>();
         services.AddScoped<FluentValidation.IValidator<ChangePasswordInput>, ChangePasswordInputValidator>();
+
+        // spec 0005: user administration
+        services.AddScoped<UserListQuery>();
+        services.AddScoped<UserDetailQuery>();
+        services.AddScoped<FluentValidation.IValidator<UpdateUserInput>, UpdateUserValidator>();
+        services.AddScoped<UpdateUserHandler>();
+        services.AddScoped<SetUserActiveHandler>();
+        services.AddScoped<DemoUserListQuery>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder app, bool isDevelopment) =>
-        app.MapAuthEndpoints(isDevelopment);
+        app.MapAuthEndpoints(isDevelopment).MapUserAdminEndpoints();
 
     /// <summary>Applies pending migrations, including the department and role seed (spec 0001, R-2; spec 0002, R-2).</summary>
     public static async Task MigrateIdentityModuleAsync(this IServiceProvider services, CancellationToken cancellationToken)

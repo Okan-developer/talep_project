@@ -5,7 +5,7 @@ import { tr } from '@/shared/i18n/tr';
 
 /**
  * "Demo kullanıcı seç" (spec 0002, R-5): the backend answers only in Development; anywhere else it
- * answers "not found" and the list does not render.
+ * answers "not found" and the list does not render. Each user shows their current roles (spec 0005, R-10).
  */
 export function DemoUserList({
   onPick,
@@ -47,7 +47,7 @@ export function DemoUserList({
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-medium">{user.fullName}</span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {tr.roles[user.role] ?? user.role} · {user.email}
+                  {user.roles.map((role) => tr.roles[role] ?? role).join(', ')} · {user.email}
                 </span>
               </span>
             </button>

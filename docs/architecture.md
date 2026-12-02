@@ -55,7 +55,9 @@ kuralı) ve Denetim (yalnızca eklenen `audit.audit_log`; ekranı henüz yok).
   beslenir. Event işleyicileri **aynı transaction içinde** çalışır: işlem geri alınırsa bildirim ve
   denetim kaydı da geri alınır. İşlemi başlatan modül transaction'ı istek kapsamındaki
   `ModuleTransaction`'a koyar; diğer modülün DbContext'i aynı bağlantıya ve transaction'a katılır
-  (`SharedKernel`: `DomainEventPublisher`, `IDomainEventSubscriber<T>`; spec 0004).
+  (`SharedKernel`: `DomainEventPublisher`, `IDomainEventSubscriber<T>`; spec 0004). Kimlik modülü
+  kullanıcı yönetimi işlemlerini (`UserUpdated`, `UserActivationChanged`; spec 0005) ve parola
+  değişikliğini (spec 0007) bu yolla Denetim'e bildirir; event'ler `Identity.Contracts` altındadır.
 - Onay verme/reddetme, atama ve durum değişikliği **Talep modülü içinde tek transaction'da** yapılır.
 - Raporlama, diğer modüllerin `Contracts` altında yayınladığı salt okuma sorgu arayüzlerini (ya da
   o modülün tanımladığı salt okuma view'larını) kullanır; tablolara doğrudan erişmez.

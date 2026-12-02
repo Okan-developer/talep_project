@@ -22,7 +22,7 @@ public sealed class RefreshHandler(RefreshTokenStore refreshTokens, UserManager<
         }
 
         var user = await users.FindByIdAsync(outcome.UserId!.Value.ToString());
-        if (user is null)
+        if (user is null || !user.IsActive) // spec 0005, R-6: a deactivated user's sessions end
         {
             return Result.Failure<IssuedSession>(AuthErrors.SessionExpired);
         }

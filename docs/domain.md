@@ -38,6 +38,16 @@ parantez içinde verilmiştir (`docs/conventions.md`, Language).
 
 Bir kullanıcının birden fazla rolü olabilir. Her kullanıcı aynı zamanda talep oluşturabilir.
 
+Sistem Yöneticisi kullanıcının adını, departmanını ve rollerini değiştirir, kullanıcıyı pasifleştirir
+ve yeniden etkinleştirir (spec 0005). Kullanıcı silinmez.
+
+- **Pasif kullanıcı** (`IsActive = false`): doğru parolayla da giriş yapamaz, açık oturumları
+  yenilenemez; talepleri, geçmişi ve denetim kayıtları olduğu gibi kalır. Hesabın pasif olduğu
+  yalnızca doğru parolayla öğrenilir.
+- **Departman yöneticisi**: `DepartmentManager` rolündeki kullanıcı kendi departmanının yöneticisi
+  sayılır (spec 0005, R-9). Onay adımlarında nasıl kullanılacağı — aynı departmanda birden çok
+  yönetici dahil — onay motoru spec'inde belirlenir.
+
 ## Business rules
 - **BR-1** Talep Durumu ile Onay Durumu ayrı tutulur. Bir onay kararı, talep durumunu yalnızca BR-5
   ve BR-6'da tanımlı şekilde değiştirir.
@@ -98,6 +108,8 @@ Bekleniyor` ile aynı şey olup olmadığı; `Tamamlandı` durumundan yeniden a�
 - Talep No benzersizdir ve değiştirilemez.
 - Dahili notlar BT rolleri dışında hiçbir kullanıcıya hiçbir yanıtta (API, rapor, Excel) dönmez.
 - `RequestHistory` ve `AuditLog` yalnızca eklenir; kayıtlar güncellenmez ve silinmez.
+- Sistemde her zaman en az bir aktif Sistem Yöneticisi (`Admin`) vardır; Sistem Yöneticisi kendini
+  pasifleştiremez ve kendi `Admin` rolünü kaldıramaz (spec 0005, R-7).
 
 ## Sensitive areas
 Bu alanlara dokunan bir spec, Constraints bölümünde `Sensitive area: <name>` yazar.

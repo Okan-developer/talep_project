@@ -67,6 +67,13 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
     }
 
     /// <summary>
+    /// Spec 0005, R-6: ends every open session of <paramref name="userId"/> (a role or department change,
+    /// a deactivation). Runs in the caller's transaction, so it commits or rolls back with the change.
+    /// </summary>
+    public Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        RevokeOtherSessionsAsync(userId, keepTokenValue: null, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <summary>
     /// Ends every session of <paramref name="userId"/> except the one <paramref name="keepTokenValue"/>
     /// belongs to (spec 0007, R-6); with no (known) token to keep, ends them all. Runs inside the
     /// caller's transaction.
