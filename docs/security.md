@@ -21,7 +21,7 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
 - Hata yanıtları ProblemDetails'tir; iç detay sızmaz (`docs/conventions.md`, Error handling).
 - **Dosya yükleme:** izinli uzantılar `pdf, docx, xlsx, png, jpg, txt, zip`; uzantı ile içerik
   imzası (magic byte) birlikte doğrulanır; dosya başına en fazla 10 MB, talep başına en fazla 10
-  dosya (Ayarlar'dan değiştirilebilir). Dosyalar web kökü dışında, rastgele adla saklanır.
+  dosya (Sistem Ayarları'ndan değiştirilebilir). Dosyalar web kökü dışında, rastgele adla saklanır.
   Orijinal ad yalnızca meta veri olarak tutulur. İndirme yalnızca yetki kontrolü yapan endpoint'ten,
   `Content-Disposition: attachment` ve `X-Content-Type-Options: nosniff` ile yapılır.
 
@@ -33,6 +33,16 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     döndürülür (rotation). Yeniden kullanılan eski bir refresh token, o token ailesinin tamamını
     iptal eder. Refresh token'lar DB'de hash'li saklanır; çıkış yapınca iptal edilir.
   - Giriş endpoint'inde hız sınırı ve hesap kilitleme uygulanır.
+  - **Parola politikası (spec 0007):** en az 10, en fazla 128 karakter (görünen karakter; kırpılmaz,
+    yalnızca boşluk olamaz); harf/rakam/sembol zorunluluğu yoktur. Kullanıcı kendi parolasını
+    Profil'den değiştirir: mevcut parola zorunludur ve yanlış denemeler girişle aynı kilit sayacına
+    sayılır. Başarılı değişiklik kullanıcının diğer tüm oturumlarını (refresh token ailelerini)
+    iptal eder, değişikliği yapan oturum sürer (istekteki çerez etkinse ya da son 30 sn içinde döndürüldüyse,
+    ör. başka sekme; daha eski döndürülmüş bir çerez yeniden kullanım sayılır ve bu oturum da
+    kapanır). Kabul edilmiş risk: çalınan çerezi değişiklikten en fazla 30 sn önce döndüren biri,
+    kullanıcının tarayıcısı eski çerezi bir sonraki yenilemede sunana (yeniden kullanım → aile
+    kapanır) kadar oturumda kalabilir. Değişiklik denetim kaydına parola/özet/token
+    içermeden yazılır.
   - Geliştirmede Vite proxy ile aynı origin kullanılır; üretimde CORS yalnızca tanımlı origin'e
     açıktır.
   - "Demo kullanıcı seç" yalnızca `Development` ortamında vardır.

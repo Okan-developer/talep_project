@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -15,6 +16,7 @@ using TalepYonetim.Identity.Application;
 using TalepYonetim.Identity.Contracts;
 using TalepYonetim.Identity.Endpoints;
 using TalepYonetim.Identity.Infrastructure;
+using TalepYonetim.SharedKernel;
 
 namespace TalepYonetim.Identity;
 
@@ -37,6 +39,15 @@ public static class IdentityModule
                 options.Lockout.AllowedForNewUsers = true;
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                // spec 0007, R-4: length only — at least 10 characters, no character-class rules. The
+                // ChangePasswordInputValidator owns the full rule (text elements, at most 128, not only
+                // spaces); this floor never refuses what it accepts (a text element is >= 1 UTF-16 unit).
+                options.Password.RequiredLength = ChangePasswordInputValidator.MinLength;
+                options.Password.RequiredUniqueChars = 1;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
             })
             .AddRoles<AppRole>()
             .AddEntityFrameworkStores<IdentityDbContext>()
@@ -57,6 +68,13 @@ public static class IdentityModule
         services.AddScoped<FluentValidation.IValidator<LoginInput>, LoginInputValidator>(); // backlog B-8
         services.AddScoped<RefreshHandler>();
         services.AddScoped<LogoutHandler>();
+
+        // spec 0007: the profile and the password change, audited in the changing transaction
+        services.TryAddScoped<ModuleTransaction>();
+        services.TryAddScoped<DomainEventPublisher>();
+        services.AddScoped<ProfileQuery>();
+        services.AddScoped<ChangePasswordHandler>();
+        services.AddScoped<FluentValidation.IValidator<ChangePasswordInput>, ChangePasswordInputValidator>();
         return services;
     }
 

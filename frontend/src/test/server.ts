@@ -5,6 +5,7 @@ import type {
   Category,
   CurrentUser,
   DemoUser,
+  Profile,
   RequestDetail,
   RequestPage,
   RequestSummary,
@@ -19,6 +20,16 @@ export const loginUrl = '*/api/auth/login';
 export const refreshUrl = '*/api/auth/refresh';
 export const logoutUrl = '*/api/auth/logout';
 export const demoUsersUrl = '*/api/auth/demo-users';
+export const profileUrl = '*/api/auth/profile';
+export const passwordUrl = '*/api/auth/password';
+
+/** The profile of the demo requester (spec 0007, AC-3). */
+export const requesterProfile: Profile = {
+  fullName: 'Talep Sahibi',
+  email: 'talep.sahibi@demo.local',
+  department: 'Muhasebe',
+  roles: ['Requester'],
+};
 
 export const categoriesUrl = '*/api/catalog/categories';
 export const myRequestsUrl = '*/api/requests/mine';
@@ -225,4 +236,5 @@ export const server = setupServer(
   http.get(demoUsersUrl, () => new HttpResponse(null, { status: 404 })),
   http.get(categoriesUrl, () => HttpResponse.json(categories)),
   myRequestsResponse([]),
+  http.get(profileUrl, () => HttpResponse.json(requesterProfile)),
 );

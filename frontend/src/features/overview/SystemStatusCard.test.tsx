@@ -109,7 +109,7 @@ describe('SystemStatusCard (spec 0001 AC-3 – AC-6)', () => {
     await user.click(screen.getByRole('radio', { name: 'Koyu' }));
     expect(document.documentElement).toHaveClass('dark');
 
-    await user.click(screen.getByRole('link', { name: 'Ayarlar' }));
-    expect(router.state.location.pathname).toBe('/ayarlar');
+    await user.click(screen.getByRole('link', { name: 'Raporlar' })); // spec 0007: Ayarlar left the menu
+    expect(router.state.location.pathname).toBe('/raporlar');
   });
 });

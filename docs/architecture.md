@@ -30,7 +30,7 @@ açık tek yüzey olarak bir `Contracts` bölümü bulunur. Tek PostgreSQL verit
 | Bildirim (`Notifications`) | Uygulama içi bildirimler ve okunma durumu; kanal soyutlaması (`INotificationChannel`) | Notification |
 | Raporlama (`Reporting`) | Dashboard KPI'ları, grafik verileri ve raporlar — **salt okuma** | (veri sahibi değildir) |
 | Denetim (`Audit`) | Kritik işlemlerin değiştirilemez (append-only) denetim kaydı | AuditLog |
-| Ayarlar (`Settings`, Kimlik içinde) | Sistem parametreleri: SLA süreleri, dosya limitleri | SystemSetting |
+| Sistem Ayarları (`Settings`, Kimlik içinde) | Sistem parametreleri: SLA süreleri, dosya limitleri | SystemSetting |
 
 Paylaşılan çekirdek (`SharedKernel`): Result tipi, hata modeli, `TimeProvider` kullanımı,
 domain event altyapısı. İş kuralı içermez.

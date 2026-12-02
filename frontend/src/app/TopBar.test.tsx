@@ -18,6 +18,23 @@ describe('top bar (spec 0002, R-7)', () => {
     expect(within(header).getByRole('button', { name: 'Çıkış' })).toBeInTheDocument();
   });
 
+  it('spec 0007, AC-2: the name is a link that opens the profile, by mouse and by keyboard', async () => {
+    const first = renderApp('/', { user: userWith(['Requester'], 'Ayşe Yılmaz') });
+    const link = () =>
+      within(screen.getByRole('banner')).getByRole('link', { name: /Ayşe Yılmaz/ });
+
+    expect(link()).toHaveAttribute('href', '/profil');
+    await first.user.click(link());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Profil' })).toBeInTheDocument();
+    expect(first.router.state.location.pathname).toBe('/profil');
+    first.unmount();
+
+    const second = renderApp('/', { user: userWith(['Requester'], 'Ayşe Yılmaz') });
+    link().focus();
+    await second.user.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Profil' })).toBeInTheDocument();
+  });
+
   it('AC-9: "Çıkış" ends the session on the server and returns to the login screen without the expiry notice', async () => {
     let logouts = 0;
     server.use(

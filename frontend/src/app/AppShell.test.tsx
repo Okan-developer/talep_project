@@ -15,6 +15,7 @@ describe('keyboard access (spec 0001 AC-10)', () => {
       ...menu,
       screen.getByRole('button', { name: 'Menüyü daralt' }),
       screen.getByRole('radio', { name: 'Sistem' }),
+      within(screen.getByRole('banner')).getByRole('link', { name: /Ayşe Yılmaz/ }), // spec 0007, R-2
       screen.getByRole('button', { name: 'Çıkış' }), // spec 0002, R-7: the top bar gained "Çıkış"
       screen.getByRole('button', { name: 'Tekrar dene' }),
     ];

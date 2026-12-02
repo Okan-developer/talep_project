@@ -9,6 +9,9 @@ public sealed record RotationOutcome(RefreshTokenUse Use, Guid? UserId, string? 
 /// <summary>Persists refresh-token chains: issue, rotate (with reuse detection) and revoke (spec 0002, R-6 / R-7).</summary>
 public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timeProvider)
 {
+    /// <summary>How long a just-rotated token still names the session to keep on a password change (spec 0007, R-6).</summary>
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(30);
+
     public async Task<(string Value, DateTimeOffset ExpiresAt)> StartSessionAsync(Guid userId, CancellationToken cancellationToken)
     {
         var value = TokenService.NewRefreshTokenValue();
@@ -61,6 +64,47 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
         }
 
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Ends every session of <paramref name="userId"/> except the one <paramref name="keepTokenValue"/>
+    /// belongs to (spec 0007, R-6); with no (known) token to keep, ends them all. Runs inside the
+    /// caller's transaction.
+    /// </summary>
+    public async Task RevokeOtherSessionsAsync(Guid userId, string? keepTokenValue, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // Lock the user's active tokens first: a rotation already in flight finishes before we go on,
+        // and the UPDATE below — a new statement, so a new snapshot — then also sees its successor.
+        // A rotation that starts later waits for this transaction and finds its token revoked.
+        await db.RefreshTokens
+            .FromSql($"SELECT * FROM identity.refresh_token WHERE user_id = {userId} AND revoked_at IS NULL FOR UPDATE")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        // The family is kept when the presented token is still active, or was rotated within
+        // RotationGrace — another tab refreshed while this request was on its way. An older rotated
+        // token is a reuse signal: its successor may be in someone else's hands, so every session
+        // ends, this one included (review round 2, F2-1).
+        Guid? keepFamily = null;
+        if (!string.IsNullOrEmpty(keepTokenValue))
+        {
+            var hash = TokenService.Hash(keepTokenValue);
+            var graceStart = now - RotationGrace;
+            keepFamily = await db.RefreshTokens
+                .AsNoTracking()
+                .Where(t => t.UserId == userId && t.TokenHash == hash)
+                .Where(t => t.RevokedAt == null || (t.ReplacedById != null && t.RevokedAt >= graceStart))
+                .Select(t => (Guid?)t.FamilyId)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        var others = db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null);
+        if (keepFamily is { } family)
+        {
+            others = others.Where(t => t.FamilyId != family);
+        }
+
+        await others.ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
     }
 
     // Row lock: two concurrent rotations of one token are serialised, so at most one succeeds.
