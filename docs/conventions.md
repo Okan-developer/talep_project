@@ -99,6 +99,11 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   yeni giriş) önbelleği temizlemez ve sonraki kullanıcı öncekinin verisini görür — her
   `QueryClient`'ı `scopeCacheToUser` ile bağlayın; oturumdaki kullanıcı değişince önbellek boşalır
   — from review 0004 round 1 H-1 (A-2).
+- Veritabanının varsayılan collation'ı Türkçe sırayı ve İ/i, I/ı eşlemesini bilmez ("Çağla" "Cem"den
+  önce gelir, "İSMAİL" "ismail"i bulmaz) — Türkçe sıralama ve aramada sütunu
+  `EF.Functions.Collate(x, "tr-x-icu")` ile ICU Türkçe collation'ına alın, aranan terimi `tr-TR`
+  kültürüyle küçültün; `LIKE` yerine `Contains` (strpos) kullanın ki `%` ve `_` joker olmasın — from
+  plan 0005 BUILD (`UserListQuery`).
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:

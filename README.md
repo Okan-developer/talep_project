@@ -75,6 +75,12 @@ Development dışındaki ortamlarda hiçbir demo kullanıcı oluşturulmaz.
 | BT Sistem Birim Yöneticisi | `bt.sistem.yonetici@demo.local` | ItUnitManager |
 | Sistem Yöneticisi | `admin@demo.local` | Admin |
 
+Sistem Yöneticisi (`admin@demo.local`) **Kullanıcı Yönetimi** ekranından demo kullanıcıların
+adını, departmanını ve rollerini değiştirebilir, onları pasifleştirebilir. Uygulamanın yeniden
+başlatılması bu değişiklikleri ezmez; giriş ekranındaki liste güncel ad ve rolleri gösterir, pasif
+kullanıcıları göstermez. Başlangıç haline dönmek için veritabanını sıfırlayın
+(`docker compose down -v`).
+
 Üst üste 5 hatalı parola hesabı 15 dakika kilitler. Kilidi beklemeden açmak için veritabanını
 sıfırlayın (`docker compose down -v`).
 
