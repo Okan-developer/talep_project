@@ -66,3 +66,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   effect'te toplamak (sayfa değiştiyse: hata → "Tekrar dene", değilse → tablo) ve AC-15 testine kurtarma sonrası
   `expect(table()).toHaveFocus()` eklemek — Deferred by: Okan Özkan, 2026-12-02, AC-15 karşılanıyor; fix round 3
   sonrası dördüncü yama yerine odak kuralı bilinçli olarak ayrı ele alınacak (R-06)
+  Ek (VERIFY round 2 N-1, 2026-12-02): klavyeyle sayfa değişince odak `<table tabIndex=-1>`'de ama halkayı
+  sarmalayan `div.overflow-x-auto` kırpıyor, odak görünmüyor — aynı işte halka sarmalayıcıya taşınır ya da
+  `ring-inset` kullanılır
