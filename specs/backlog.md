@@ -93,3 +93,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (backend/tests/TalepYonetim.IntegrationTests/PasswordChangeAuditTests.cs) — Severity: Info — Recommendation: aranan
   sırlar listesine `access` eklemek — Deferred by: Okan Özkan, 2026-12-02, kayda yalnızca kullanıcı kimliği ve zaman
   yazılıyor; bugün yapısal sızıntı yolu yok
+- **B-20** — Kullanıcı parolasını değiştirirken aynı anda bir yönetici onu düzenler ya da pasifleştirirse
+  `ChangePasswordHandler` `ConcurrencyFailure` ile 500 dönüyor (yönetim yazması `ConcurrencyStamp`'i yeniliyor) —
+  Source: spec 0005, review round 2, I-2 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:55,80-85)
+  — Severity: Info — Recommendation: `ConcurrencyFailure`'ı 409 + "tekrar deneyin" mesajına eşlemek (B-15 ile birlikte)
+  — Deferred by: Okan Özkan, 2026-12-02, 0007'den kalan, çok dar pencere; veri bozulmuyor
