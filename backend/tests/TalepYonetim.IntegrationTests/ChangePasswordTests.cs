@@ -127,14 +127,56 @@ public sealed class ChangePasswordTests(PostgresFixture postgres) : IClassFixtur
         ]);
         foreach (var answer in answers)
         {
-            var text = answer.Headers + "\n" + answer.Content.Headers + "\n"
-                + await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            var body = await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            // Review round 4, M-1: System.Text.Json escapes non-ASCII and '+' (\uXXXX), so the body is
+            // also searched decoded, and the raw text for the escaped form too.
+            var text = answer.Headers + "\n" + answer.Content.Headers + "\n" + body + "\n" + DecodedStrings(body);
             foreach (var secret in new[] { AuthTestHost.Password, NewPassword, Wrong, refresh, access, hashBefore, hashAfter })
             {
                 text.ShouldNotContain(secret);
+                text.ShouldNotContain(JsonEncodedText.Encode(secret).ToString());
             }
 
             answer.Dispose();
+        }
+    }
+
+    /// <summary>Every property name and string value of a JSON body, unescaped; empty for a non-JSON body.</summary>
+    private static string DecodedStrings(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return string.Empty;
+        }
+
+        var found = new List<string>();
+        using var document = JsonDocument.Parse(body);
+        Collect(document.RootElement);
+        return string.Join('\n', found);
+
+        void Collect(JsonElement element)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    foreach (var property in element.EnumerateObject())
+                    {
+                        found.Add(property.Name);
+                        Collect(property.Value);
+                    }
+
+                    break;
+                case JsonValueKind.Array:
+                    foreach (var item in element.EnumerateArray())
+                    {
+                        Collect(item);
+                    }
+
+                    break;
+                case JsonValueKind.String:
+                    found.Add(element.GetString()!);
+                    break;
+            }
         }
     }
 
