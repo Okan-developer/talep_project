@@ -1,5 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.Time.Testing;
 using Shouldly;
+using TalepYonetim.Identity.Infrastructure;
 
 namespace TalepYonetim.IntegrationTests;
 
@@ -69,6 +71,32 @@ public sealed class PasswordChangeSessionTests(PostgresFixture postgres) : IClas
         b.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    [Theory]
+    [InlineData(30, HttpStatusCode.OK)] // rotated within the grace: another tab, the session is kept
+    [InlineData(31, HttpStatusCode.Unauthorized)] // older: a reuse signal, every session ends
+    public async Task ARotatedCookie_KeepsItsFamily_OnlyWithinTheGrace(int secondsSinceRotation, HttpStatusCode successorAfter)
+    {
+        // Review round 2, F2-1: a stolen cookie refreshed elsewhere leaves the victim a stale one; a
+        // password change carrying it must not keep the thief's successor.
+        RefreshTokenStore.RotationGrace.ShouldBe(TimeSpan.FromSeconds(30));
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var host = await StartAsync(time);
+        using var client = host.CreateHttpsClient();
+        var (access, stale) = await AuthClient.SignInAsync(client, Email);
+        var (_, refreshB) = await AuthClient.SignInAsync(client, Email);
+        using var rotated = await AuthClient.PostWithCookieAsync(client, RefreshPath, stale);
+        var successor = AuthClient.RefreshCookieOf(rotated)!;
+        time.Advance(TimeSpan.FromSeconds(secondsSinceRotation));
+
+        using var changed = await PasswordApi.ChangeAsync(client, access, stale, AuthTestHost.Password, "yepyeni-parola");
+
+        changed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var next = await AuthClient.PostWithCookieAsync(client, RefreshPath, successor);
+        next.StatusCode.ShouldBe(successorAfter);
+        using var b = await AuthClient.PostWithCookieAsync(client, RefreshPath, refreshB);
+        b.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
     [Fact]
     public async Task WithoutTheSessionCookie_EverySessionEnds()
     {
@@ -83,9 +111,9 @@ public sealed class PasswordChangeSessionTests(PostgresFixture postgres) : IClas
         after.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    private async Task<AuthTestHost> StartAsync()
+    private async Task<AuthTestHost> StartAsync(FakeTimeProvider? time = null)
     {
-        var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        var host = new AuthTestHost(await postgres.CreateDatabaseAsync(), time: time);
         await host.SeedUserAsync(Email, "Requester");
         await host.SeedUserAsync(OtherEmail, "Requester");
         return host;

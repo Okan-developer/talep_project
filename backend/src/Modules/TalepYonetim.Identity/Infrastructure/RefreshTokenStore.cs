@@ -9,6 +9,9 @@ public sealed record RotationOutcome(RefreshTokenUse Use, Guid? UserId, string? 
 /// <summary>Persists refresh-token chains: issue, rotate (with reuse detection) and revoke (spec 0002, R-6 / R-7).</summary>
 public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timeProvider)
 {
+    /// <summary>How long a just-rotated token still names the session to keep on a password change (spec 0007, R-6).</summary>
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(30);
+
     public async Task<(string Value, DateTimeOffset ExpiresAt)> StartSessionAsync(Guid userId, CancellationToken cancellationToken)
     {
         var value = TokenService.NewRefreshTokenValue();
@@ -78,17 +81,19 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        // The family is found by the presented token whether or not it is still active: the changing
-        // session's cookie may have been rotated (by another tab) a moment before or during this
-        // request, and the family — with its successor — is still the one to keep. The caller has
-        // proven a valid access token and the current password.
+        // The family is kept when the presented token is still active, or was rotated within
+        // RotationGrace — another tab refreshed while this request was on its way. An older rotated
+        // token is a reuse signal: its successor may be in someone else's hands, so every session
+        // ends, this one included (review round 2, F2-1).
         Guid? keepFamily = null;
         if (!string.IsNullOrEmpty(keepTokenValue))
         {
             var hash = TokenService.Hash(keepTokenValue);
+            var graceStart = now - RotationGrace;
             keepFamily = await db.RefreshTokens
                 .AsNoTracking()
                 .Where(t => t.UserId == userId && t.TokenHash == hash)
+                .Where(t => t.RevokedAt == null || (t.ReplacedById != null && t.RevokedAt >= graceStart))
                 .Select(t => (Guid?)t.FamilyId)
                 .SingleOrDefaultAsync(cancellationToken);
         }
