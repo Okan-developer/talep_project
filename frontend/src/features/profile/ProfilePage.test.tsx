@@ -207,6 +207,37 @@ describe('ProfilePage (spec 0007)', () => {
     expect(await screen.findByText('Parolanız değiştirildi.')).toBeInTheDocument();
   });
 
+  it('AC-9: a server error (500) shows the general message, keeps the values and can be sent again', async () => {
+    // Review round 1, F-3: a problem response that is not a 400 is never read as field errors.
+    let calls = 0;
+    passwordAnswers(() => {
+      calls += 1;
+      return calls === 1
+        ? HttpResponse.json(
+            { status: 500, title: 'Beklenmeyen hata', errors: { newPassword: ['sızmamalı'] } },
+            { status: 500, headers: { 'Content-Type': 'application/problem+json' } },
+          )
+        : new HttpResponse(null, { status: 204 });
+    });
+    const { user } = renderApp('/profil', { user: requester });
+
+    await fill(user);
+    await user.click(submit());
+
+    expect(
+      await screen.findByText(
+        'Parola değiştirilemedi. Sunucuya ulaşılamadı; lütfen tekrar deneyin.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('sızmamalı')).not.toBeInTheDocument();
+    expect(current()).toHaveValue('Demo.2026!');
+    expect(next()).toHaveValue('yepyeni-parola');
+    expect(confirmation()).toHaveValue('yepyeni-parola');
+
+    await user.click(submit());
+    expect(await screen.findByText('Parolanız değiştirildi.')).toBeInTheDocument();
+  });
+
   it('AC-10: keyboard only — labelled fields, password-manager hints, Enter sends', async () => {
     const bodies = passwordAnswers(() => new HttpResponse(null, { status: 204 }));
     const { user } = renderApp('/profil', { user: requester });
