@@ -4,8 +4,11 @@
     <Project Path="src/TalepYonetim.SharedKernel/TalepYonetim.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/TalepYonetim.Audit/TalepYonetim.Audit.csproj" />
+    <Project Path="src/Modules/TalepYonetim.Catalog/TalepYonetim.Catalog.csproj" />
     <Project Path="src/Modules/TalepYonetim.Identity/TalepYonetim.Identity.csproj" />
     <Project Path="src/Modules/TalepYonetim.Reporting/TalepYonetim.Reporting.csproj" />
+    <Project Path="src/Modules/TalepYonetim.Requests/TalepYonetim.Requests.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TalepYonetim.ArchitectureTests/TalepYonetim.ArchitectureTests.csproj" />

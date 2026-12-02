@@ -100,6 +100,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMyRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -111,6 +175,19 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             user: components["schemas"]["CurrentUser"];
+        };
+        CategoryView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            itUnit: components["schemas"]["ItUnit"];
+        };
+        CreateRequestInput: {
+            itUnit: null | string;
+            categoryId: null | string;
+            priority: null | string;
+            title: null | string;
+            description: null | string;
         };
         CurrentUser: {
             /** Format: uuid */
@@ -128,6 +205,8 @@ export interface components {
             role: string;
             password: string;
         };
+        /** @enum {unknown} */
+        HistoryKind: "created";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -139,12 +218,56 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @enum {unknown} */
+        ItUnit: "software" | "system";
         LoginInput: {
             email: null | string;
             password: null | string;
         };
         /** @enum {string} */
         Permission: "approvals.view" | "requests.view_unit" | "assignments.view_own" | "requests.view_all" | "reports.view" | "admin.users" | "admin.categories" | "admin.workflows" | "admin.settings";
+        /** @enum {unknown} */
+        Priority: "low" | "medium" | "high" | "critical";
+        RequestDetailView: {
+            number: string;
+            title: string;
+            description: string;
+            itUnit: components["schemas"]["ItUnit"];
+            categoryName: string;
+            priority: components["schemas"]["Priority"];
+            status: components["schemas"]["RequestStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            history: components["schemas"]["RequestHistoryView"][];
+        };
+        RequestHistoryView: {
+            /** Format: date-time */
+            occurredAt: string;
+            kind: components["schemas"]["HistoryKind"];
+            actorName: string;
+            status: components["schemas"]["RequestStatus"];
+        };
+        RequestPageView: {
+            items: components["schemas"]["RequestSummaryView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
+        /** @enum {unknown} */
+        RequestStatus: "pendingApproval" | "forwardedToUnit" | "assigned" | "inProgress" | "awaitingInformation" | "completed" | "closed" | "rejected" | "cancelled";
+        RequestSummaryView: {
+            number: string;
+            title: string;
+            itUnit: components["schemas"]["ItUnit"];
+            categoryName: string;
+            priority: components["schemas"]["Priority"];
+            status: components["schemas"]["RequestStatus"];
+            /** Format: date-time */
+            createdAt: string;
+        };
         SystemStatus: {
             api: components["schemas"]["ApiStatus"];
             database: components["schemas"]["DatabaseStatus"];
@@ -294,6 +417,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemStatus"];
+                };
+            };
+        };
+    };
+    GetCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryView"][];
+                };
+            };
+        };
+    };
+    CreateRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMyRequests: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestPageView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailView"];
                 };
             };
         };

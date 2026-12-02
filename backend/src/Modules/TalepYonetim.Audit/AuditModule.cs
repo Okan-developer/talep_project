@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using TalepYonetim.Audit.Application;
+using TalepYonetim.Audit.Infrastructure;
+using TalepYonetim.Requests.Contracts;
+using TalepYonetim.SharedKernel;
+
+namespace TalepYonetim.Audit;
+
+public static class AuditModule
+{
+    public static IServiceCollection AddAuditModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<AuditDbContext>(options => options.UseNpgsql(
+            configuration.GetConnectionString("Default"),
+            npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", AuditDbContext.Schema)));
+        services.AddScoped<IDomainEventSubscriber<RequestCreated>, RequestCreatedAuditHandler>();
+        return services;
+    }
+
+    public static async Task MigrateAuditModuleAsync(this IServiceProvider services, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.MigrateAsync(cancellationToken);
+    }
+}

@@ -1,6 +1,15 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import type { AuthSession, CurrentUser, DemoUser, SystemStatus } from '@/shared/api/client';
+import type {
+  AuthSession,
+  Category,
+  CurrentUser,
+  DemoUser,
+  RequestDetail,
+  RequestPage,
+  RequestSummary,
+  SystemStatus,
+} from '@/shared/api/client';
 import type { Permission } from '@/shared/auth/permissions';
 
 export const healthyStatus: SystemStatus = { api: 'up', database: 'available', departmentCount: 6 };
@@ -10,6 +19,82 @@ export const loginUrl = '*/api/auth/login';
 export const refreshUrl = '*/api/auth/refresh';
 export const logoutUrl = '*/api/auth/logout';
 export const demoUsersUrl = '*/api/auth/demo-users';
+
+export const categoriesUrl = '*/api/catalog/categories';
+export const myRequestsUrl = '*/api/requests/mine';
+export const requestsUrl = '*/api/requests';
+export const requestUrl = '*/api/requests/:number';
+
+/** The seven categories of spec 0004, R-1, as the server lists them. */
+export const categories: Category[] = [
+  { id: 'c-101', name: 'Hata Bildirimi', itUnit: 'software' },
+  { id: 'c-102', name: 'Yeni Geliştirme', itUnit: 'software' },
+  { id: 'c-103', name: 'Değişiklik Talebi', itUnit: 'software' },
+  { id: 'c-201', name: 'Donanım', itUnit: 'system' },
+  { id: 'c-202', name: 'Yetki/Erişim', itUnit: 'system' },
+  { id: 'c-203', name: 'Sunucu', itUnit: 'system' },
+  { id: 'c-204', name: 'Ağ', itUnit: 'system' },
+];
+
+/** A request detail as the server returns it after creation. */
+export function requestDetail(overrides: Partial<RequestDetail> = {}): RequestDetail {
+  return {
+    number: 'TLP-2026-000001',
+    title: 'Yazıcı çalışmıyor',
+    description: 'Üçüncü kattaki yazıcı kağıt sıkıştırıyor.',
+    itUnit: 'software',
+    categoryName: 'Hata Bildirimi',
+    priority: 'medium',
+    status: 'forwardedToUnit',
+    createdAt: '2026-11-30T11:05:00Z',
+    history: [
+      {
+        occurredAt: '2026-11-30T11:05:00Z',
+        kind: 'created',
+        actorName: 'Ayşe Yılmaz',
+        status: 'forwardedToUnit',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+/** `count` requests, newest (highest number) first, as rows of "Taleplerim". */
+export function summaries(count: number): RequestSummary[] {
+  return Array.from({ length: count }, (_, i) => {
+    const n = count - i;
+    return {
+      number: `TLP-2026-${String(n).padStart(6, '0')}`,
+      title: `Talep ${n}`,
+      itUnit: 'system',
+      categoryName: 'Sunucu',
+      priority: 'high',
+      status: 'forwardedToUnit',
+      createdAt: new Date(Date.UTC(2026, 10, 30, 8, n)).toISOString(),
+    };
+  });
+}
+
+/** A server that pages `rows` 20 at a time, as the real one does (spec 0004, R-7). */
+export function myRequestsResponse(rows: RequestSummary[]) {
+  return http.get(myRequestsUrl, ({ request }) => {
+    const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    const body: RequestPage = {
+      items: rows.slice((page - 1) * 20, page * 20),
+      page,
+      pageSize: 20,
+      totalCount: rows.length,
+    };
+    return HttpResponse.json(body);
+  });
+}
+
+export const requestNotFoundProblem = {
+  status: 404,
+  title: 'Talep bulunamadı',
+  detail: 'Talep bulunamadı.',
+  code: 'request_not_found',
+};
 
 export function statusResponse(status: SystemStatus) {
   return http.get(statusUrl, () => HttpResponse.json(status));
@@ -138,4 +223,6 @@ export const server = setupServer(
   refreshFails(),
   http.post(logoutUrl, () => new HttpResponse(null, { status: 204 })),
   http.get(demoUsersUrl, () => new HttpResponse(null, { status: 404 })),
+  http.get(categoriesUrl, () => HttpResponse.json(categories)),
+  myRequestsResponse([]),
 );

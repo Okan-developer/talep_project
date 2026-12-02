@@ -23,9 +23,13 @@ namespace TalepYonetim.IntegrationTests;
 /// status-code pages and fallback authorization still apply to them. An optional fake clock drives
 /// token lifetimes and lockout.
 /// </summary>
-public sealed class AuthTestHost(string connectionString, string environment = "Testing", FakeTimeProvider? time = null)
+public sealed class AuthTestHost(
+    string connectionString, string environment = "Testing", FakeTimeProvider? time = null, Action<IServiceCollection>? testServices = null)
     : WebApplicationFactory<Program>
 {
+    /// <summary>The department <see cref="SeedUserAsync"/> puts users in (Muhasebe).</summary>
+    public static readonly Guid SeedDepartmentId = Guid.Parse("019aa000-0000-7000-8000-000000000002");
+
     public const string ThrowPath = "/test/throw";
     public const string BodyPath = "/test/body";
     public const string AdminUsersPath = "/test/admin-users";
@@ -45,6 +49,11 @@ public sealed class AuthTestHost(string connectionString, string environment = "
         {
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(time));
         }
+
+        if (testServices is not null)
+        {
+            builder.ConfigureTestServices(testServices);
+        }
     }
 
     /// <summary>A client on https (the refresh cookie is Secure) that leaves cookies to the test.</summary>
@@ -60,8 +69,8 @@ public sealed class AuthTestHost(string connectionString, string environment = "
         return tokens.CreateAccessToken(user, roles).Token;
     }
 
-    /// <summary>Creates a user with <see cref="Password"/> and the given roles in the Muhasebe department.</summary>
-    public async Task SeedUserAsync(string email, params string[] roles)
+    /// <summary>Creates a user with <see cref="Password"/> and the given roles in the Muhasebe department; returns the user's id.</summary>
+    public async Task<Guid> SeedUserAsync(string email, params string[] roles)
     {
         await using var scope = Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
@@ -71,13 +80,26 @@ public sealed class AuthTestHost(string connectionString, string environment = "
             UserName = email,
             Email = email,
             FullName = "Test " + email,
-            DepartmentId = Guid.Parse("019aa000-0000-7000-8000-000000000002"),
+            DepartmentId = SeedDepartmentId,
         };
         (await users.CreateAsync(user, Password)).Succeeded.ShouldBeTrue();
         foreach (var role in roles)
         {
             (await users.AddToRoleAsync(user, role)).Succeeded.ShouldBeTrue();
         }
+
+        return user.Id;
+    }
+
+    /// <summary>Moves a seeded user to <paramref name="departmentId"/> (review 0004 round 1, L-2: a test that tells departments apart).</summary>
+    public async Task MoveToDepartmentAsync(Guid userId, Guid departmentId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = await users.FindByIdAsync(userId.ToString());
+        user.ShouldNotBeNull();
+        user.DepartmentId = departmentId;
+        (await users.UpdateAsync(user)).Succeeded.ShouldBeTrue();
     }
 
     private sealed class TestEndpointsFilter : IStartupFilter

@@ -52,6 +52,24 @@ public static class ValidationMessages
 
     /// <summary>A required field is missing.</summary>
     public const string RequiredField = "Bu alan zorunludur.";
+
+    /// <summary>The value is not one of the offered choices.</summary>
+    public const string InvalidChoice = "Geçerli bir seçim yapın.";
+
+    /// <summary>A text shorter than <paramref name="minimum"/> characters.</summary>
+    public static string TooShort(int minimum) => $"En az {minimum} karakter olmalıdır.";
+
+    /// <summary>A text longer than <paramref name="maximum"/> characters.</summary>
+    public static string TooLong(int maximum) => $"En fazla {maximum} karakter olabilir.";
+
+    /// <summary>A text holding a control character other than a line break or a tab (review 0004 round 1, L-4).</summary>
+    public const string InvalidCharacter = "Bu alanda kullanılamayan bir karakter var.";
+}
+
+/// <summary>Text length as people count it: Unicode code points, after trimming (spec 0004, R-3).</summary>
+public static class TextLength
+{
+    public static int Of(string? text) => text is null ? 0 : text.Trim().EnumerateRunes().Count();
 }
 
 /// <summary>ProblemDetails extension names shared by every module's endpoints.</summary>

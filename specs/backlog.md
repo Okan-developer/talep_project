@@ -46,3 +46,26 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Severity: Low — Recommendation: Development host'ta "liste 7 kullanıcı döndürür ve her biri dönen
   parolayla giriş yapar" entegrasyon testi — Deferred by: Okan Özkan, 2026-11-30, AC-6 bu commit'te
   gerçek API gözlemiyle kanıtlandı; yalnızca regresyon koruması eksik
+- **B-11** — snake_case dönüştürücü iki yerde: `SharedKernel/SnakeCase.cs` ve `IdentityDbContext.ToSnakeCase` —
+  Source: spec 0004, review round 1 ek bulgular I-1 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/IdentityDbContext.cs:76)
+  — Severity: Info — Recommendation: Identity'yi `SharedKernel.SnakeCase`'e geçirmek — Deferred by: Okan Özkan,
+  2026-12-01, davranış aynı; Identity'ye dokunan spec 0005'te kapatılabilir
+- **B-13** — `main.tsx` içindeki `scopeCacheToUser` bağlantısını hiçbir test doğrudan korumuyor; testler `renderApp`
+  içindeki kopyadan geçiyor — Source: spec 0004, review round 2 I-1 (frontend/src/main.tsx:14) — Severity: Info —
+  Recommendation: `QueryClient` oluşturma ve bağlamayı tek fabrikada (`app/queryClient.ts`) toplamak; `main.tsx` ve
+  `renderApp` aynı fonksiyonu çağırsın — Deferred by: Okan Özkan, 2026-12-01, bugün doğru çalışıyor; yapı iyileştirmesi
+- **B-12** — Alan hatalarının ekran okuyucuya duyurulduğunu (`aria-describedby` hedefinin `role="alert"`
+  taşıdığını) assert eden test yok; plan haritası bunu iddia ediyor — Source: spec 0004, VERIFY round 1 G-3
+  (frontend/src/features/requests/NewRequestPage.test.tsx) — Severity: Low — Recommendation: Yeni Talep
+  formunda dört alanın hata öğesinin `role="alert"` taşıdığını doğrulayan bileşen testi — Deferred by:
+  Okan Özkan, 2026-12-01, QA probe testiyle doğrulandı; yalnızca regresyon koruması eksik
+- **B-14** — Taleplerim'de sayfa yüklemesi hata verdikten sonra "Tekrar dene"ye basılınca düğme DOM'dan kalkıyor
+  ve klavye odağı sayfa gövdesine düşüyor (`keepPreviousData` placeholder'ı `isError`'u hemen false yapıyor; odak
+  her durum geçişinde ayrı ele alınıyor) — Source: spec 0004, review round 3 L-1
+  (frontend/src/features/requests/MyRequestsPage.tsx:25-35) — Severity: Low — Recommendation: odak kuralını tek
+  effect'te toplamak (sayfa değiştiyse: hata → "Tekrar dene", değilse → tablo) ve AC-15 testine kurtarma sonrası
+  `expect(table()).toHaveFocus()` eklemek — Deferred by: Okan Özkan, 2026-12-02, AC-15 karşılanıyor; fix round 3
+  sonrası dördüncü yama yerine odak kuralı bilinçli olarak ayrı ele alınacak (R-06)
+  Ek (VERIFY round 2 N-1, 2026-12-02): klavyeyle sayfa değişince odak `<table tabIndex=-1>`'de ama halkayı
+  sarmalayan `div.overflow-x-auto` kırpıyor, odak görünmüyor — aynı işte halka sarmalayıcıya taşınır ya da
+  `ring-inset` kullanılır
