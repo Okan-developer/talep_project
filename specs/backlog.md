@@ -65,3 +65,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   round 5, R5-1 / R5-2 (backend/tests/TalepYonetim.IntegrationTests/ChangePasswordTests.cs:131,144) — Severity: Info
   — Recommendation: dosyaya bir sonraki dokunuşta düzeltmek — Deferred by: Okan Özkan, 2026-12-02, yalnızca yorum;
   ayrı bir review turuna değmez
+- **B-18** — `PasswordChangeAuditTests::AChange_WritesExactlyOneEntry_WithoutAnySecret` denetim satırında erişim
+  token'ını aramıyor; AC-8'in bu parçası yalnızca dolaylı kanıtlı — Source: spec 0007, VERIFY round 2, V2-1
+  (backend/tests/TalepYonetim.IntegrationTests/PasswordChangeAuditTests.cs) — Severity: Info — Recommendation: aranan
+  sırlar listesine `access` eklemek — Deferred by: Okan Özkan, 2026-12-02, kayda yalnızca kullanıcı kimliği ve zaman
+  yazılıyor; bugün yapısal sızıntı yolu yok
