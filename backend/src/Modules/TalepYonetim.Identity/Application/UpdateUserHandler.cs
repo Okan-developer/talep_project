@@ -56,7 +56,7 @@ public sealed class UpdateUserHandler(
         using (moduleTransaction.Begin(transaction.GetDbTransaction()))
         {
             await UserAdministrationLock.AcquireAsync(db, cancellationToken);
-            var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
+            var user = await UserAdministrationLock.FindUserForUpdateAsync(db, userId, cancellationToken);
             if (user is null)
             {
                 return UserWriteOutcome.Refused(UserAdminErrors.NotFound);
@@ -137,6 +137,15 @@ internal static class UserAdministrationLock
     // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no advisory-lock operator.
     public static Task AcquireAsync(IdentityDbContext db, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({Key})", cancellationToken);
+
+    /// <summary>
+    /// The user, row-locked until the transaction ends: a login or password change of the same user
+    /// waits instead of committing between this read and the save, which would fail it with a
+    /// concurrency error (review 0005 round 1, L-1).
+    /// </summary>
+    // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no FOR UPDATE operator.
+    public static Task<AppUser?> FindUserForUpdateAsync(IdentityDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        db.Users.FromSql($"SELECT * FROM identity.\"user\" WHERE id = {userId} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>Active users holding the Admin role.</summary>
     public static Task<int> CountActiveAdminsAsync(IdentityDbContext db, CancellationToken cancellationToken) =>

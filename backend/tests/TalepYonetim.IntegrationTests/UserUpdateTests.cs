@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using TalepYonetim.Identity.Infrastructure;
 using static TalepYonetim.IntegrationTests.UserAdminApi;
 
 namespace TalepYonetim.IntegrationTests;
@@ -171,6 +174,28 @@ public sealed class UserUpdateTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task FailedLoginsAtTheSameTime_NeverTurnASaveIntoAServerError()
+    {
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await SignedInAdminAsync(host, client);
+        var id = await SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", Accounting, "Requester");
+
+        // review 0005 round 1, L-1: a login that commits between the handler's read and its save
+        for (var round = 0; round < 15; round++)
+        {
+            var version = await VersionOfAsync(client, token, id);
+            var save = UpdateAsync(client, token, id, EditBody($"Ayşe Deneme {round:D2}", Accounting, ["Requester"], version));
+            // what a failed login writes (AccessFailedAsync), without the login rate limit in the way
+            var failures = Enumerable.Range(0, 3).Select(_ => FailedLoginAsync(host, id)).ToArray();
+            using var saved = await save;
+            await Task.WhenAll(failures);
+
+            saved.StatusCode.ShouldBe(HttpStatusCode.OK, $"round {round}");
+        }
+    }
+
+    [Fact]
     public async Task StaleVersion_AfterADeactivation_IsRefused()
     {
         var connectionString = await postgres.CreateDatabaseAsync();
@@ -192,6 +217,14 @@ public sealed class UserUpdateTests(PostgresFixture postgres) : IClassFixture<Po
         detail.RootElement.GetProperty("fullName").GetString().ShouldBe("Ayşe Yılmaz");
         detail.RootElement.GetProperty("isActive").GetBoolean().ShouldBeFalse();
         (await AuditOfAsync(connectionString, id)).Count.ShouldBe(1);
+    }
+
+    private static async Task FailedLoginAsync(AuthTestHost host, Guid id)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = await users.FindByIdAsync(id.ToString());
+        await users.AccessFailedAsync(user!); // may lose to the save: then it reports a concurrency failure, as a login would
     }
 
     private static async Task<Dictionary<string, string[]>> ErrorsOf(HttpResponseMessage response)

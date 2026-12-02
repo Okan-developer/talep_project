@@ -35,7 +35,7 @@ public sealed class SetUserActiveHandler(
         using (moduleTransaction.Begin(transaction.GetDbTransaction()))
         {
             await UserAdministrationLock.AcquireAsync(db, cancellationToken);
-            var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
+            var user = await UserAdministrationLock.FindUserForUpdateAsync(db, userId, cancellationToken);
             if (user is null)
             {
                 return UserWriteOutcome.Refused(UserAdminErrors.NotFound);
