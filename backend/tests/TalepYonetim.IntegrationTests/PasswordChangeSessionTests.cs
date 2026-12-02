@@ -49,6 +49,27 @@ public sealed class PasswordChangeSessionTests(PostgresFixture postgres) : IClas
     }
 
     [Fact]
+    public async Task AChangeCarryingTheJustRotatedCookie_KeepsItsFamily_AndEndsTheOthers()
+    {
+        // Review round 1, F-1: another tab rotated the cookie while this request was on its way.
+        await using var host = await StartAsync();
+        using var client = host.CreateHttpsClient();
+        var (_, stale) = await AuthClient.SignInAsync(client, Email);
+        var (_, refreshB) = await AuthClient.SignInAsync(client, Email);
+        using var rotated = await AuthClient.PostWithCookieAsync(client, RefreshPath, stale);
+        var successor = AuthClient.RefreshCookieOf(rotated)!;
+        var access = await AuthClient.AccessTokenOf(rotated);
+
+        using var changed = await PasswordApi.ChangeAsync(client, access, stale, AuthTestHost.Password, "yepyeni-parola");
+
+        changed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var kept = await AuthClient.PostWithCookieAsync(client, RefreshPath, successor);
+        kept.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var b = await AuthClient.PostWithCookieAsync(client, RefreshPath, refreshB);
+        b.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task WithoutTheSessionCookie_EverySessionEnds()
     {
         await using var host = await StartAsync();

@@ -73,16 +73,24 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
         // Lock the user's active tokens first: a rotation already in flight finishes before we go on,
         // and the UPDATE below — a new statement, so a new snapshot — then also sees its successor.
         // A rotation that starts later waits for this transaction and finds its token revoked.
-        var active = await db.RefreshTokens
+        await db.RefreshTokens
             .FromSql($"SELECT * FROM identity.refresh_token WHERE user_id = {userId} AND revoked_at IS NULL FOR UPDATE")
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
+        // The family is found by the presented token whether or not it is still active: the changing
+        // session's cookie may have been rotated (by another tab) a moment before or during this
+        // request, and the family — with its successor — is still the one to keep. The caller has
+        // proven a valid access token and the current password.
         Guid? keepFamily = null;
         if (!string.IsNullOrEmpty(keepTokenValue))
         {
             var hash = TokenService.Hash(keepTokenValue);
-            keepFamily = active.FirstOrDefault(t => t.TokenHash == hash)?.FamilyId;
+            keepFamily = await db.RefreshTokens
+                .AsNoTracking()
+                .Where(t => t.UserId == userId && t.TokenHash == hash)
+                .Select(t => (Guid?)t.FamilyId)
+                .SingleOrDefaultAsync(cancellationToken);
         }
 
         var others = db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null);
