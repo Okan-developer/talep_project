@@ -3,7 +3,16 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { UserDetail } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
-import { activateUrl, adminUser, deactivateUrl, server, userDetail, userUrl } from '@/test/server';
+import {
+  activateUrl,
+  adminUser,
+  deactivateUrl,
+  server,
+  userDetail,
+  userSummaries,
+  usersResponse,
+  userUrl,
+} from '@/test/server';
 
 const path = '/yonetim/kullanicilar/u-1';
 
@@ -182,6 +191,34 @@ describe('UserEditPage (spec 0005)', () => {
     );
     expect(puts).toBe(1);
     expect(screen.getByLabelText(/Ad soyad/)).toHaveValue('Ayşe Demir');
+  });
+
+  it('AC-12: reopening a user shows the server’s current values and saves with their version, not a cached one', async () => {
+    let current = userDetail();
+    const versions: unknown[] = [];
+    server.use(
+      usersResponse([{ ...userSummaries(1)[0]!, id: 'u-1', fullName: 'Ayşe Yılmaz' }]),
+      http.get(userUrl, () => HttpResponse.json(current)),
+      http.put(userUrl, async ({ request }) => {
+        const body = (await request.json()) as { version: string };
+        versions.push(body.version);
+        return HttpResponse.json({ ...current, version: 'v3' });
+      }),
+    );
+    const { user } = await openPage();
+    await user.click(screen.getByRole('link', { name: 'Kullanıcı listesine dön' }));
+
+    // another administrator changes the user meanwhile
+    current = userDetail({ fullName: 'Ayşe Demir', version: 'v2' });
+    await user.click(await screen.findByRole('link', { name: 'Ayşe Yılmaz' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ayşe Demir' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Ad soyad/)).toHaveValue('Ayşe Demir');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await screen.findByText('Kullanıcı güncellendi');
+    expect(versions).toEqual(['v2']);
   });
 
   it('AC-10: shows loading, then a Turkish error whose retry recovers', async () => {

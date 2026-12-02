@@ -81,6 +81,11 @@ export function useUser(id: string) {
       if (!response.ok || !data) throw new Error(`User request failed (${response.status})`);
       return data;
     },
+    // The edit page always opens on a fresh answer, never on a cached one: its version is what the save is
+    // checked against (R-4). Nothing refetches it behind an open form either (review 0005 round 1, L-2).
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
