@@ -86,5 +86,16 @@ public sealed class CreateRequestValidatorTests
         Message(Valid with { Title = new string('a', 201) }).ShouldBe("En fazla 200 karakter olabilir.");
     }
 
+    [Theory]
+    [InlineData("Yazıcı\u0000arızası")]
+    [InlineData("Yazıcı\u0007arızası")]
+    [InlineData("Yazıcı\u001Barızası")]
+    public void AControlCharacter_IsAFieldError(string title) =>
+        Message(Valid with { Title = title }).ShouldBe(ValidationMessages.InvalidCharacter);
+
+    [Fact]
+    public void LineBreaksAndTabs_AreAllowedInTheDescription() =>
+        _validator.Validate(Valid with { Description = "Üçüncü kat\r\n\tyazıcı kağıt sıkıştırıyor." }).IsValid.ShouldBeTrue();
+
     private string Message(CreateRequestInput input) => _validator.Validate(input).Errors.ShouldHaveSingleItem().ErrorMessage;
 }

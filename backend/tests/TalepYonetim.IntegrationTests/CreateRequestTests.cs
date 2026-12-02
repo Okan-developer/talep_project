@@ -10,6 +10,8 @@ namespace TalepYonetim.IntegrationTests;
 [Trait("Category", "Integration")]
 public sealed class CreateRequestTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
+    private static readonly Guid Finance = Guid.Parse("019aa000-0000-7000-8000-000000000003");
+
     [Theory]
     [InlineData("Requester")]
     [InlineData("DepartmentManager")]
@@ -22,7 +24,12 @@ public sealed class CreateRequestTests(PostgresFixture postgres) : IClassFixture
         var connectionString = await postgres.CreateDatabaseAsync();
         await using var host = new AuthTestHost(connectionString);
         using var client = host.CreateHttpsClient();
-        var (userId, token) = await RequestApi.SignedInUserAsync(host, client, "olusturan@test.local", role);
+        // The requester is in Finans while another user sits in the default Muhasebe, so a department taken from
+        // anywhere but the requester fails here (review 0004 round 1, L-2).
+        await host.SeedUserAsync("muhasebeci@test.local", "Requester");
+        var userId = await host.SeedUserAsync("olusturan@test.local", role);
+        await host.MoveToDepartmentAsync(userId, Finance);
+        var (token, _) = await AuthClient.SignInAsync(client, "olusturan@test.local");
 
         using var response = await RequestApi.PostAsync(client, token, RequestApi.ValidBody());
 
@@ -37,7 +44,7 @@ public sealed class CreateRequestTests(PostgresFixture postgres) : IClassFixture
 
         (await RequestApi.ScalarAsync<Guid>(connectionString, $"SELECT requester_id FROM requests.request WHERE number = '{number}'")).ShouldBe(userId);
         (await RequestApi.ScalarAsync<Guid>(connectionString, $"SELECT requester_department_id FROM requests.request WHERE number = '{number}'"))
-            .ShouldBe(AuthTestHost.SeedDepartmentId);
+            .ShouldBe(Finance);
         (await RequestApi.ScalarAsync<string>(connectionString, $"SELECT status FROM requests.request WHERE number = '{number}'")).ShouldBe("ForwardedToUnit");
     }
 
@@ -79,6 +86,8 @@ public sealed class CreateRequestTests(PostgresFixture postgres) : IClassFixture
         { "title", "   ", ValidationMessages.RequiredField },
         { "description", "kısa", ValidationMessages.TooShort(10) },
         { "description", new string('a', 4001), ValidationMessages.TooLong(4000) },
+        { "title", "Yazıcı\u0000arızası", ValidationMessages.InvalidCharacter },
+        { "description", "Üçüncü kattaki yazıcı\u0000 kağıt sıkıştırıyor.", ValidationMessages.InvalidCharacter },
     };
 
     [Theory]

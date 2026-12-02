@@ -61,6 +61,9 @@ public static class ValidationMessages
 
     /// <summary>A text longer than <paramref name="maximum"/> characters.</summary>
     public static string TooLong(int maximum) => $"En fazla {maximum} karakter olabilir.";
+
+    /// <summary>A text holding a control character other than a line break or a tab (review 0004 round 1, L-4).</summary>
+    public const string InvalidCharacter = "Bu alanda kullanılamayan bir karakter var.";
 }
 
 /// <summary>Text length as people count it: Unicode code points, after trimming (spec 0004, R-3).</summary>

@@ -1,6 +1,6 @@
 # Spec 0004 — Talep oluşturma ve Taleplerim
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
@@ -145,67 +145,67 @@ detay adresi, başarı mesajının bir kez görünmesi, yeni talebin listede hem
   Okan Özkan, 2026-11-30 (S1), görülemeyen bir talebi oluşturmak tek başına doğrulanamaz.
 
 ## Acceptance criteria
-- [ ] AC-1 — Uygulama başladığında R-1'deki 7 kategori doğru BT birimine bağlı ve 0 adımlı akışla
+- [x] AC-1 — Uygulama başladığında R-1'deki 7 kategori doğru BT birimine bağlı ve 0 adımlı akışla
   bulunur; ikinci bir başlatma kategori sayısını değiştirmez.
-- [ ] AC-2 — Yeni Talep formunda bir BT birimi seçilince kategori listesi yalnızca o birimin
+- [x] AC-2 — Yeni Talep formunda bir BT birimi seçilince kategori listesi yalnızca o birimin
   kategorilerini gösterir; birim değişince seçili kategori temizlenir. Öncelik Orta olarak gelir.
-- [ ] AC-3 — Geçerli alanlarla gönderilen talep kaydedilir. Talep sahibi oturumdaki kullanıcı,
+- [x] AC-3 — Geçerli alanlarla gönderilen talep kaydedilir. Talep sahibi oturumdaki kullanıcı,
   departmanı onun departmanı, durumu `Birime İletildi`'dir ve onay adımı kaydı yoktur. Bütün demo
   rollerdeki kullanıcılar talep oluşturabilir.
-- [ ] AC-4 — Başarılı oluşturmadan sonra kullanıcı talebin detay sayfasına gider ve "Talebiniz
+- [x] AC-4 — Başarılı oluşturmadan sonra kullanıcı talebin detay sayfasına gider ve "Talebiniz
   oluşturuldu: TLP-…" mesajını görür. Sayfa yenilenince ya da adres doğrudan açılınca mesaj
   görünmez.
-- [ ] AC-5 — Boş ya da yalnızca boşluktan oluşan zorunlu alan, sınırın bir eksiği (başlık 2,
+- [x] AC-5 — Boş ya da yalnızca boşluktan oluşan zorunlu alan, sınırın bir eksiği (başlık 2,
   açıklama 9 karakter) ve bir fazlası (başlık 201, açıklama 4001 karakter) reddedilir, sınırın
   kendisi (3, 200, 10, 4000) kabul edilir. Türkçe harflerden (ç, ş, ğ, İ) oluşan 200 karakterlik
   başlık kabul edilir. Formda hata alanın yanında Türkçe görünür, girilen
   değerler korunur.
-- [ ] AC-6 — Sunucu, formu atlayan isteklerde de R-3'ü uygular: başka bir birime ait kategori, var
+- [x] AC-6 — Sunucu, formu atlayan isteklerde de R-3'ü uygular: başka bir birime ait kategori, var
   olmayan kategori, birim ya da öncelik ve sınır dışı uzunluklar alan bazında Türkçe hatayla
   reddedilir, talep kaydedilmez. İstekte gönderilen bir talep sahibi ya da durum yok sayılır;
   talep sahibi her zaman oturumdaki kullanıcıdır.
-- [ ] AC-7 — Talep No biçimi `TLP-YYYY-NNNNNN`'dir:
+- [x] AC-7 — Talep No biçimi `TLP-YYYY-NNNNNN`'dir:
   - Yılın ilk talebi 000001 alır, sonrakiler birer artar.
   - Türkiye saatiyle 31 Aralık 23:59'da oluşturulan talep o yılın, 1 Ocak 00:00'da oluşturulan
     talep yeni yılın 000001 numarasını alır.
   - Eşzamanlı oluşturulan çok sayıda talep birbirinden farklı ve boşluksuz ardışık numaralar alır.
-- [ ] AC-8 — Talep oluşturulunca geçmişte "Talep oluşturuldu" kaydı ve denetim kaydında durum
+- [x] AC-8 — Talep oluşturulunca geçmişte "Talep oluşturuldu" kaydı ve denetim kaydında durum
   kaydı aynı işlemle yazılır; oluşturma başarısız olursa ikisi de yazılmaz.
-- [ ] AC-9 — Taleplerim yalnızca kullanıcının kendi taleplerini R-7'deki sütunlarla, en yeni
+- [x] AC-9 — Taleplerim yalnızca kullanıcının kendi taleplerini R-7'deki sütunlarla, en yeni
   üstte gösterir; başka kullanıcıların talepleri hiçbir sayfada görünmez. Tarihler Türkiye
   saatiyle `GG.AA.YYYY SS:dd` biçimindedir. Yeni oluşturulan talep, sayfa elle yenilenmeden
   listede en üstte görünür.
-- [ ] AC-10 — Taleplerim sayfada 20 talep gösterir: 21 talebi olan kullanıcı ikinci sayfada 1 talep
+- [x] AC-10 — Taleplerim sayfada 20 talep gösterir: 21 talebi olan kullanıcı ikinci sayfada 1 talep
   görür; tam 20 talebi olan kullanıcıda sonraki sayfa yoktur. Doğrudan istekte 1'den küçük sayfa
   Türkçe doğrulama hatasıyla reddedilir, talep sayısını aşan sayfa boş liste döner, istemcinin
   istediği farklı bir sayfa boyutu uygulanmaz.
-- [ ] AC-11 — Hiç talebi olmayan kullanıcı Taleplerim'de "Henüz talebiniz yok" mesajını ve Yeni
+- [x] AC-11 — Hiç talebi olmayan kullanıcı Taleplerim'de "Henüz talebiniz yok" mesajını ve Yeni
   Talep düğmesini görür; düğme formu açar.
-- [ ] AC-12 — Talep sahibi kendi talebinin detayında R-8'deki alanları ve "Talep oluşturuldu"
+- [x] AC-12 — Talep sahibi kendi talebinin detayında R-8'deki alanları ve "Talep oluşturuldu"
   geçmiş satırını görür. Detayın adresi Talep No'yu içerir. Açıklama satır sonlarıyla, düz metin
   olarak görünür; `<b>kalın</b>` yazısı olduğu gibi görünür, kalın yazı olmaz.
-- [ ] AC-13 — Başka bir kullanıcının talebinin detayı istendiğinde (ekranda da, doğrudan istekte
+- [x] AC-13 — Başka bir kullanıcının talebinin detayı istendiğinde (ekranda da, doğrudan istekte
   de) yanıt, var olmayan ya da biçime uymayan bir Talep No'daki yanıtın aynısıdır: "Talep bulunamadı". Bu kural Sistem
   Yöneticisi dahil bütün roller için geçerlidir.
-- [ ] AC-14 — Yükleniyor ve hata durumları: kategori listesi, Taleplerim ve detay yüklenirken
+- [x] AC-14 — Yükleniyor ve hata durumları: kategori listesi, Taleplerim ve detay yüklenirken
   yükleniyor bilgisi verir; yükleme başarısız olursa Türkçe hata mesajı ve yeniden dene gösterir.
   Gönderim sırasında düğme kullanılamaz ve çift tıklama ikinci talep oluşturmaz. Sunucu hatasında
   form değerleri korunur.
-- [ ] AC-15 — Form ve liste yalnızca klavyeyle kullanılabilir. Her alanın görünür etiketi vardır;
+- [x] AC-15 — Form ve liste yalnızca klavyeyle kullanılabilir. Her alanın görünür etiketi vardır;
   alan hataları alanla ilişkilendirilir ve duyurulur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onay sonrası (S1–S7 ve G1–G6 onaydan önce işlendi; plan sapmaları A-1…A-6 planda) |
+| Fix rounds | 3 (fix-1 ve fix-2 review round 1'in iki reviewer'ından, fix-3 review round 2'den); review round 3'ün tek bulgusu ertelendi (R-06 yerine B-14) |
+| Review findings: real / noise / deferred | 12 / 5 / 6 (review round 1–3 ve VERIFY round 1–2; ertelenenler B-11…B-14 ve mevcut B-4; N-1 B-14'e eklendi) |
+| Regressions introduced | Merge edilen kodda 0 (bilinen); branch içinde fix'lerin getirdiği 3 odak kusuru sonraki review/VERIFY'da yakalandı (fix-2 → round 2 L-2 ve VERIFY N-1; fix-3 → round 3 L-1) |
+| Bugs escaped to production | 0 (henüz üretime çıkmadı) |

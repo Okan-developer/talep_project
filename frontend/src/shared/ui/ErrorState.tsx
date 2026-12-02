@@ -1,14 +1,18 @@
 import { CircleAlert, RefreshCw } from 'lucide-react';
+import type { Ref } from 'react';
 import { Button } from './button';
 
 export function ErrorState({
   message,
   retryLabel,
   onRetry,
+  retryRef,
 }: {
   message: string;
   retryLabel: string;
   onRetry: () => void;
+  /** Lets a screen move the focus to the retry button when the error replaces what had the focus. */
+  retryRef?: Ref<HTMLButtonElement>;
 }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3">
@@ -16,7 +20,7 @@ export function ErrorState({
         <CircleAlert aria-hidden="true" className="size-4" />
         {message}
       </p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
+      <Button ref={retryRef} variant="outline" size="sm" onClick={onRetry}>
         <RefreshCw aria-hidden="true" />
         {retryLabel}
       </Button>
