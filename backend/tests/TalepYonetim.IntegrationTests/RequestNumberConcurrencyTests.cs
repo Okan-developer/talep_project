@@ -11,10 +11,12 @@ public sealed class RequestNumberConcurrencyTests(PostgresFixture postgres) : IC
     public async Task ConcurrentRequests_GetDistinctConsecutiveNumbers()
     {
         const int count = 20;
-        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        // A fixed clock, so the expected year never depends on when the test runs (review 0004 round 1, I-4).
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 9, 0, 0, TimeSpan.Zero));
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync(), time: time);
         using var client = host.CreateHttpsClient();
         var (_, token) = await RequestApi.SignedInUserAsync(host, client, "paralel@test.local");
-        var year = DateTimeOffset.UtcNow.AddHours(3).Year;
+        const int year = 2026;
 
         var numbers = await Task.WhenAll(Enumerable.Range(0, count).Select(i => RequestApi.CreateAsync(client, token, $"Eşzamanlı talep {i}")));
 

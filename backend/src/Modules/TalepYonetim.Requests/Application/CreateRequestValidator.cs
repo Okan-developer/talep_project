@@ -42,5 +42,11 @@ public sealed class CreateRequestValidator : AbstractValidator<CreateRequestInpu
         RuleFor(field).Cascade(CascadeMode.Stop)
             .Must(v => TextLength.Of(v) > 0).WithMessage(ValidationMessages.RequiredField)
             .Must(v => TextLength.Of(v) >= minimum).WithMessage(ValidationMessages.TooShort(minimum))
-            .Must(v => TextLength.Of(v) <= maximum).WithMessage(ValidationMessages.TooLong(maximum));
+            .Must(v => TextLength.Of(v) <= maximum).WithMessage(ValidationMessages.TooLong(maximum))
+            .Must(v => !HasControlCharacter(v!)).WithMessage(ValidationMessages.InvalidCharacter);
+
+    // PostgreSQL text refuses NUL, so it must be a field error, not a 500 (review 0004 round 1, L-4). Line breaks
+    // and tabs stay allowed: a description keeps its line breaks (R-8).
+    private static bool HasControlCharacter(string text) =>
+        text.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t'));
 }

@@ -1,5 +1,5 @@
-import { FilePlus, Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { FilePlus, Inbox, LoaderCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
@@ -16,6 +16,23 @@ const columns = tr.requests.fields;
 export function MyRequestsPage() {
   const [page, setPage] = useState(1);
   const requests = useMyRequests(page);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const pageChanged = useRef(false);
+
+  // A page button can disappear on the new page; the focus moves to the list instead of falling to the
+  // page body, so a keyboard user carries on from the rows (review 0004 round 1, L-3).
+  const changePage = (next: number) => {
+    pageChanged.current = true;
+    setPage(next);
+    tableRef.current?.focus();
+  };
+
+  // If that page fails, the error replaces the list that had the focus: the focus goes to its retry
+  // button instead of the page body (review 0004 round 2, L-2).
+  useEffect(() => {
+    if (requests.isError && pageChanged.current) retryRef.current?.focus();
+  }, [requests.isError]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -38,6 +55,7 @@ export function MyRequestsPage() {
           message={tr.requests.mine.error}
           retryLabel={tr.systemStatus.retry}
           onRetry={() => void requests.refetch()}
+          retryRef={retryRef}
         />
       ) : requests.data.totalCount === 0 ? (
         <EmptyState
@@ -54,7 +72,12 @@ export function MyRequestsPage() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full text-left text-sm">
+            <table
+              ref={tableRef}
+              tabIndex={-1}
+              aria-busy={requests.isPlaceholderData}
+              className="w-full text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
               <caption className="sr-only">{tr.nav.myRequests}</caption>
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
@@ -110,7 +133,8 @@ export function MyRequestsPage() {
           <Pagination
             page={requests.data.page}
             pageCount={Math.ceil(requests.data.totalCount / requests.data.pageSize)}
-            onChange={setPage}
+            onChange={changePage}
+            loading={requests.isPlaceholderData}
           />
         </>
       )}
@@ -118,20 +142,26 @@ export function MyRequestsPage() {
   );
 }
 
+/**
+ * While the next page loads, the previous page stays on screen (keepPreviousData); the loading state is
+ * then said here, visibly, and the page buttons wait (spec 0004, AC-14; review 0004 round 2, L-2).
+ */
 function Pagination({
   page,
   pageCount,
   onChange,
+  loading,
 }: {
   page: number;
   pageCount: number;
   onChange: (page: number) => void;
+  loading: boolean;
 }) {
   if (pageCount <= 1) return null;
   return (
-    <nav aria-label={tr.requests.mine.pagination} className="flex items-center gap-3">
+    <nav aria-label={tr.requests.mine.pagination} className="flex flex-wrap items-center gap-3">
       {page > 1 && (
-        <Button variant="outline" size="sm" onClick={() => onChange(page - 1)}>
+        <Button variant="outline" size="sm" disabled={loading} onClick={() => onChange(page - 1)}>
           {tr.requests.mine.previous}
         </Button>
       )}
@@ -139,10 +169,18 @@ function Pagination({
         {tr.requests.mine.pageOf(page, pageCount)}
       </span>
       {page < pageCount && (
-        <Button variant="outline" size="sm" onClick={() => onChange(page + 1)}>
+        <Button variant="outline" size="sm" disabled={loading} onClick={() => onChange(page + 1)}>
           {tr.requests.mine.next}
         </Button>
       )}
+      <span role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        {loading && (
+          <>
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+            {tr.requests.mine.loading}
+          </>
+        )}
+      </span>
     </nav>
   );
 }
