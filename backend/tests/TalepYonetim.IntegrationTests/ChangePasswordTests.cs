@@ -97,6 +97,50 @@ public sealed class ChangePasswordTests(PostgresFixture postgres) : IClassFixtur
         stillOld.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task NoResponse_HoldsAPassword_AHash_OrAToken()
+    {
+        // VERIFY round 1, V-2 (AC-8): every answer of the password and profile endpoints — success,
+        // wrong current password, a rule refusal, a format refusal — headers and body alike.
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        var userId = await host.SeedUserAsync(Email, "Requester");
+        using var client = host.CreateHttpsClient();
+        var (access, refresh) = await AuthClient.SignInAsync(client, Email);
+        var hashBefore = await PasswordHashAsync(connectionString, userId);
+        const string Wrong = "yanlis-mevcut-parola";
+
+        var answers = new List<HttpResponseMessage>
+        {
+            await PasswordApi.ChangeAsync(client, access, refresh, Wrong, NewPassword),
+            await PasswordApi.ChangeAsync(client, access, refresh, AuthTestHost.Password, AuthTestHost.Password),
+            await PasswordApi.ChangeAsync(client, access, refresh, AuthTestHost.Password, "kisa-paro"),
+            await PasswordApi.ChangeAsync(client, access, refresh, AuthTestHost.Password, NewPassword),
+            await AuthClient.GetWithTokenAsync(client, "/api/auth/profile", access),
+        };
+        var hashAfter = await PasswordHashAsync(connectionString, userId);
+
+        answers.Select(a => a.StatusCode).ShouldBe(
+        [
+            HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest,
+            HttpStatusCode.NoContent, HttpStatusCode.OK,
+        ]);
+        foreach (var answer in answers)
+        {
+            var text = answer.Headers + "\n" + answer.Content.Headers + "\n"
+                + await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            foreach (var secret in new[] { AuthTestHost.Password, NewPassword, Wrong, refresh, access, hashBefore, hashAfter })
+            {
+                text.ShouldNotContain(secret);
+            }
+
+            answer.Dispose();
+        }
+    }
+
+    private static Task<string> PasswordHashAsync(string connectionString, Guid userId) =>
+        RequestApi.ScalarAsync<string>(connectionString, $"SELECT password_hash FROM identity.\"user\" WHERE id = '{userId}'");
+
     private async Task<AuthTestHost> StartAsync()
     {
         var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
