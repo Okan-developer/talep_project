@@ -77,6 +77,8 @@ public sealed class PasswordChangeLockoutTests(PostgresFixture postgres) : IClas
             (await PasswordApi.ChangeAsync(client, access, refresh, Wrong, NewPassword)).Dispose();
         }
 
+        (await FailedCountAsync(host)).ShouldBe(4); // VERIFY round 1, V-2b: the counter really counted first
+
         using var changed = await PasswordApi.ChangeAsync(client, access, refresh, AuthTestHost.Password, NewPassword);
 
         changed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
