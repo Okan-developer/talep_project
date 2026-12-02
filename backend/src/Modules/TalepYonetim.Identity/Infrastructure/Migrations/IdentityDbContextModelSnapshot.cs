@@ -237,6 +237,10 @@ namespace TalepYonetim.Identity.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("access_failed_count");
 
+                    b.Property<Guid>("AdminVersion")
+                        .HasColumnType("uuid")
+                        .HasColumnName("admin_version");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text")

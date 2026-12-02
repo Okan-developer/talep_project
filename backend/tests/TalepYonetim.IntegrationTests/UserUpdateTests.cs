@@ -151,6 +151,26 @@ public sealed class UserUpdateTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task TheUsersOwnFailedLogin_DoesNotRefuseTheAdministratorsSave_OrDeactivation()
+    {
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await SignedInAdminAsync(host, client);
+        var id = await SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", Accounting, "Requester");
+        var opened = await VersionOfAsync(client, token, id);
+
+        // review 0005 round 1, M-2: a failed login renews Identity's ConcurrencyStamp, not the administration version
+        (await AuthClient.LoginAsync(client, "ayse@test.local", "Yanlis.Parola1!")).Dispose();
+        using var saved = await UpdateAsync(client, token, id, EditBody("Ayşe Demir", Accounting, ["Requester"], opened));
+        var afterSave = await VersionOfAsync(client, token, id);
+        (await AuthClient.LoginAsync(client, "ayse@test.local", "Yanlis.Parola1!")).Dispose();
+        using var deactivated = await SetActiveAsync(client, token, id, activate: false, afterSave);
+
+        saved.StatusCode.ShouldBe(HttpStatusCode.OK);
+        deactivated.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task StaleVersion_AfterADeactivation_IsRefused()
     {
         var connectionString = await postgres.CreateDatabaseAsync();

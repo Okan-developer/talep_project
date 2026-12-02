@@ -62,7 +62,7 @@ public sealed class UpdateUserHandler(
                 return UserWriteOutcome.Refused(UserAdminErrors.NotFound);
             }
 
-            if (!string.Equals(user.ConcurrencyStamp, input.Version, StringComparison.Ordinal))
+            if (!string.Equals(user.AdminVersion.ToString(), input.Version, StringComparison.Ordinal))
             {
                 return UserWriteOutcome.Refused(UserAdminErrors.ConcurrentModification);
             }
@@ -87,7 +87,8 @@ public sealed class UpdateUserHandler(
 
             user.FullName = change.After.FullName;
             user.DepartmentId = change.After.DepartmentId;
-            user.ConcurrencyStamp = Guid.NewGuid().ToString();
+            user.AdminVersion = Guid.NewGuid();
+            user.ConcurrencyStamp = Guid.NewGuid().ToString(); // a UserManager write still holding the old row now fails instead of undoing this
             await ReplaceRolesAsync(user.Id, change.Before.Roles, change.After.Roles, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             if (change.EndsSessions)

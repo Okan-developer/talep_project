@@ -5,7 +5,8 @@ namespace TalepYonetim.Identity.Application;
 
 /// <summary>
 /// A user as the edit page shows them (spec 0005, R-4). <paramref name="Version"/> is the user's
-/// concurrency stamp: every write sends it back and is refused when it no longer matches (plan 0005, Risk 3).
+/// administration version: every write sends it back and is refused when it no longer matches (plan 0005,
+/// Risk 3; A-7).
 /// </summary>
 public sealed record UserDetailView(
     Guid Id,
@@ -33,7 +34,7 @@ public sealed class UserDetailQuery(IdentityDbContext db)
                 u.DepartmentId,
                 Department = d.Name,
                 u.IsActive,
-                u.ConcurrencyStamp,
+                u.AdminVersion,
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (row is null)
@@ -50,6 +51,6 @@ public sealed class UserDetailQuery(IdentityDbContext db)
             row.Department,
             roles.GetValueOrDefault(row.Id, []),
             row.IsActive,
-            row.ConcurrencyStamp ?? string.Empty);
+            row.AdminVersion.ToString());
     }
 }
