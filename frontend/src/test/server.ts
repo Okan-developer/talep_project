@@ -5,10 +5,14 @@ import type {
   Category,
   CurrentUser,
   DemoUser,
+  Department,
   RequestDetail,
   RequestPage,
   RequestSummary,
   SystemStatus,
+  UserDetail,
+  UserPage,
+  UserSummary,
 } from '@/shared/api/client';
 import type { Permission } from '@/shared/auth/permissions';
 
@@ -24,6 +28,70 @@ export const categoriesUrl = '*/api/catalog/categories';
 export const myRequestsUrl = '*/api/requests/mine';
 export const requestsUrl = '*/api/requests';
 export const requestUrl = '*/api/requests/:number';
+
+// spec 0005
+export const usersUrl = '*/api/admin/users';
+export const userUrl = '*/api/admin/users/:id';
+export const departmentsUrl = '*/api/admin/departments';
+export const deactivateUrl = '*/api/admin/users/:id/deactivate';
+export const activateUrl = '*/api/admin/users/:id/activate';
+
+/** The six departments in Turkish order, as the server lists them. */
+export const departments: Department[] = [
+  { id: 'd-6', name: 'BT Sistem' },
+  { id: 'd-5', name: 'BT Yazılım' },
+  { id: 'd-3', name: 'Finans' },
+  { id: 'd-1', name: 'İnsan Kaynakları' },
+  { id: 'd-2', name: 'Muhasebe' },
+  { id: 'd-4', name: 'Operasyon' },
+];
+
+/** A user as the edit page reads it. */
+export function userDetail(overrides: Partial<UserDetail> = {}): UserDetail {
+  return {
+    id: 'u-1',
+    fullName: 'Ayşe Yılmaz',
+    email: 'ayse@demo.local',
+    departmentId: 'd-2',
+    departmentName: 'Muhasebe',
+    roles: ['Requester'],
+    isActive: true,
+    version: 'v1',
+    ...overrides,
+  };
+}
+
+/** <paramref name="count"/> users named "Kullanıcı 01"…, as the list shows them. */
+export function userSummaries(count: number): UserSummary[] {
+  return Array.from({ length: count }, (_, index) => {
+    const n = String(index + 1).padStart(2, '0');
+    return {
+      id: `u-${n}`,
+      fullName: `Kullanıcı ${n}`,
+      email: `k${n}@demo.local`,
+      departmentId: 'd-2',
+      departmentName: 'Muhasebe',
+      roles: ['Requester'],
+      isActive: true,
+    };
+  });
+}
+
+/** Answers the user list from <paramref name="rows"/>, 20 a page; records each query it was asked. */
+export function usersResponse(rows: UserSummary[], asked: URLSearchParams[] = []) {
+  return http.get(usersUrl, ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    asked.push(query);
+    const page = Number(query.get('page') ?? '1');
+    const body: UserPage = {
+      items: rows.slice((page - 1) * 20, page * 20),
+      page,
+      pageSize: 20,
+      totalCount: rows.length,
+    };
+    return HttpResponse.json(body);
+  });
+}
 
 /** The seven categories of spec 0004, R-1, as the server lists them. */
 export const categories: Category[] = [
@@ -225,4 +293,6 @@ export const server = setupServer(
   http.get(demoUsersUrl, () => new HttpResponse(null, { status: 404 })),
   http.get(categoriesUrl, () => HttpResponse.json(categories)),
   myRequestsResponse([]),
+  http.get(departmentsUrl, () => HttpResponse.json(departments)),
+  usersResponse([]),
 );

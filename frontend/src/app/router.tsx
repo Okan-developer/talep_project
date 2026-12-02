@@ -5,6 +5,8 @@ import { OverviewPage } from '@/features/overview/OverviewPage';
 import { MyRequestsPage } from '@/features/requests/MyRequestsPage';
 import { NewRequestPage } from '@/features/requests/NewRequestPage';
 import { RequestDetailPage } from '@/features/requests/RequestDetailPage';
+import { UserEditPage } from '@/features/users/UserEditPage';
+import { UsersPage } from '@/features/users/UsersPage';
 import { LOGIN_PATH } from '@/shared/auth/returnTo';
 import { AppShell } from './AppShell';
 import { navItems } from './navigation';
@@ -17,6 +19,7 @@ import { RequirePermission } from './RequirePermission';
 export const screens: Record<string, ReactNode> = {
   '/taleplerim': <MyRequestsPage />, // spec 0004
   '/talepler/yeni': <NewRequestPage />, // spec 0004
+  '/yonetim/kullanicilar': <UsersPage />, // spec 0005
 };
 
 export const routes: RouteObject[] = [
@@ -48,6 +51,15 @@ export const routes: RouteObject[] = [
             })),
           // spec 0004: the detail of one's own request; the server decides what is visible (R-8)
           { path: '/talepler/:requestNumber', element: <RequestDetailPage /> },
+          // spec 0005: one user's edit page, under the same permission as the list (R-1)
+          {
+            path: '/yonetim/kullanicilar/:userId',
+            element: (
+              <RequirePermission permission="admin.users">
+                <UserEditPage />
+              </RequirePermission>
+            ),
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
