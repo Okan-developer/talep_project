@@ -221,6 +221,32 @@ describe('UserEditPage (spec 0005)', () => {
     expect(versions).toEqual(['v2']);
   });
 
+  it('AC-12: after its own save the page writes with the new version: a second save and a deactivation', async () => {
+    const writes = userServer();
+    const deactivations: unknown[] = [];
+    server.use(
+      http.post(deactivateUrl, async ({ request }) => {
+        deactivations.push(await request.json());
+        return HttpResponse.json(userDetail({ isActive: false, version: 'v3' }));
+      }),
+    );
+    const { user } = await openPage();
+
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await screen.findByText('Kullanıcı güncellendi');
+    await user.type(screen.getByLabelText(/Ad soyad/), 'x');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'Pasifleştir' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Pasifleştir' }),
+    );
+
+    await screen.findByText('Kullanıcı pasifleştirildi');
+    expect(writes.map((w) => w.version)).toEqual(['v1', 'v2']);
+    expect(deactivations).toEqual([{ version: 'v2' }]);
+  });
+
   it('AC-10: shows loading, then a Turkish error whose retry recovers', async () => {
     server.use(http.get(userUrl, () => HttpResponse.error()));
     const { user } = renderApp(path, { user: adminUser });
