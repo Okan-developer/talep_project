@@ -60,3 +60,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   round 1, V-1 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/RefreshTokenStore.cs) — Severity: Low
   — Recommendation: eşzamanlı yenileme + parola değişikliği entegrasyon testi (deterministik kilit sırası) —
   Deferred by: Okan Özkan, 2026-12-02, davranış 3 review turunda koddan doğrulandı; güvenilir eşzamanlılık testi ayrı iş
+- **B-17** — `ChangePasswordTests` yorum düzeltmeleri: `DecodedStrings` özeti "JSON olmayan gövdede boş" yerine "boş
+  gövdede boş" demeli; M-1 yorumu kaçışlamanın encoder ayarına bağlı olduğunu söylemeli — Source: spec 0007, review
+  round 5, R5-1 / R5-2 (backend/tests/TalepYonetim.IntegrationTests/ChangePasswordTests.cs:131,144) — Severity: Info
+  — Recommendation: dosyaya bir sonraki dokunuşta düzeltmek — Deferred by: Okan Özkan, 2026-12-02, yalnızca yorum;
+  ayrı bir review turuna değmez
