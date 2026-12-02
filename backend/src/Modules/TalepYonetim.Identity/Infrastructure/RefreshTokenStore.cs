@@ -63,6 +63,18 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
         await transaction.CommitAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Spec 0005, R-6: ends every open session of <paramref name="userId"/>. Runs in the caller's
+    /// transaction (the user change it belongs to), as one statement, so it commits or rolls back with it.
+    /// </summary>
+    public Task<int> RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        return db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
+    }
+
     // Row lock: two concurrent rotations of one token are serialised, so at most one succeeds.
     // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no FOR UPDATE operator.
     private Task<RefreshToken?> FindForUpdateAsync(string value, CancellationToken cancellationToken)

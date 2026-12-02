@@ -29,6 +29,9 @@ public static class AuthErrors
 
     public static readonly Error SessionExpired = new("session_expired", "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.");
 
+    /// <summary>Spec 0005, R-5: told only after the right password, so it never reveals that an account is deactivated.</summary>
+    public static readonly Error AccountDisabled = new("account_disabled", "Hesabınız kullanıma kapalı. Sistem Yöneticinize başvurun.");
+
     public static Error Locked(int minutes) =>
         new("account_locked", $"Hesap geçici olarak kilitlendi. {minutes} dakika sonra tekrar deneyin.");
 }
@@ -62,6 +65,12 @@ public sealed class LoginHandler(
         if (!outcome.Succeeded)
         {
             return Result.Failure<IssuedSession>(AuthErrors.InvalidCredentials);
+        }
+
+        // After the password check: a wrong password gets the usual answer, deactivated or not (spec 0005, R-5).
+        if (!user.IsActive)
+        {
+            return Result.Failure<IssuedSession>(AuthErrors.AccountDisabled);
         }
 
         return Result.Success(await issuer.StartAsync(user, cancellationToken));
