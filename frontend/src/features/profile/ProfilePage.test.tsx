@@ -238,6 +238,22 @@ describe('ProfilePage (spec 0007)', () => {
     expect(await screen.findByText('Parolanız değiştirildi.')).toBeInTheDocument();
   });
 
+  it('AC-9: a refusal naming no field of the form shows the general message, never nothing', async () => {
+    // Review round 1, I-5.
+    passwordAnswers(() => validationProblem('validation_failed', { body: ['Geçersiz gövde.'] }));
+    const { user } = renderApp('/profil', { user: requester });
+
+    await fill(user);
+    await user.click(submit());
+
+    expect(
+      await screen.findByText(
+        'Parola değiştirilemedi. Sunucuya ulaşılamadı; lütfen tekrar deneyin.',
+      ),
+    ).toBeInTheDocument();
+    expect(current()).toHaveValue('Demo.2026!');
+  });
+
   it('AC-10: keyboard only — labelled fields, password-manager hints, Enter sends', async () => {
     const bodies = passwordAnswers(() => new HttpResponse(null, { status: 204 }));
     const { user } = renderApp('/profil', { user: requester });

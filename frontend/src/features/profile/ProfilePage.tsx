@@ -103,13 +103,16 @@ function PasswordCard() {
           setError('currentPassword', { message: currentRefused }, { shouldFocus: true });
           return;
         }
-        for (const field of fields) {
-          const message = outcome.errors[field]?.[0];
-          if (message) setError(field, { message });
-        }
         const first = fields.find((field) => outcome.errors[field]?.[0]);
-        if (first) setFocus(first);
-        return;
+        if (first) {
+          for (const field of fields) {
+            const message = outcome.errors[field]?.[0];
+            if (message) setError(field, { message });
+          }
+          setFocus(first);
+          return;
+        }
+        // An error on no field of this form: never a silent refusal, the general message shows.
       }
       setServerError(true); // R-5a: the typed values stay
     } finally {
