@@ -51,8 +51,9 @@ public sealed class AdminGuardTests(PostgresFixture postgres) : IClassFixture<Po
         var (other, otherToken) = await SignedInAdminAsync(host, client, "ikinci@test.local");
 
         // the other admin leaves: "admin" is now the only active Admin, and "other" still holds a valid token.
-        // Since review 0005 round 1 M-1 that token is refused before the last-admin rule is even reached; the
-        // rule itself is proven in UserAdministrationRulesTests and by the concurrent test below.
+        // Since review 0005 round 1 M-1 that token is refused before the last-admin rule is even reached, so no
+        // API call can reach the rule any more: it is proven only in UserAdministrationRulesTests, and the handlers
+        // keep the count as defense in depth. The concurrent test below proves the lock and the M-1 check.
         using (var left = await SetActiveFreshAsync(client, adminToken, other, activate: false))
         {
             left.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -126,7 +127,11 @@ public sealed class AdminGuardTests(PostgresFixture postgres) : IClassFixture<Po
                 SetActiveAsync(client, tokenA, b, activate: false, versionB),
                 SetActiveAsync(client, tokenB, a, activate: false, versionA));
 
-            responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBeLessThanOrEqualTo(1, $"round {round}");
+            // Under the lock the first write wins; the loser is by then an inactive admin and is refused (M-1).
+            responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1, $"round {round}");
+            var loser = responses.Single(r => r.StatusCode != HttpStatusCode.OK);
+            loser.StatusCode.ShouldBe(HttpStatusCode.Forbidden, $"round {round}");
+            (await CodeOf(loser)).ShouldBe("not_active_admin", $"round {round}");
             using var list = await GetJsonAsync(client, $"{UsersPath}?role=Admin&status=active", tokenA);
             list.RootElement.GetProperty("totalCount").GetInt32().ShouldBeGreaterThanOrEqualTo(1, $"round {round}");
             foreach (var response in responses)
