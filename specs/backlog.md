@@ -46,3 +46,12 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Severity: Low — Recommendation: Development host'ta "liste 7 kullanıcı döndürür ve her biri dönen
   parolayla giriş yapar" entegrasyon testi — Deferred by: Okan Özkan, 2026-11-30, AC-6 bu commit'te
   gerçek API gözlemiyle kanıtlandı; yalnızca regresyon koruması eksik
+- **B-14** — Aynı kullanıcı iki oturumdan eşzamanlı parola değiştirirse ikincisi `ConcurrencyFailure` ile
+  500 alıyor; yeniden denemede "Mevcut parola hatalı." görüp kilit sayacını artırıyor — Source: spec 0007,
+  review round 1 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:80-85) —
+  Severity: Info — Recommendation: `ConcurrencyFailure`'ı ayrı ele almak ya da yorumu düzeltmek —
+  Deferred by: Okan Özkan, 2026-12-02, spec'e uygun genel hata; nadir ve güvenli tarafta
+- **B-15** — `RemainingLockoutMinutesAsync` `LoginHandler` ve `ChangePasswordHandler`'da birebir kopya —
+  Source: spec 0007, review round 1 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:100)
+  — Severity: Info — Recommendation: ortak yardımcıya taşımak — Deferred by: Okan Özkan, 2026-12-02,
+  davranış doğru; ayrı bir refactor işi
