@@ -37,9 +37,11 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     yalnızca boşluk olamaz); harf/rakam/sembol zorunluluğu yoktur. Kullanıcı kendi parolasını
     Profil'den değiştirir: mevcut parola zorunludur ve yanlış denemeler girişle aynı kilit sayacına
     sayılır. Başarılı değişiklik kullanıcının diğer tüm oturumlarını (refresh token ailelerini)
-    iptal eder, değişikliği yapan oturum sürer (istekteki çerez etkinse ya da son 30 sn içinde başka
-    sekmede döndürüldüyse; daha eski döndürülmüş bir çerez yeniden kullanım sayılır ve bu oturum da
-    kapanır); değişiklik denetim kaydına parola/özet/token
+    iptal eder, değişikliği yapan oturum sürer (istekteki çerez etkinse ya da son 30 sn içinde döndürüldüyse,
+    ör. başka sekme; daha eski döndürülmüş bir çerez yeniden kullanım sayılır ve bu oturum da
+    kapanır). Kabul edilmiş risk: çalınan çerezi değişiklikten en fazla 30 sn önce döndüren biri,
+    kullanıcının tarayıcısı eski çerezi bir sonraki yenilemede sunana (yeniden kullanım → aile
+    kapanır) kadar oturumda kalabilir. Değişiklik denetim kaydına parola/özet/token
     içermeden yazılır.
   - Geliştirmede Vite proxy ile aynı origin kullanılır; üretimde CORS yalnızca tanımlı origin'e
     açıktır.
