@@ -45,7 +45,6 @@ export const tr = {
     changed: 'Parolanız değiştirildi.',
     onlySpaces: 'Parola yalnızca boşluktan oluşamaz.',
     mismatch: 'Yeni parola ile tekrarı aynı değil.',
-    sameAsCurrent: 'Yeni parola mevcut paroladan farklı olmalıdır.',
     serverError: 'Parola değiştirilemedi. Sunucuya ulaşılamadı; lütfen tekrar deneyin.',
     /** docs/domain.md, Roller — the full names (spec 0007, R-3). */
     roleNames: {
