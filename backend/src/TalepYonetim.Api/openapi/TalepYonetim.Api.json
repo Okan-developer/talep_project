@@ -680,7 +680,7 @@
         "required": [
           "fullName",
           "email",
-          "role",
+          "roles",
           "password"
         ],
         "type": "object",
@@ -691,8 +691,11 @@
           "email": {
             "type": "string"
           },
-          "role": {
-            "type": "string"
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "password": {
             "type": "string"

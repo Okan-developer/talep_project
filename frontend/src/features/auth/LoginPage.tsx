@@ -20,6 +20,8 @@ function messageFor(outcome: Exclude<LoginOutcome, { ok: true }>) {
       return tr.auth.invalidCredentials;
     case 'locked':
       return outcome.message ?? tr.auth.invalidCredentials;
+    case 'disabled':
+      return outcome.message ?? tr.auth.accountDisabled;
     case 'throttled':
       return tr.auth.throttled;
     default:

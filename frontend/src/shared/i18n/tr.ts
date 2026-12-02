@@ -34,6 +34,7 @@ export const tr = {
     submitting: 'Giriş yapılıyor…',
     required: 'Bu alan zorunludur.',
     invalidCredentials: 'E-posta ya da parola hatalı.',
+    accountDisabled: 'Hesabınız kullanıma kapalı. Sistem Yöneticinize başvurun.',
     throttled: 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.',
     network: 'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.',
     sessionExpired: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.',

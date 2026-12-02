@@ -65,6 +65,7 @@ public static class IdentityModule
         services.AddScoped<FluentValidation.IValidator<UpdateUserInput>, UpdateUserValidator>();
         services.AddScoped<UpdateUserHandler>();
         services.AddScoped<SetUserActiveHandler>();
+        services.AddScoped<DemoUserListQuery>();
         services.TryAddScoped<TalepYonetim.SharedKernel.ModuleTransaction>();
         services.TryAddScoped<TalepYonetim.SharedKernel.DomainEventPublisher>();
         return services;

@@ -5,7 +5,7 @@ import type { Permission } from './permissions';
 export type LoginOutcome =
   | { ok: true }
   | { ok: false; kind: 'invalid' | 'throttled' | 'network' }
-  | { ok: false; kind: 'locked'; message?: string };
+  | { ok: false; kind: 'locked' | 'disabled'; message?: string };
 
 export interface AuthContextValue {
   status: 'restoring' | 'authenticated' | 'anonymous';

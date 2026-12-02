@@ -49,6 +49,38 @@ public sealed class DemoUserSeedTests(PostgresFixture postgres) : IClassFixture<
     }
 
     [Fact]
+    public async Task Development_ARestart_KeepsTheAdministratorsChanges_AndTheDemoListShowsThem()
+    {
+        var database = await postgres.CreateDatabaseAsync();
+        await using (var first = new AuthTestHost(database, "Development"))
+        {
+            using var client = first.CreateHttpsClient();
+            var (admin, _) = await AuthClient.SignInAsync(client, "admin@demo.local", DemoUsers.Password);
+            var requester = await IdOfAsync(first, "talep.sahibi@demo.local");
+            var manager = await IdOfAsync(first, "birim.yoneticisi@demo.local");
+            (await UserAdminApi.UpdateFreshAsync(client, admin, requester, "Ayşe Talep", UserAdminApi.Finance, "Requester", "ItUnitManager"))
+                .StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await UserAdminApi.SetActiveFreshAsync(client, admin, manager, activate: false)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        await using var second = new AuthTestHost(database, "Development");
+        using var secondClient = second.CreateHttpsClient(); // starts the host: migrate + seed again
+        using var list = await secondClient.GetAsync("/api/auth/demo-users", TestContext.Current.CancellationToken);
+        using var body = System.Text.Json.JsonDocument.Parse(await list.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+        var users = await ReadUsersAsync(second);
+        users.Count.ShouldBe(7);
+        users.ShouldContain(("Ayşe Talep", "talep.sahibi@demo.local", "Finans", "ItUnitManager,Requester"));
+        var shown = body.RootElement.EnumerateArray().ToArray();
+        shown.Select(u => u.GetProperty("email").GetString()).ShouldNotContain("birim.yoneticisi@demo.local");
+        shown.Length.ShouldBe(6);
+        var requesterRow = shown.Single(u => u.GetProperty("email").GetString() == "talep.sahibi@demo.local");
+        requesterRow.GetProperty("fullName").GetString().ShouldBe("Ayşe Talep");
+        requesterRow.GetProperty("roles").EnumerateArray().Select(r => r.GetString()).ShouldBe(["Requester", "ItUnitManager"]);
+        shown[0].GetProperty("email").GetString().ShouldBe("talep.sahibi@demo.local");
+    }
+
+    [Fact]
     public async Task Production_CreatesNoDemoUserAndHidesTheDemoList()
     {
         await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync(), "Production");
@@ -57,6 +89,13 @@ public sealed class DemoUserSeedTests(PostgresFixture postgres) : IClassFixture<
         (await ReadUsersAsync(host)).ShouldBeEmpty();
         using var response = await client.GetAsync("/api/auth/demo-users", TestContext.Current.CancellationToken);
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private static async Task<Guid> IdOfAsync(AuthTestHost host, string email)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var user = await scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>().FindByEmailAsync(email);
+        return user!.Id;
     }
 
     private static async Task<List<(string Name, string Email, string Department, string Role)>> ReadUsersAsync(AuthTestHost host)
@@ -69,7 +108,7 @@ public sealed class DemoUserSeedTests(PostgresFixture postgres) : IClassFixture<
         foreach (var user in await db.Users.ToListAsync(TestContext.Current.CancellationToken))
         {
             var roles = await userManager.GetRolesAsync(user);
-            result.Add((user.FullName, user.Email!, departments[user.DepartmentId], string.Join(",", roles)));
+            result.Add((user.FullName, user.Email!, departments[user.DepartmentId], string.Join(",", roles.Order(StringComparer.Ordinal))));
         }
 
         return result;

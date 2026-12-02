@@ -6,13 +6,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using TalepYonetim.Identity.Application;
-using TalepYonetim.Identity.Infrastructure;
 using TalepYonetim.SharedKernel;
 
 namespace TalepYonetim.Identity.Endpoints;
-
-/// <summary>A demo user as the Development login screen lists it (spec 0002, R-5).</summary>
-public sealed record DemoUserView(string FullName, string Email, string Role, string Password);
 
 public static class AuthEndpoints
 {
@@ -43,7 +39,9 @@ public static class AuthEndpoints
 
         // Outside Development the endpoint exists only to answer "not found" (spec 0002, R-5 / AC-1):
         // without it the fallback policy would answer 401 instead.
-        auth.MapGet("/demo-users", () => DemoUsersList(isDevelopment))
+        auth.MapGet(
+                "/demo-users",
+                (DemoUserListQuery query, CancellationToken cancellationToken) => DemoUsersListAsync(query, isDevelopment, cancellationToken))
             .WithName("GetDemoUsers")
             .AllowAnonymous();
 
@@ -100,9 +98,11 @@ public static class AuthEndpoints
         return TypedResults.NoContent();
     }
 
-    private static Results<Ok<DemoUserView[]>, NotFound> DemoUsersList(bool isDevelopment) =>
+    // spec 0005, R-10: read from the database, so an administrator's changes show and deactivated users do not
+    private static async Task<Results<Ok<IReadOnlyList<DemoUserView>>, NotFound>> DemoUsersListAsync(
+        DemoUserListQuery query, bool isDevelopment, CancellationToken cancellationToken) =>
         isDevelopment
-            ? TypedResults.Ok(DemoUsers.All.Select(u => new DemoUserView(u.FullName, u.Email, u.Role, DemoUsers.Password)).ToArray())
+            ? TypedResults.Ok(await query.ExecuteAsync(cancellationToken))
             : TypedResults.NotFound();
 
     private static ProblemHttpResult Problem(int status, string title, Error error) =>

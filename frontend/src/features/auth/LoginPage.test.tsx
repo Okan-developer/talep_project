@@ -236,6 +236,45 @@ describe('LoginPage (spec 0002)', () => {
     expect(bodies).toEqual([{ email: 'bt.yazilim@demo.local', password: 'Demo.2026!' }]);
   });
 
+  it('spec 0005 AC-7: a deactivated account with the right password shows "Hesabınız kullanıma kapalı…"', async () => {
+    loginHandler(() =>
+      problem(401, {
+        code: 'account_disabled',
+        detail: 'Hesabınız kullanıma kapalı. Sistem Yöneticinize başvurun.',
+      }),
+    );
+    const { user } = renderLogin();
+
+    await fillAndSubmit(user, 'talep.sahibi@demo.local', 'Demo.2026!');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Hesabınız kullanıma kapalı. Sistem Yöneticinize başvurun.',
+    );
+    expect(screen.getByLabelText('Parola')).toHaveValue('');
+  });
+
+  it('spec 0005 AC-13: a demo user with several roles shows all of them by their Turkish names', async () => {
+    server.use(
+      http.get(demoUsersUrl, () =>
+        HttpResponse.json([
+          {
+            fullName: 'Ayşe Talep',
+            email: 'talep.sahibi@demo.local',
+            roles: ['Requester', 'ItUnitManager'],
+            password: 'Demo.2026!',
+          },
+        ]),
+      ),
+    );
+    renderLogin();
+
+    const list = await screen.findByRole('region', { name: 'Demo kullanıcı seç' });
+
+    expect(within(list).getByRole('button')).toHaveTextContent(
+      'Ayşe TalepTalep Sahibi, BT Birim Yöneticisi · talep.sahibi@demo.local',
+    );
+  });
+
   it('AC-17: the form is filled and sent with the keyboard only, Enter submits', async () => {
     const bodies = loginHandler(() => HttpResponse.json(sessionFor(adminUser)));
     const { user } = renderLogin();

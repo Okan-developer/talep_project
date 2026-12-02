@@ -282,7 +282,7 @@ export interface components {
         DemoUserView: {
             fullName: string;
             email: string;
-            role: string;
+            roles: string[];
             password: string;
         };
         DepartmentView: {
