@@ -55,3 +55,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Source: spec 0007, review round 1 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:100)
   — Severity: Info — Recommendation: ortak yardımcıya taşımak — Deferred by: Okan Özkan, 2026-12-02,
   davranış doğru; ayrı bir refactor işi
+- **B-16** — `RefreshTokenStore.RevokeOtherSessionsAsync` içindeki `FOR UPDATE` kilidinin (süren bir yenilemenin
+  halefini de iptal etme güvencesi) testi yok; kilit kaldırılınca bütün testler yeşil — Source: spec 0007, VERIFY
+  round 1, V-1 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/RefreshTokenStore.cs) — Severity: Low
+  — Recommendation: eşzamanlı yenileme + parola değişikliği entegrasyon testi (deterministik kilit sırası) —
+  Deferred by: Okan Özkan, 2026-12-02, davranış 3 review turunda koddan doğrulandı; güvenilir eşzamanlılık testi ayrı iş
