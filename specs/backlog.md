@@ -23,6 +23,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Severity: Low — Recommendation: `theme-contrast.test.ts` tarzında `:focus-visible` kuralının
   varlığını ve halka/arka plan kontrastını (≥ 3:1) ölçen test — Deferred by: Okan Özkan,
   2026-11-23, SHIP'te ekran görüntüsüyle kanıtlanıyor
+  Ek (spec 0008 VERIFY G-1, 2026-12-03): halka/arka plan kontrastını artık `theme-contrast.test.ts` ölçüyor.
+  Açık kalan: halkanın ekranda kırpılmadan göründüğünü ve odağın hiçbir karede sayfa gövdesine düşmediğini
+  (Taleplerim, `useLayoutEffect`) yakalayan otomatik test yok; jsdom yerleşimi ve boyamayı göremez — kanıt
+  bugün repo dışı tarayıcı ölçümü ve ekran görüntüsü
 - **B-5** — Kontrast testi renk çifti listesi elle tutuluyor; yeni bir metin/arka plan çifti
   testten kaçabilir — Source: spec 0001, VERIFY G-3 (frontend/src/styles/theme-contrast.test.ts) —
   Severity: Info — Recommendation: review lens'e "yeni renk çifti → listeye ekle" maddesi —
@@ -98,3 +102,9 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/users/UserEditPage.tsx, uygulama kabuğu menüsü) — Severity: Info — Recommendation: menüde alt
   yolları da etkin saymak; bulunamadı ekranında tek başlık — Deferred by: Okan Özkan, 2026-12-03, kabuk/desen konusu,
   spec kriteri değil
+- **B-23** — Taleplerim'de 1280×860'ta klavyeyle "Sonraki"ye basılınca sayfa altta kalıyor; odaktaki listenin
+  halkasının üst kenarı yapışkan uygulama başlığının (`header.sticky.top-0`, h-14) altına giriyor — Source: spec 0008,
+  VERIFY round 1 F-1 (frontend/src/app/AppShell.tsx, frontend/src/features/requests/MyRequestsPage.tsx) — Severity:
+  Info — Recommendation: kaydırma alanına başlık yüksekliği kadar `scroll-padding-top` vermek ya da odaklanırken
+  listeyi görünür alana kaydırmak — Deferred by: Okan Özkan, 2026-12-03, main'de de aynı; yukarı kaydırınca kenar
+  görünüyor, CB-1 karşılanıyor
