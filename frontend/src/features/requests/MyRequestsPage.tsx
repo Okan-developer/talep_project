@@ -32,9 +32,12 @@ export function MyRequestsPage() {
   // the element that had the focus takes it over — the error's retry button when the page fails
   // (PB-3, CB-3), the list again when the error goes away on a retry (CB-2). A layout effect, so the
   // focus moves before the screen is painted and nobody sees it on the page body. Without a page
-  // change (first load, its error and retry) the focus is left alone (PB-4).
+  // change (first load, its error and retry) the focus is left alone (PB-4). Only a focus that fell to
+  // the page body with the removed element is moved: a page that comes back by itself (reconnect)
+  // never pulls the focus from where the user put it (review 0008 round 1, L-1).
   useLayoutEffect(() => {
     if (!pageChanged.current) return;
+    if (document.activeElement !== document.body) return;
     if (requests.isError) retryRef.current?.focus();
     else tableRef.current?.focus();
   }, [requests.isError]);

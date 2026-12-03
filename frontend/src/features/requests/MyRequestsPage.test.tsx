@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestSummary } from '@/shared/api/client';
@@ -338,6 +339,24 @@ describe('MyRequestsPage keyboard focus (spec 0008)', () => {
 
     const again = await screen.findByRole('alert');
     expect(within(again).getByRole('button', { name: 'Tekrar dene' })).toHaveFocus();
+  });
+
+  it('a page that comes back by itself (reconnect) leaves the focus where the user moved it', async () => {
+    server.use(pagesWithSecond(summaries(21), (attempt) => (attempt === 1 ? 'fail' : 'ok')));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('alert');
+    const elsewhere = screen.getByRole('link', { name: 'Yeni Talep' });
+    elsewhere.focus();
+
+    // the network drops and returns: TanStack refetches the failed page without the user asking
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
+    expect(elsewhere).toHaveFocus();
   });
 
   it('PB-4: opening the page, a first-load error and its retry move the focus nowhere', async () => {
