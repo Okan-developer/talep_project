@@ -110,6 +110,9 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   (birincil anahtar ya da FK hedefi olabilecek unique kolon; ör. Identity'de `normalized_user_name`)
   değiştirmeyecekseniz `FOR NO KEY UPDATE` kullanın; yazmaları yine sıraya koyar, FK kontrolünü
   engellemez — from bug fix B-15/B-20, review round 1 M-1 (round 2 Info-1).
+- Kaydırma kutusu (`overflow: auto` / `hidden`), içindeki öğenin dışa çizilen odak halkasını
+  (`ring`, `outline`) kırpar; odak testleri yeşilken halka ekranda görünmez — halkayı kutunun
+  kendisine çizin (`has-[>table:focus-visible]:ring-2`) — from spec 0008 (B-14 / N-1).
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:

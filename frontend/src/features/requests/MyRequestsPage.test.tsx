@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestSummary } from '@/shared/api/client';
@@ -268,5 +269,109 @@ describe('MyRequestsPage (spec 0004)', () => {
     releaseB();
     expect(await screen.findByText('Henüz talebiniz yok')).toBeInTheDocument();
     expect(screen.queryByText('TLP-2026-000001')).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Serves `rows` 20 a page, except page 2, which answers by `secondPage(attempt)`: 'fail' is a network
+ * error; a promise is awaited first, so a test can hold the page while it checks the loading state.
+ */
+function pagesWithSecond(
+  rows: RequestSummary[],
+  secondPage: (attempt: number) => 'fail' | 'ok' | Promise<'fail' | 'ok'>,
+) {
+  let attempts = 0;
+  return http.get(myRequestsUrl, async ({ request }) => {
+    const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    if (page === 2) {
+      attempts += 1;
+      if ((await secondPage(attempts)) === 'fail') return HttpResponse.error();
+    }
+    return HttpResponse.json({
+      items: rows.slice((page - 1) * 20, page * 20),
+      page,
+      pageSize: 20,
+      totalCount: rows.length,
+    });
+  });
+}
+
+const pageLoading = () =>
+  within(screen.getByRole('navigation', { name: 'Sayfalar' })).findByText('Talepler yükleniyor');
+
+describe('MyRequestsPage keyboard focus (spec 0008)', () => {
+  it('CB-2: after a failed page is retried, the focus stays on the list while it loads and after, and Tab reaches its first request', async () => {
+    let release!: () => void;
+    const retried = new Promise<'ok'>((resolve) => (release = () => resolve('ok')));
+    server.use(pagesWithSecond(summaries(21), (attempt) => (attempt === 1 ? 'fail' : retried)));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('button', { name: 'Tekrar dene' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    // loading again: the list is back on screen and holds the focus, not the page body
+    expect(await pageLoading()).toBeVisible();
+    expect(screen.getByRole('table', { name: 'Taleplerim' })).toHaveFocus();
+    release();
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Taleplerim' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'TLP-2026-000001' })).toHaveFocus();
+  });
+
+  it('CB-3: when the retry fails again, the focus returns to the retry button', async () => {
+    let release!: () => void;
+    const retried = new Promise<'fail'>((resolve) => (release = () => resolve('fail')));
+    server.use(pagesWithSecond(summaries(21), (attempt) => (attempt === 1 ? 'fail' : retried)));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('alert');
+
+    await user.keyboard('{Enter}');
+    expect(await pageLoading()).toBeVisible();
+    release();
+
+    const again = await screen.findByRole('alert');
+    expect(within(again).getByRole('button', { name: 'Tekrar dene' })).toHaveFocus();
+  });
+
+  it('a page that comes back by itself (reconnect) leaves the focus where the user moved it', async () => {
+    server.use(pagesWithSecond(summaries(21), (attempt) => (attempt === 1 ? 'fail' : 'ok')));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('alert');
+    const elsewhere = screen.getByRole('link', { name: 'Yeni Talep' });
+    elsewhere.focus();
+
+    // the network drops and returns: TanStack refetches the failed page without the user asking
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it('PB-4: opening the page, a first-load error and its retry move the focus nowhere', async () => {
+    server.use(http.get(myRequestsUrl, () => HttpResponse.error()));
+    const { user } = renderApp('/taleplerim');
+
+    const alert = await screen.findByRole('alert');
+    expect(document.body).toHaveFocus();
+
+    server.use(myRequestsResponse(summaries(1)));
+    within(alert).getByRole('button', { name: 'Tekrar dene' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Taleplerim' })).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
   });
 });
