@@ -56,13 +56,18 @@ public sealed class UpdateUserHandler(
         using (moduleTransaction.Begin(transaction.GetDbTransaction()))
         {
             await UserAdministrationLock.AcquireAsync(db, cancellationToken);
-            var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
+            if (!await UserAdministrationLock.IsActiveAdminAsync(db, actorId, cancellationToken))
+            {
+                return UserWriteOutcome.Refused(UserAdminErrors.NotAllowed);
+            }
+
+            var user = await UserAdministrationLock.FindUserForUpdateAsync(db, userId, cancellationToken);
             if (user is null)
             {
                 return UserWriteOutcome.Refused(UserAdminErrors.NotFound);
             }
 
-            if (!string.Equals(user.ConcurrencyStamp, input.Version, StringComparison.Ordinal))
+            if (!string.Equals(user.AdminVersion.ToString(), input.Version, StringComparison.Ordinal))
             {
                 return UserWriteOutcome.Refused(UserAdminErrors.ConcurrentModification);
             }
@@ -87,7 +92,8 @@ public sealed class UpdateUserHandler(
 
             user.FullName = change.After.FullName;
             user.DepartmentId = change.After.DepartmentId;
-            user.ConcurrencyStamp = Guid.NewGuid().ToString();
+            user.AdminVersion = Guid.NewGuid();
+            user.ConcurrencyStamp = Guid.NewGuid().ToString(); // a UserManager write still holding the old row now fails instead of undoing this
             await ReplaceRolesAsync(user.Id, change.Before.Roles, change.After.Roles, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             if (change.EndsSessions)
@@ -136,6 +142,26 @@ internal static class UserAdministrationLock
     // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no advisory-lock operator.
     public static Task AcquireAsync(IdentityDbContext db, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({Key})", cancellationToken);
+
+    /// <summary>
+    /// The user, row-locked until the transaction ends: a login or password change of the same user
+    /// waits instead of committing between this read and the save, which would fail it with a
+    /// concurrency error (review 0005 round 1, L-1).
+    /// </summary>
+    // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no FOR UPDATE operator.
+    public static Task<AppUser?> FindUserForUpdateAsync(IdentityDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        db.Users.FromSql($"SELECT * FROM identity.\"user\" WHERE id = {userId} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// Whether <paramref name="actorId"/> is, now, an active Admin. The access token still carries the
+    /// permission for up to 15 minutes after a deactivation or a lost Admin role; a write must not let
+    /// such a user undo that or hand out roles (review 0005 round 1, M-1).
+    /// </summary>
+    public static Task<bool> IsActiveAdminAsync(IdentityDbContext db, Guid actorId, CancellationToken cancellationToken) =>
+        db.Users.AnyAsync(
+            u => u.Id == actorId && u.IsActive
+                && db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin)),
+            cancellationToken);
 
     /// <summary>Active users holding the Admin role.</summary>
     public static Task<int> CountActiveAdminsAsync(IdentityDbContext db, CancellationToken cancellationToken) =>

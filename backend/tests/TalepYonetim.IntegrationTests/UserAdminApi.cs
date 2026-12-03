@@ -140,4 +140,10 @@ public static class UserAdminApi
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         return body.RootElement.TryGetProperty("detail", out var detail) ? detail.GetString() : null;
     }
+
+    public static async Task<string?> CodeOf(HttpResponseMessage response)
+    {
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return body.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
 }
