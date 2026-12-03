@@ -18,6 +18,12 @@ public sealed class AppUser : IdentityUser<Guid>
     /// password change, which must not refuse an administrator's save (review 0005 round 1, M-2).
     /// </summary>
     public Guid AdminVersion { get; set; } = Guid.NewGuid();
+
+    /// <summary>
+    /// Set when an administrator creates the user with a generated initial password (spec 0006, R-5); until
+    /// the user changes it, every request but the password change, refresh and logout is refused (R-6).
+    /// </summary>
+    public bool MustChangePassword { get; set; }
 }
 
 // ASP.NET Core Identity's entity types, sub-classed so every mapped entity lives in this module's
