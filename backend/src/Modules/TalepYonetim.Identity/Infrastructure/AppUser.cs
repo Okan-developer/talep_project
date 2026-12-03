@@ -11,6 +11,13 @@ public sealed class AppUser : IdentityUser<Guid>
 
     /// <summary>A deactivated user cannot sign in or refresh a session; nothing of theirs is deleted (spec 0005, R-5).</summary>
     public bool IsActive { get; set; } = true;
+
+    /// <summary>
+    /// The version user administration writes against (spec 0005, R-4): only an edit, a deactivation or a
+    /// reactivation renews it. Identity's own <c>ConcurrencyStamp</c> also moves on a failed login or a
+    /// password change, which must not refuse an administrator's save (review 0005 round 1, M-2).
+    /// </summary>
+    public Guid AdminVersion { get; set; } = Guid.NewGuid();
 }
 
 // ASP.NET Core Identity's entity types, sub-classed so every mapped entity lives in this module's

@@ -81,6 +81,11 @@ export function useUser(id: string) {
       if (!response.ok || !data) throw new Error(`User request failed (${response.status})`);
       return data;
     },
+    // The edit page always opens on a fresh answer, never on a cached one: its version is what the save is
+    // checked against (R-4). Nothing refetches it behind an open form either (review 0005 round 1, L-2).
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
@@ -105,7 +110,8 @@ function outcomeOf(
   const problem = (error ?? {}) as ProblemBody;
   if (response.ok && data) return { kind: 'saved', user: data };
   if (response.status === 400 && problem.errors) return { kind: 'invalid', errors: problem.errors };
-  if (response.status === 409 && problem.detail)
+  // 409: a rule (R-7) or a concurrent change (R-4); 403: no longer an active Admin (review 0005 round 1, M-1)
+  if ((response.status === 409 || response.status === 403) && problem.detail)
     return { kind: 'refused', message: problem.detail };
   return { kind: 'failed' };
 }

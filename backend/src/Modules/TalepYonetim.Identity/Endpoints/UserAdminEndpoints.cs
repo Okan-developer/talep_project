@@ -126,6 +126,7 @@ public static class UserAdminEndpoints
 
         var error = outcome.Failure!;
         return error == UserAdminErrors.NotFound ? NotFound()
+            : error == UserAdminErrors.NotAllowed ? Problem(StatusCodes.Status403Forbidden, UserAdminErrors.NotAllowedTitle, error)
             : error == UserAdminErrors.ConcurrentModification ? Problem(StatusCodes.Status409Conflict, UserAdminErrors.ConflictTitle, error)
             : Problem(StatusCodes.Status409Conflict, UserAdminErrors.RefusedTitle, error);
     }

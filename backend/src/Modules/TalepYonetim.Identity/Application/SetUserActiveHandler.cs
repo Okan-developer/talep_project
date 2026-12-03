@@ -35,13 +35,18 @@ public sealed class SetUserActiveHandler(
         using (moduleTransaction.Begin(transaction.GetDbTransaction()))
         {
             await UserAdministrationLock.AcquireAsync(db, cancellationToken);
-            var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
+            if (!await UserAdministrationLock.IsActiveAdminAsync(db, actorId, cancellationToken))
+            {
+                return UserWriteOutcome.Refused(UserAdminErrors.NotAllowed);
+            }
+
+            var user = await UserAdministrationLock.FindUserForUpdateAsync(db, userId, cancellationToken);
             if (user is null)
             {
                 return UserWriteOutcome.Refused(UserAdminErrors.NotFound);
             }
 
-            if (!string.Equals(user.ConcurrencyStamp, input.Version, StringComparison.Ordinal))
+            if (!string.Equals(user.AdminVersion.ToString(), input.Version, StringComparison.Ordinal))
             {
                 return UserWriteOutcome.Refused(UserAdminErrors.ConcurrentModification);
             }
@@ -66,7 +71,8 @@ public sealed class SetUserActiveHandler(
             }
 
             user.IsActive = activate;
-            user.ConcurrencyStamp = Guid.NewGuid().ToString();
+            user.AdminVersion = Guid.NewGuid();
+            user.ConcurrencyStamp = Guid.NewGuid().ToString(); // a UserManager write still holding the old row now fails instead of undoing this
             await db.SaveChangesAsync(cancellationToken);
             if (!activate)
             {

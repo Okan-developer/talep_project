@@ -1,6 +1,6 @@
 # Spec 0005 — Kullanıcı yönetimi: liste, düzenleme, pasifleştirme
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
 - Self-critique: done
@@ -122,69 +122,69 @@ parola sıfırlama.
   bütün kriterler tek kabiliyete (mevcut kullanıcıyı yönetmek) ait.
 
 ## Acceptance criteria
-- [ ] AC-1 — Admin dışındaki her demo rol (Requester, DepartmentManager, SoftwareStaff,
+- [x] AC-1 — Admin dışındaki her demo rol (Requester, DepartmentManager, SoftwareStaff,
   SystemStaff, ItUnitManager) menüde Kullanıcı Yönetimi'ni görmez, adresi elle açınca yetkisiz
   ekranı görür. Liste, düzenleme, pasifleştirme ve etkinleştirme doğrudan isteklerinde girişsiz
   istek "giriş gerekli", yetkisiz istek "yetkiniz yok" yanıtı alır ve veride değişiklik olmaz.
-- [ ] AC-2 — Sistem Yöneticisi listede her kullanıcıyı R-2'deki sütunlarla, ad soyada göre Türkçe
+- [x] AC-2 — Sistem Yöneticisi listede her kullanıcıyı R-2'deki sütunlarla, ad soyada göre Türkçe
   alfabe sırasıyla (ör. "Çağla" "Cem"den sonra, "Derya"dan önce) görür. 21 kullanıcılık listede
   ikinci sayfada 1 kullanıcı vardır; tam 20 kullanıcıda sonraki sayfa yoktur.
-- [ ] AC-3 — Arama ve filtreler R-3'e uyar: "İSMAİL" ve "ismail" aynı kullanıcıyı bulur; e-postanın
+- [x] AC-3 — Arama ve filtreler R-3'e uyar: "İSMAİL" ve "ismail" aynı kullanıcıyı bulur; e-postanın
   bir parçası eşleşir; başında ve sonunda boşluk olan arama aynı sonucu verir; departman + rol +
   durum filtresi birlikte yalnızca hepsine uyanları gösterir; sonuç yoksa "Aramanıza uyan kullanıcı
   yok" ve **Filtreleri temizle** görünür, düğme tam listeye döner.
-- [ ] AC-4 — Ad soyad, departman ve roller değiştirilip kaydedilince "Kullanıcı güncellendi" mesajı
+- [x] AC-4 — Ad soyad, departman ve roller değiştirilip kaydedilince "Kullanıcı güncellendi" mesajı
   görünür; düzenleme sayfası yeniden açıldığında ve listede yeni değerler görünür. E-posta alanı
   düzenlenemez; doğrudan istekte gönderilen farklı bir e-posta yok sayılır.
-- [ ] AC-5 — Doğrulama: ad soyad boş, yalnızca boşluk, 1 ve 101 karakter reddedilir; 2 ve 100
+- [x] AC-5 — Doğrulama: ad soyad boş, yalnızca boşluk, 1 ve 101 karakter reddedilir; 2 ve 100
   karakter (Türkçe harfli 100 karakter dahil) kabul edilir. Hiç rol seçilmemesi, bilinmeyen rol ve
   bilinmeyen departman reddedilir; sunucu formu atlayan isteklerde de aynı kuralları uygular. Hata
   Türkçe olarak alanın yanında görünür, girilen değerler korunur, veride değişiklik olmaz.
-- [ ] AC-6 — Rolleri değiştirilen kullanıcının oturum yenilemesi değişiklikten sonra reddedilir;
+- [x] AC-6 — Rolleri değiştirilen kullanıcının oturum yenilemesi değişiklikten sonra reddedilir;
   yeniden giriş yaptığında menüsü ve izinleri yeni rollerine göredir (ör. Requester'a
   ItUnitManager verilince "Tüm Talepler" görünür; geri alınınca görünmez). Yalnızca ad soyadı
   değişen kullanıcının oturum yenilemesi çalışmaya devam eder ve yenilemeden sonra üst barda yeni
   adı görünür.
-- [ ] AC-7 — Pasifleştirilen kullanıcı listede "Pasif" görünür; doğru parolayla girişte "Hesabınız
+- [x] AC-7 — Pasifleştirilen kullanıcı listede "Pasif" görünür; doğru parolayla girişte "Hesabınız
   kullanıma kapalı. Sistem Yöneticinize başvurun." mesajını alır ve oturum yenilemesi reddedilir;
   yanlış parolada ise aktif hesaptakiyle aynı "E-posta ya da parola hatalı." yanıtını alır;
   talepleri yerinde kalır. Yeniden etkinleştirilince doğru parolayla giriş yapar. Onay iletişim
   kutusunda **Vazgeç** hiçbir değişiklik yapmaz.
-- [ ] AC-8 — Kendini pasifleştirme, kendi Admin rolünü kaldırma ve tek aktif Admin'in
+- [x] AC-8 — Kendini pasifleştirme, kendi Admin rolünü kaldırma ve tek aktif Admin'in
   pasifleştirilmesi ya da Admin rolünün kaldırılması Türkçe mesajla reddedilir ve veride değişiklik
   olmaz. İki aktif Admin aynı anda birbirini pasifleştirmeye çalıştığında en fazla biri başarılı
   olur; sonunda en az bir aktif Admin kalır.
-- [ ] AC-9 — Her başarılı düzenleme, pasifleştirme ve etkinleştirme tam bir denetim kaydı üretir:
+- [x] AC-9 — Her başarılı düzenleme, pasifleştirme ve etkinleştirme tam bir denetim kaydı üretir:
   işlemi yapan, hedef, zaman ve yalnızca değişen alanların önceki/sonraki değeri. Reddedilen
   işlem ve değişiklik içermeyen kaydetme denetim kaydı üretmez; denetim kaydı yazılamazsa
   değişiklik de kaydedilmez. Hiçbir denetim kaydında parola, parola özeti ya da token yoktur.
-- [ ] AC-10 — Liste ve düzenleme sayfası yüklenirken yükleniyor bilgisi, yükleme başarısız olunca
+- [x] AC-10 — Liste ve düzenleme sayfası yüklenirken yükleniyor bilgisi, yükleme başarısız olunca
   Türkçe hata ve yeniden dene gösterir. Var olmayan ya da biçime uymayan kullanıcı adresi
   "Kullanıcı bulunamadı" gösterir. Kaydetme ve onay sırasında düğmeler kullanılamaz, çift tıklama
   ikinci işlem yapmaz; sunucu hatasında form değerleri korunur.
-- [ ] AC-11 — Liste, filtreler, form ve onay iletişim kutusu yalnızca klavyeyle kullanılabilir.
+- [x] AC-11 — Liste, filtreler, form ve onay iletişim kutusu yalnızca klavyeyle kullanılabilir.
   Her alanın görünür etiketi vardır, hatalar alanla ilişkilendirilip duyurulur. İletişim kutusu
   açılınca odak kutuya geçer, kutu içinde kalır, Esc ile kapanır ve odak açan düğmeye döner.
-- [ ] AC-12 — Aynı kullanıcının düzenleme sayfasını iki Sistem Yöneticisi açar; ilki kaydeder (ya
+- [x] AC-12 — Aynı kullanıcının düzenleme sayfasını iki Sistem Yöneticisi açar; ilki kaydeder (ya
   da kullanıcıyı pasifleştirir), ikincinin kaydetmesi "Bu kullanıcı siz düzenlerken değiştirildi.
   Sayfayı yenileyip tekrar deneyin." mesajıyla reddedilir. Veri ilk kaydedenin değerlerinde kalır,
   ikincinin girdiği değerler formda korunur, ikinci işlem için denetim kaydı yazılmaz.
-- [ ] AC-13 — Development'ta bir demo kullanıcının rolü değiştirilip uygulama yeniden başlatılınca
+- [x] AC-13 — Development'ta bir demo kullanıcının rolü değiştirilip uygulama yeniden başlatılınca
   değişiklik korunur. Giriş ekranındaki demo listesi o kullanıcıyı güncel ad ve rolleriyle gösterir;
   pasifleştirilen demo kullanıcı listede görünmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onay sonrası; plan sapmaları A-1…A-8 planda (A-7: `ConcurrencyStamp` varsayımı tutmadı, ayrı `admin_version`) |
+| Fix rounds | 2 (fix-1 review round 1'in 6 bulgusu; fix-2 round 2'nin L-1 ve I-1'i, yalnızca test ve plan) |
+| Review findings: real / noise / deferred | 10 / 3 / 3 (review round 1–2 ve VERIFY round 1; ertelenenler B-20…B-22) |
+| Regressions introduced | 0 (bilinen); fix-1'in 409→403 davranış değişikliği round 2'de meşru bulundu |
+| Bugs escaped to production | 0 (üretime çıkmadı). Not: PR #7 review'dan önce main'e merge edildi; M-1, M-2, L-1 ve L-2 bu PR merge edilene kadar main'de |

@@ -3,7 +3,16 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { UserDetail } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
-import { activateUrl, adminUser, deactivateUrl, server, userDetail, userUrl } from '@/test/server';
+import {
+  activateUrl,
+  adminUser,
+  deactivateUrl,
+  server,
+  userDetail,
+  userSummaries,
+  usersResponse,
+  userUrl,
+} from '@/test/server';
 
 const path = '/yonetim/kullanicilar/u-1';
 
@@ -133,13 +142,14 @@ describe('UserEditPage (spec 0005)', () => {
   });
 
   it.each([
-    ['AC-12', 'Bu kullanıcı siz düzenlerken değiştirildi. Sayfayı yenileyip tekrar deneyin.'],
-    ['AC-8', 'Sistemde en az bir aktif Sistem Yöneticisi kalmalıdır.'],
+    ['AC-12', 409, 'Bu kullanıcı siz düzenlerken değiştirildi. Sayfayı yenileyip tekrar deneyin.'],
+    ['AC-8', 409, 'Sistemde en az bir aktif Sistem Yöneticisi kalmalıdır.'],
+    ['M-1', 403, 'Bu işlem için yetkiniz yok.'],
   ])(
     '%s: a refused save shows the server message and keeps the entered values',
-    async (_, message) => {
+    async (_, status, message) => {
       userServer(userDetail({ roles: ['Admin'] }), () =>
-        problem(409, { code: 'x', detail: message }),
+        problem(status, { code: 'x', detail: message }),
       );
       const { user } = await openPage();
 
@@ -181,6 +191,60 @@ describe('UserEditPage (spec 0005)', () => {
     );
     expect(puts).toBe(1);
     expect(screen.getByLabelText(/Ad soyad/)).toHaveValue('Ayşe Demir');
+  });
+
+  it('AC-12: reopening a user shows the server’s current values and saves with their version, not a cached one', async () => {
+    let current = userDetail();
+    const versions: unknown[] = [];
+    server.use(
+      usersResponse([{ ...userSummaries(1)[0]!, id: 'u-1', fullName: 'Ayşe Yılmaz' }]),
+      http.get(userUrl, () => HttpResponse.json(current)),
+      http.put(userUrl, async ({ request }) => {
+        const body = (await request.json()) as { version: string };
+        versions.push(body.version);
+        return HttpResponse.json({ ...current, version: 'v3' });
+      }),
+    );
+    const { user } = await openPage();
+    await user.click(screen.getByRole('link', { name: 'Kullanıcı listesine dön' }));
+
+    // another administrator changes the user meanwhile
+    current = userDetail({ fullName: 'Ayşe Demir', version: 'v2' });
+    await user.click(await screen.findByRole('link', { name: 'Ayşe Yılmaz' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ayşe Demir' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Ad soyad/)).toHaveValue('Ayşe Demir');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await screen.findByText('Kullanıcı güncellendi');
+    expect(versions).toEqual(['v2']);
+  });
+
+  it('AC-12: after its own save the page writes with the new version: a second save and a deactivation', async () => {
+    const writes = userServer();
+    const deactivations: unknown[] = [];
+    server.use(
+      http.post(deactivateUrl, async ({ request }) => {
+        deactivations.push(await request.json());
+        return HttpResponse.json(userDetail({ isActive: false, version: 'v3' }));
+      }),
+    );
+    const { user } = await openPage();
+
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await screen.findByText('Kullanıcı güncellendi');
+    await user.type(screen.getByLabelText(/Ad soyad/), 'x');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'Pasifleştir' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Pasifleştir' }),
+    );
+
+    await screen.findByText('Kullanıcı pasifleştirildi');
+    expect(writes.map((w) => w.version)).toEqual(['v1', 'v2']);
+    expect(deactivations).toEqual([{ version: 'v2' }]);
   });
 
   it('AC-10: shows loading, then a Turkish error whose retry recovers', async () => {

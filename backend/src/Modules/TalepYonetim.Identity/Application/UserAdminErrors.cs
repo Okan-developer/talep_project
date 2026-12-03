@@ -12,6 +12,11 @@ public static class UserAdminErrors
 
     public static readonly Error NotFound = new("user_not_found", "Kullanıcı bulunamadı.");
 
+    public const string NotAllowedTitle = "Yetki yok";
+
+    /// <summary>The signed-in user is no longer an active system administrator (review 0005 round 1, M-1).</summary>
+    public static readonly Error NotAllowed = new("not_active_admin", "Bu işlem için yetkiniz yok.");
+
     /// <summary>R-4 / AC-12: someone else changed the user after the edit page was opened.</summary>
     public static readonly Error ConcurrentModification = new(
         "concurrent_modification", "Bu kullanıcı siz düzenlerken değiştirildi. Sayfayı yenileyip tekrar deneyin.");
