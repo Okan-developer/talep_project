@@ -59,16 +59,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/requests/NewRequestPage.test.tsx) — Severity: Low — Recommendation: Yeni Talep
   formunda dört alanın hata öğesinin `role="alert"` taşıdığını doğrulayan bileşen testi — Deferred by:
   Okan Özkan, 2026-12-01, QA probe testiyle doğrulandı; yalnızca regresyon koruması eksik
-- **B-14** — Taleplerim'de sayfa yüklemesi hata verdikten sonra "Tekrar dene"ye basılınca düğme DOM'dan kalkıyor
-  ve klavye odağı sayfa gövdesine düşüyor (`keepPreviousData` placeholder'ı `isError`'u hemen false yapıyor; odak
-  her durum geçişinde ayrı ele alınıyor) — Source: spec 0004, review round 3 L-1
-  (frontend/src/features/requests/MyRequestsPage.tsx:25-35) — Severity: Low — Recommendation: odak kuralını tek
-  effect'te toplamak (sayfa değiştiyse: hata → "Tekrar dene", değilse → tablo) ve AC-15 testine kurtarma sonrası
-  `expect(table()).toHaveFocus()` eklemek — Deferred by: Okan Özkan, 2026-12-02, AC-15 karşılanıyor; fix round 3
-  sonrası dördüncü yama yerine odak kuralı bilinçli olarak ayrı ele alınacak (R-06)
-  Ek (VERIFY round 2 N-1, 2026-12-02): klavyeyle sayfa değişince odak `<table tabIndex=-1>`'de ama halkayı
-  sarmalayan `div.overflow-x-auto` kırpıyor, odak görünmüyor — aynı işte halka sarmalayıcıya taşınır ya da
-  `ring-inset` kullanılır
 - **B-15** — Aynı kullanıcı iki oturumdan eşzamanlı parola değiştirirse ikincisi `ConcurrencyFailure` ile
   500 alıyor; yeniden denemede "Mevcut parola hatalı." görüp kilit sayacını artırıyor — Source: spec 0007,
   review round 1 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:80-85) —
