@@ -104,6 +104,9 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   `EF.Functions.Collate(x, "tr-x-icu")` ile ICU Türkçe collation'ına alın, aranan terimi `tr-TR`
   kültürüyle küçültün; `LIKE` yerine `Contains` (strpos) kullanın ki `%` ve `_` joker olmasın — from
   plan 0005 BUILD (`UserListQuery`).
+- Kaydırma kutusu (`overflow: auto` / `hidden`), içindeki öğenin dışa çizilen odak halkasını
+  (`ring`, `outline`) kırpar; odak testleri yeşilken halka ekranda görünmez — halkayı kutunun
+  kendisine çizin (`has-[>table:focus-visible]:ring-2`) — from spec 0008 (B-14 / N-1).
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:

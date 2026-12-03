@@ -23,6 +23,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Severity: Low — Recommendation: `theme-contrast.test.ts` tarzında `:focus-visible` kuralının
   varlığını ve halka/arka plan kontrastını (≥ 3:1) ölçen test — Deferred by: Okan Özkan,
   2026-11-23, SHIP'te ekran görüntüsüyle kanıtlanıyor
+  Ek (spec 0008 VERIFY G-1, 2026-12-03): halka/arka plan kontrastını artık `theme-contrast.test.ts` ölçüyor.
+  Açık kalan: halkanın ekranda kırpılmadan göründüğünü ve odağın hiçbir karede sayfa gövdesine düşmediğini
+  (Taleplerim, `useLayoutEffect`) yakalayan otomatik test yok; jsdom yerleşimi ve boyamayı göremez — kanıt
+  bugün repo dışı tarayıcı ölçümü ve ekran görüntüsü
 - **B-5** — Kontrast testi renk çifti listesi elle tutuluyor; yeni bir metin/arka plan çifti
   testten kaçabilir — Source: spec 0001, VERIFY G-3 (frontend/src/styles/theme-contrast.test.ts) —
   Severity: Info — Recommendation: review lens'e "yeni renk çifti → listeye ekle" maddesi —
@@ -59,16 +63,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/requests/NewRequestPage.test.tsx) — Severity: Low — Recommendation: Yeni Talep
   formunda dört alanın hata öğesinin `role="alert"` taşıdığını doğrulayan bileşen testi — Deferred by:
   Okan Özkan, 2026-12-01, QA probe testiyle doğrulandı; yalnızca regresyon koruması eksik
-- **B-14** — Taleplerim'de sayfa yüklemesi hata verdikten sonra "Tekrar dene"ye basılınca düğme DOM'dan kalkıyor
-  ve klavye odağı sayfa gövdesine düşüyor (`keepPreviousData` placeholder'ı `isError`'u hemen false yapıyor; odak
-  her durum geçişinde ayrı ele alınıyor) — Source: spec 0004, review round 3 L-1
-  (frontend/src/features/requests/MyRequestsPage.tsx:25-35) — Severity: Low — Recommendation: odak kuralını tek
-  effect'te toplamak (sayfa değiştiyse: hata → "Tekrar dene", değilse → tablo) ve AC-15 testine kurtarma sonrası
-  `expect(table()).toHaveFocus()` eklemek — Deferred by: Okan Özkan, 2026-12-02, AC-15 karşılanıyor; fix round 3
-  sonrası dördüncü yama yerine odak kuralı bilinçli olarak ayrı ele alınacak (R-06)
-  Ek (VERIFY round 2 N-1, 2026-12-02): klavyeyle sayfa değişince odak `<table tabIndex=-1>`'de ama halkayı
-  sarmalayan `div.overflow-x-auto` kırpıyor, odak görünmüyor — aynı işte halka sarmalayıcıya taşınır ya da
-  `ring-inset` kullanılır
 - **B-15** — Aynı kullanıcı iki oturumdan eşzamanlı parola değiştirirse ikincisi `ConcurrencyFailure` ile
   500 alıyor; yeniden denemede "Mevcut parola hatalı." görüp kilit sayacını artırıyor — Source: spec 0007,
   review round 1 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:80-85) —
@@ -108,3 +102,9 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/users/UserEditPage.tsx, uygulama kabuğu menüsü) — Severity: Info — Recommendation: menüde alt
   yolları da etkin saymak; bulunamadı ekranında tek başlık — Deferred by: Okan Özkan, 2026-12-03, kabuk/desen konusu,
   spec kriteri değil
+- **B-23** — Taleplerim'de 1280×860'ta klavyeyle "Sonraki"ye basılınca sayfa altta kalıyor; odaktaki listenin
+  halkasının üst kenarı yapışkan uygulama başlığının (`header.sticky.top-0`, h-14) altına giriyor — Source: spec 0008,
+  VERIFY round 1 F-1 (frontend/src/app/AppShell.tsx, frontend/src/features/requests/MyRequestsPage.tsx) — Severity:
+  Info — Recommendation: kaydırma alanına başlık yüksekliği kadar `scroll-padding-top` vermek ya da odaklanırken
+  listeyi görünür alana kaydırmak — Deferred by: Okan Özkan, 2026-12-03, main'de de aynı; yukarı kaydırınca kenar
+  görünüyor, CB-1 karşılanıyor

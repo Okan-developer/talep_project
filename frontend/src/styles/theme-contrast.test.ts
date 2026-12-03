@@ -24,6 +24,11 @@ const pairs: [text: string, background: string][] = [
   ['danger', 'background'],
 ];
 
+const nonTextPairs: [part: string, background: string][] = [
+  ['ring', 'background'],
+  ['ring', 'card'],
+];
+
 function tokens(selector: string): Record<string, string> {
   const block = css.match(new RegExp(`${selector}\\s*\\{([^}]*)\\}`))?.[1];
   if (!block) throw new Error(`no ${selector} block in theme.css`);
@@ -53,6 +58,14 @@ describe.each([
     expect(theme[text], `--${text}`).toBeDefined();
     expect(theme[background], `--${background}`).toBeDefined();
     expect(contrast(theme[text]!, theme[background]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Non-text UI parts (WCAG 1.4.11): the focus ring around the list sits on the page background and
+  // on cards (spec 0008, CB-1).
+  it.each(nonTextPairs)('%s on %s is at least 3:1', (part, background) => {
+    expect(theme[part], `--${part}`).toBeDefined();
+    expect(theme[background], `--${background}`).toBeDefined();
+    expect(contrast(theme[part]!, theme[background]!)).toBeGreaterThanOrEqual(3);
   });
 });
 
