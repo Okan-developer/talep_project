@@ -1,5 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using TalepYonetim.Identity.Infrastructure;
 using static TalepYonetim.IntegrationTests.UserAdminApi;
 
 namespace TalepYonetim.IntegrationTests;
@@ -145,23 +147,34 @@ public sealed class PasswordChangeConcurrencyTests(PostgresFixture postgres) : I
     [Fact]
     public async Task ADepartmentChange_AndARefreshOfThatUser_NeverDeadlock()
     {
-        // review B-15/B-20 round 1, I-1: the same lock order on the administrator's side.
+        // review B-15/B-20 round 1, I-1 (strengthened in round 2, L-1): the same lock order on the
+        // administrator's side. The save locks the user and then ends the user's sessions; a refresh locks
+        // its token and then adds the successor, whose foreign key needs the user row. Under FOR UPDATE the
+        // two wait on each other; the refresh starts a little later each round to sweep that window.
         await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
         using var client = host.CreateHttpsClient();
         var (_, adminToken) = await SignedInAdminAsync(host, client);
         var id = await SeedNamedUserAsync(host, "Ayşe Yılmaz", Email, Accounting, "Requester");
 
-        // every round ends the user's sessions, so each needs a sign-in: stay under the login rate limit
-        for (var round = 0; round < 7; round++)
+        for (var round = 0; round < 2 * Rounds; round++)
         {
-            var (_, cookie) = await AuthClient.SignInAsync(client, Email);
+            var cookie = await StartSessionAsync(host, id); // every save ends the sessions; no login rate limit
             var version = await VersionOfAsync(client, adminToken, id);
             var save = UpdateAsync(client, adminToken, id, EditBody("Ayşe Yılmaz", round % 2 == 0 ? Operations : Accounting, ["Requester"], version));
+            await Task.Delay(TimeSpan.FromMilliseconds(3 * round), TestContext.Current.CancellationToken);
             using var refreshed = await AuthClient.PostWithCookieAsync(client, RefreshPath, cookie);
             using var saved = await save;
 
             saved.StatusCode.ShouldBe(HttpStatusCode.OK, $"round {round}: {await saved.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)}");
             refreshed.StatusCode.ShouldBeOneOf([HttpStatusCode.OK, HttpStatusCode.Unauthorized], $"round {round}: {await refreshed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)}");
         }
+    }
+
+    private static async Task<string> StartSessionAsync(AuthTestHost host, Guid userId)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var (value, _) = await scope.ServiceProvider.GetRequiredService<RefreshTokenStore>()
+            .StartSessionAsync(userId, TestContext.Current.CancellationToken);
+        return value;
     }
 }
