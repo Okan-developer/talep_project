@@ -104,6 +104,11 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   `EF.Functions.Collate(x, "tr-x-icu")` ile ICU Türkçe collation'ına alın, aranan terimi `tr-TR`
   kültürüyle küçültün; `LIKE` yerine `Contains` (strpos) kullanın ki `%` ve `_` joker olmasın — from
   plan 0005 BUILD (`UserListQuery`).
+- PostgreSQL'de yabancı anahtarlı bir çocuk satır eklenirken ebeveyn satıra `FOR KEY SHARE` alınır;
+  ebeveyni `FOR UPDATE` ile kilitleyip sonra çocuk satırları kilitleyen bir akış, çocuğu kilitleyip
+  yeni çocuk ekleyen bir akışla (refresh token rotasyonu) deadlock'a girer — ebeveynin anahtarını
+  değiştirmeyecekseniz `FOR NO KEY UPDATE` kullanın; yazmaları yine sıraya koyar, FK kontrolünü
+  engellemez — from bug fix B-15/B-20, review round 1 M-1.
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:
