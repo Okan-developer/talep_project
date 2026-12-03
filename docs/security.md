@@ -43,6 +43,16 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     kullanıcının tarayıcısı eski çerezi bir sonraki yenilemede sunana (yeniden kullanım → aile
     kapanır) kadar oturumda kalabilir. Değişiklik denetim kaydına parola/özet/token
     içermeden yazılır.
+  - **İlk parola ve zorunlu değişiklik (spec 0006):** yöneticinin oluşturduğu kullanıcının ilk
+    parolası `RandomNumberGenerator` ile üretilir ve yalnızca `POST /api/admin/users`'ın 201
+    yanıtında, `Cache-Control: no-store` ile döner; frontend onu yalnızca sonuç ekranının
+    bileşen state'inde tutar (sorgu önbelleğine ve depolamaya yazılmaz). Parola, özet ya da token
+    denetim kaydına ve log'a girmez. Parolasını değiştirmesi gereken kullanıcının erişim token'ı
+    `pwd_change` claim'ini taşır; `PasswordChangeGate` middleware'i (yetkilendirmeden sonra) kimlik
+    isteyen ve `AllowPendingPasswordChange` taşımayan her uç noktayı 403 `password_change_required`
+    ile reddeder — yalnızca parola değiştirme açıktır; anonim uç noktalar (giriş, yenileme, çıkış)
+    etkilenmez. Claim yalnızca kısıtlar; başarılı değişiklik bayrağı aynı transaction'da kapatır ve
+    yenilenen token claim'siz gelir.
   - Geliştirmede Vite proxy ile aynı origin kullanılır; üretimde CORS yalnızca tanımlı origin'e
     açıktır.
   - "Demo kullanıcı seç" yalnızca `Development` ortamında vardır.

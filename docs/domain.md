@@ -41,6 +41,17 @@ Bir kullanıcının birden fazla rolü olabilir. Her kullanıcı aynı zamanda t
 Sistem Yöneticisi kullanıcının adını, departmanını ve rollerini değiştirir, kullanıcıyı pasifleştirir
 ve yeniden etkinleştirir (spec 0005). Kullanıcı silinmez.
 
+Sistem Yöneticisi yeni kullanıcıyı ad soyad, e-posta, departman ve rollerle oluşturur (spec 0006).
+E-posta büyük/küçük harf duyarsız olarak benzersizdir; pasif kullanıcıların e-postaları da dolu
+sayılır. Yeni kullanıcı Aktif olarak oluşur.
+
+- **İlk parola**: sistem üretir (16 karakter; büyük/küçük harf ve rakam; `0 O 1 l I` yok) ve
+  yalnızca oluşturmanın sonuç ekranında, bir kez gösterir; parolanın kendisi saklanmaz, süresi
+  dolmaz. Kullanıcıya iletimi yöneticinin sorumluluğundadır.
+- **Zorunlu parola değişikliği**: ilk parolayla giren kullanıcı, parolasını değiştirene kadar
+  **Parolanızı değiştirin** ekranı dışında hiçbir şey yapamaz (`Admin` rolü verilmiş olsa da);
+  değişiklik spec 0007'nin kurallarıyla yapılır. Pasif kuralı önce gelir.
+
 - **Pasif kullanıcı** (`IsActive = false`): doğru parolayla da giriş yapamaz, açık oturumları
   yenilenemez; talepleri, geçmişi ve denetim kayıtları olduğu gibi kalır. Hesabın pasif olduğu
   yalnızca doğru parolayla öğrenilir.
