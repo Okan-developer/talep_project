@@ -98,3 +98,13 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Source: spec 0005, review round 2, I-2 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:55,80-85)
   — Severity: Info — Recommendation: `ConcurrencyFailure`'ı 409 + "tekrar deneyin" mesajına eşlemek (B-15 ile birlikte)
   — Deferred by: Okan Özkan, 2026-12-02, 0007'den kalan, çok dar pencere; veri bozulmuyor
+- **B-21** — İşaretli onay kutusunun odak halkası kutunun dolgusuyla aynı renkte; odaklı ve odaksız işaretli kutu
+  yalnızca 2 px büyümeyle ayrılıyor (WCAG 1.4.11) — Source: spec 0005, VERIFY round 1, Y-1
+  (frontend/src/shared/ui/checkbox.tsx:19) — Severity: Low — Recommendation: `focus-visible:ring-offset-2
+  ring-offset-background` eklemek — Deferred by: Okan Özkan, 2026-12-03, kozmetik; boş kutularda halka net, davranış
+  doğru
+- **B-22** — Düzenleme sayfasında (`/yonetim/kullanicilar/:userId`) yan menüde "Kullanıcı Yönetimi" seçili görünmüyor;
+  "Kullanıcı bulunamadı" ekranında aynı metin hem h1 hem h2 — Source: spec 0005, VERIFY round 1, Y-3
+  (frontend/src/features/users/UserEditPage.tsx, uygulama kabuğu menüsü) — Severity: Info — Recommendation: menüde alt
+  yolları da etkin saymak; bulunamadı ekranında tek başlık — Deferred by: Okan Özkan, 2026-12-03, kabuk/desen konusu,
+  spec kriteri değil
