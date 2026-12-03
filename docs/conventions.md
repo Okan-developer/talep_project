@@ -104,6 +104,12 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   `EF.Functions.Collate(x, "tr-x-icu")` ile ICU Türkçe collation'ına alın, aranan terimi `tr-TR`
   kültürüyle küçültün; `LIKE` yerine `Contains` (strpos) kullanın ki `%` ve `_` joker olmasın — from
   plan 0005 BUILD (`UserListQuery`).
+- PostgreSQL'de yabancı anahtarlı bir çocuk satır eklenirken ebeveyn satıra `FOR KEY SHARE` alınır;
+  ebeveyni `FOR UPDATE` ile kilitleyip sonra çocuk satırları kilitleyen bir akış, çocuğu kilitleyip
+  yeni çocuk ekleyen bir akışla (refresh token rotasyonu) deadlock'a girer — ebeveynin anahtarını
+  (birincil anahtar ya da FK hedefi olabilecek unique kolon; ör. Identity'de `normalized_user_name`)
+  değiştirmeyecekseniz `FOR NO KEY UPDATE` kullanın; yazmaları yine sıraya koyar, FK kontrolünü
+  engellemez — from bug fix B-15/B-20, review round 1 M-1 (round 2 Info-1).
 - Kaydırma kutusu (`overflow: auto` / `hidden`), içindeki öğenin dışa çizilen odak halkasını
   (`ring`, `outline`) kırpar; odak testleri yeşilken halka ekranda görünmez — halkayı kutunun
   kendisine çizin (`has-[>table:focus-visible]:ring-2`) — from spec 0008 (B-14 / N-1).

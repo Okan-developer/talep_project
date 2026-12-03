@@ -146,11 +146,14 @@ internal static class UserAdministrationLock
     /// <summary>
     /// The user, row-locked until the transaction ends: a login or password change of the same user
     /// waits instead of committing between this read and the save, which would fail it with a
-    /// concurrency error (review 0005 round 1, L-1).
+    /// concurrency error (review 0005 round 1, L-1). <c>FOR NO KEY UPDATE</c>, not <c>FOR UPDATE</c>: it still
+    /// serialises every write of the row, but lets a refresh insert its successor token, whose foreign-key
+    /// check takes <c>FOR KEY SHARE</c> on this row while it holds the old token the caller is about to lock
+    /// (bug fix B-15/B-20, review round 1, M-1: a deadlock otherwise).
     /// </summary>
-    // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no FOR UPDATE operator.
+    // Parameterised raw SQL (docs/security.md, Input & output): EF Core has no row-lock operator.
     public static Task<AppUser?> FindUserForUpdateAsync(IdentityDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        db.Users.FromSql($"SELECT * FROM identity.\"user\" WHERE id = {userId} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+        db.Users.FromSql($"SELECT * FROM identity.\"user\" WHERE id = {userId} FOR NO KEY UPDATE").SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>
     /// Whether <paramref name="actorId"/> is, now, an active Admin. The access token still carries the
