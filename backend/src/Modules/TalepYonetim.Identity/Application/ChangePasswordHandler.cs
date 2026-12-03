@@ -52,36 +52,44 @@ public sealed class ChangePasswordHandler(
                 "validation_failed");
         }
 
-        var user = await users.FindByIdAsync(userId.ToString())
-            ?? throw new InvalidOperationException("The signed-in user no longer exists.");
-
-        // The same counter as login (spec 0007, R-5): failures count, a lock refuses even the right
-        // password, success resets it. The open session itself is not touched (G3).
-        var check = await signIn.CheckPasswordSignInAsync(user, input.CurrentPassword!, lockoutOnFailure: true);
-        if (check.IsLockedOut)
-        {
-            return Fail(CurrentField, AuthErrors.Locked(await RemainingLockoutMinutesAsync(user)));
-        }
-
-        if (!check.Succeeded)
-        {
-            return Fail(CurrentField, new Error("wrong_current_password", WrongCurrentPassword));
-        }
-
-        // Only now, so a wrong current password never learns whether it equals the new one (plan 0007, R5).
-        if (string.Equals(input.NewPassword, input.CurrentPassword, StringComparison.Ordinal))
-        {
-            return Fail(NewField, new Error("same_password", SameAsCurrent));
-        }
-
+        // The user's row stays locked from the password check to the commit (backlog B-15, B-20): another
+        // password change or an administrator's write of the same user waits instead of committing in
+        // between, which would fail this save with a concurrency error. A change that waited then checks
+        // against the password that is current by then.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         using (moduleTransaction.Begin(transaction.GetDbTransaction()))
         {
+            var user = await UserAdministrationLock.FindUserForUpdateAsync(db, userId, cancellationToken)
+                ?? throw new InvalidOperationException("The signed-in user no longer exists.");
+
+            // The same counter as login (spec 0007, R-5): failures count, a lock refuses even the right
+            // password, success resets it. The open session itself is not touched (G3).
+            var check = await signIn.CheckPasswordSignInAsync(user, input.CurrentPassword!, lockoutOnFailure: true);
+            if (check.IsLockedOut)
+            {
+                var minutes = await RemainingLockoutMinutesAsync(user);
+                await transaction.CommitAsync(cancellationToken);
+                return Fail(CurrentField, AuthErrors.Locked(minutes));
+            }
+
+            if (!check.Succeeded)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return Fail(CurrentField, new Error("wrong_current_password", WrongCurrentPassword));
+            }
+
+            // Only now, so a wrong current password never learns whether it equals the new one (plan 0007, R5).
+            if (string.Equals(input.NewPassword, input.CurrentPassword, StringComparison.Ordinal))
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return Fail(NewField, new Error("same_password", SameAsCurrent));
+            }
+
             user.MustChangePassword = false; // spec 0006, R-6: saved with the new password, in this transaction
             var changed = await users.ChangePasswordAsync(user, input.CurrentPassword!, input.NewPassword!);
             if (!changed.Succeeded)
             {
-                // The validator is stricter than Identity's options, so this is a programming error.
+                // The validator is stricter than Identity's options and the row is locked, so this is a programming error.
                 throw new InvalidOperationException("Identity refused a password the validator accepted: " +
                     string.Join(", ", changed.Errors.Select(e => e.Code)));
             }
