@@ -19,6 +19,9 @@ import { tr } from '@/shared/i18n/tr';
 /** The profile page (spec 0007, R-1 / R-2). */
 export const PROFILE_PATH = '/profil';
 
+/** Spec 0006, R-6: the only screen a user who must change the initial password can open. */
+export const FORCED_PASSWORD_PATH = '/parola-degistir';
+
 export interface NavItem {
   label: string;
   path: string;

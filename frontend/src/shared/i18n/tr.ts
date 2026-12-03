@@ -56,6 +56,12 @@ export const tr = {
       Admin: 'Sistem Yöneticisi',
     } as Record<string, string>,
   },
+  forcedPassword: {
+    // spec 0006, R-6
+    title: 'Parolanızı değiştirin',
+    description: 'Hesabınız için verilen ilk parolayı değiştirmeniz gerekiyor.',
+    logout: 'Çıkış yap',
+  },
   auth: {
     title: 'Giriş yap',
     description: 'BT Talep Yönetimi’ne kurumsal hesabınızla giriş yapın.',

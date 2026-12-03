@@ -259,7 +259,13 @@ export function userWith(roles: string[], fullName = 'Sistem Yöneticisi'): Curr
     email: 'kullanici@demo.local',
     roles,
     permissions: [...new Set(order)].filter((p) => granted.has(p)),
+    mustChangePassword: false,
   };
+}
+
+/** A user created by an administrator who has not yet changed the initial password (spec 0006, R-6). */
+export function pendingUserWith(roles: string[], fullName = 'Yeni Kişi'): CurrentUser {
+  return { ...userWith(roles, fullName), mustChangePassword: true };
 }
 
 export const adminUser = userWith(['Admin']);
