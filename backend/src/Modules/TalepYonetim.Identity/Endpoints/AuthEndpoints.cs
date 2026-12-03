@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using TalepYonetim.Identity.Application;
+using TalepYonetim.Identity.Infrastructure;
 using TalepYonetim.SharedKernel;
 
 namespace TalepYonetim.Identity.Endpoints;
@@ -45,7 +46,8 @@ public static class AuthEndpoints
         // spec 0007, R-4…R-6: under /api/auth so the refresh cookie arrives and the current session is kept
         auth.MapPost("/password", ChangePasswordAsync)
             .WithName("ChangePassword")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .WithMetadata(new AllowPendingPasswordChangeAttribute()); // spec 0006, R-6: the one way out of the gate
 
         // Outside Development the endpoint exists only to answer "not found" (spec 0002, R-5 / AC-1):
         // without it the fallback policy would answer 401 instead.

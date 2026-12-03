@@ -77,6 +77,7 @@ public sealed class ChangePasswordHandler(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         using (moduleTransaction.Begin(transaction.GetDbTransaction()))
         {
+            user.MustChangePassword = false; // spec 0006, R-6: saved with the new password, in this transaction
             var changed = await users.ChangePasswordAsync(user, input.CurrentPassword!, input.NewPassword!);
             if (!changed.Succeeded)
             {

@@ -826,7 +826,8 @@
           "fullName",
           "email",
           "roles",
-          "permissions"
+          "permissions",
+          "mustChangePassword"
         ],
         "type": "object",
         "properties": {
@@ -851,6 +852,9 @@
             "items": {
               "$ref": "#/components/schemas/Permission"
             }
+          },
+          "mustChangePassword": {
+            "type": "boolean"
           }
         }
       },

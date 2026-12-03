@@ -5,8 +5,12 @@ using TalepYonetim.SharedKernel;
 
 namespace TalepYonetim.Identity.Application;
 
-/// <summary>The signed-in user as the frontend sees it (spec 0002, R-10).</summary>
-public sealed record CurrentUser(Guid Id, string FullName, string Email, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
+/// <summary>
+/// The signed-in user as the frontend sees it (spec 0002, R-10). <paramref name="MustChangePassword"/>: the
+/// user must change the initial password before anything else (spec 0006, R-6).
+/// </summary>
+public sealed record CurrentUser(
+    Guid Id, string FullName, string Email, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions, bool MustChangePassword);
 
 /// <summary>What login and refresh return in the body; the refresh token travels only in a cookie.</summary>
 public sealed record AuthSession(string AccessToken, DateTimeOffset ExpiresAt, CurrentUser User);
@@ -97,7 +101,8 @@ public sealed class SessionIssuer(UserManager<AppUser> users, TokenService token
     {
         var roles = (await users.GetRolesAsync(user)).Order(StringComparer.Ordinal).ToArray();
         var (accessToken, expiresAt) = tokens.CreateAccessToken(user, roles);
-        var view = new CurrentUser(user.Id, user.FullName, user.Email ?? string.Empty, roles, RolePermissions.For(roles));
+        var view = new CurrentUser(
+            user.Id, user.FullName, user.Email ?? string.Empty, roles, RolePermissions.For(roles), user.MustChangePassword);
         return new AuthSession(accessToken, expiresAt, view);
     }
 }

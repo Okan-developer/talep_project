@@ -93,6 +93,9 @@ public static class IdentityModule
         return services;
     }
 
+    /// <summary>The identity middleware the host adds right after <c>UseAuthorization()</c>: the spec 0006 password-change gate.</summary>
+    public static IApplicationBuilder UseIdentityModule(this IApplicationBuilder app) => app.UsePasswordChangeGate();
+
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder app, bool isDevelopment) =>
         app.MapAuthEndpoints(isDevelopment).MapUserAdminEndpoints();
 

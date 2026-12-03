@@ -326,6 +326,7 @@ export interface components {
             email: string;
             roles: string[];
             permissions: components["schemas"]["Permission"][];
+            mustChangePassword: boolean;
         };
         /** @enum {unknown} */
         DatabaseStatus: "available" | "unavailable";
