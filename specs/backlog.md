@@ -69,11 +69,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Ek (VERIFY round 2 N-1, 2026-12-02): klavyeyle sayfa değişince odak `<table tabIndex=-1>`'de ama halkayı
   sarmalayan `div.overflow-x-auto` kırpıyor, odak görünmüyor — aynı işte halka sarmalayıcıya taşınır ya da
   `ring-inset` kullanılır
-- **B-15** — Aynı kullanıcı iki oturumdan eşzamanlı parola değiştirirse ikincisi `ConcurrencyFailure` ile
-  500 alıyor; yeniden denemede "Mevcut parola hatalı." görüp kilit sayacını artırıyor — Source: spec 0007,
-  review round 1 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:80-85) —
-  Severity: Info — Recommendation: `ConcurrencyFailure`'ı ayrı ele almak ya da yorumu düzeltmek —
-  Deferred by: Okan Özkan, 2026-12-02, spec'e uygun genel hata; nadir ve güvenli tarafta
 - **B-16** — `RemainingLockoutMinutesAsync` `LoginHandler` ve `ChangePasswordHandler`'da birebir kopya —
   Source: spec 0007, review round 1 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:100)
   — Severity: Info — Recommendation: ortak yardımcıya taşımak — Deferred by: Okan Özkan, 2026-12-02,
@@ -93,11 +88,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (backend/tests/TalepYonetim.IntegrationTests/PasswordChangeAuditTests.cs) — Severity: Info — Recommendation: aranan
   sırlar listesine `access` eklemek — Deferred by: Okan Özkan, 2026-12-02, kayda yalnızca kullanıcı kimliği ve zaman
   yazılıyor; bugün yapısal sızıntı yolu yok
-- **B-20** — Kullanıcı parolasını değiştirirken aynı anda bir yönetici onu düzenler ya da pasifleştirirse
-  `ChangePasswordHandler` `ConcurrencyFailure` ile 500 dönüyor (yönetim yazması `ConcurrencyStamp`'i yeniliyor) —
-  Source: spec 0005, review round 2, I-2 (backend/src/Modules/TalepYonetim.Identity/Application/ChangePasswordHandler.cs:55,80-85)
-  — Severity: Info — Recommendation: `ConcurrencyFailure`'ı 409 + "tekrar deneyin" mesajına eşlemek (B-15 ile birlikte)
-  — Deferred by: Okan Özkan, 2026-12-02, 0007'den kalan, çok dar pencere; veri bozulmuyor
 - **B-21** — İşaretli onay kutusunun odak halkası kutunun dolgusuyla aynı renkte; odaklı ve odaksız işaretli kutu
   yalnızca 2 px büyümeyle ayrılıyor (WCAG 1.4.11) — Source: spec 0005, VERIFY round 1, Y-1
   (frontend/src/shared/ui/checkbox.tsx:19) — Severity: Low — Recommendation: `focus-visible:ring-offset-2
