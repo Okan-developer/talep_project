@@ -168,6 +168,25 @@ export const tr = {
       deactivated: 'Kullanıcı pasifleştirildi',
       activated: 'Kullanıcı etkinleştirildi',
     },
+    create: {
+      // spec 0006
+      newUser: 'Yeni Kullanıcı',
+      title: 'Yeni Kullanıcı',
+      description: 'Kullanıcı Aktif olarak oluşturulur; ilk parolayı sistem üretir.',
+      backToList: 'Kullanıcı listesine dön',
+      submit: 'Oluştur',
+      submitting: 'Oluşturuluyor…',
+      invalidEmail: 'Geçerli bir e-posta adresi girin.',
+      serverError: 'Kullanıcı oluşturulamadı. Sunucuya ulaşılamadı; lütfen tekrar deneyin.',
+      createdTitle: 'Kullanıcı oluşturuldu',
+      initialPassword: 'İlk parola',
+      warning: 'Bu parola bir daha gösterilmeyecek. Kullanıcıya iletmeden sayfadan ayrılmayın.',
+      copy: 'Kopyala',
+      copied: 'Parola kopyalandı',
+      copyFailed: 'Parola kopyalanamadı, elle seçip kopyalayın',
+      goToUser: 'Kullanıcıya git',
+      backToListShort: 'Listeye dön',
+    },
     dialog: {
       deactivateTitle: 'Kullanıcıyı pasifleştir',
       deactivateDescription: (name: string) =>

@@ -2,6 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   apiClient,
   withTimeout,
+  type CreatedUser,
+  type CreateUserInput,
   type Department,
   type UpdateUserInput,
   type UserDetail,
@@ -166,4 +168,45 @@ export function useSetUserActive(id: string) {
             signal,
           }),
   );
+}
+
+/** What a create came back with (spec 0006); field errors and refusals are data, not thrown errors. */
+export type CreateUserOutcome =
+  | { kind: 'created'; user: CreatedUser }
+  | { kind: 'invalid'; errors: Record<string, string[]> }
+  | { kind: 'refused'; message: string }
+  | { kind: 'failed' };
+
+/**
+ * Creates a user (spec 0006, R-1…R-5). The answer holds the initial password: it is never written to
+ * the query cache, and the mutation keeps it no longer than the caller needs (`gcTime: 0`; the page
+ * copies it into its own state and resets the mutation) — plan 0006, Risk 3.
+ */
+export function useCreateUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreateUserInput): Promise<CreateUserOutcome> => {
+      try {
+        const { data, error, response } = await call(undefined, (signal) =>
+          apiClient.POST('/api/admin/users', { body: input, signal }),
+        );
+        const problem = (error ?? {}) as ProblemBody;
+        if (response.status === 201 && data) return { kind: 'created', user: data };
+        if (response.status === 400 && problem.errors)
+          return { kind: 'invalid', errors: problem.errors };
+        // 403: no longer an active Admin (plan 0006, Risk 7)
+        if (response.status === 403 && problem.detail)
+          return { kind: 'refused', message: problem.detail };
+        return { kind: 'failed' };
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    gcTime: 0,
+    onSuccess: async (outcome) => {
+      // the list shows the new user (AC-2)
+      if (outcome.kind === 'created')
+        await queryClient.invalidateQueries({ queryKey: [...usersQueryKey, 'list'] });
+    },
+  });
 }

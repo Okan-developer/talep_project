@@ -178,6 +178,32 @@ describe('sign-in routing (spec 0002, R-8 / R-11)', () => {
   });
 });
 
+describe('user creation routing (spec 0006, R-1)', () => {
+  it.each([
+    ['Talep Sahibi', ['Requester']],
+    ['Birim Yöneticisi', ['DepartmentManager']],
+    ['BT Yazılım Personeli', ['SoftwareStaff']],
+    ['BT Sistem Personeli', ['SystemStaff']],
+    ['BT Yazılım Birim Yöneticisi', ['ItUnitManager']],
+  ])('AC-1: %s opening the create address sees "yetki yok"', (name, roles) => {
+    renderApp('/yonetim/kullanicilar/yeni', { user: userWith(roles, name) });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/E-posta/)).not.toBeInTheDocument();
+  });
+
+  it('AC-1: the Sistem Yöneticisi opening the create address sees the form, not a user’s page', async () => {
+    renderApp('/yonetim/kullanicilar/yeni', { user: userWith(['Admin']) });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Yeni Kullanıcı' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/E-posta/)).not.toHaveAttribute('readonly');
+  });
+});
+
 describe('initial password routing (spec 0006, R-6)', () => {
   const pendingAdmin = pendingUserWith(['Admin', 'Requester'], 'Yeni Yönetici');
 

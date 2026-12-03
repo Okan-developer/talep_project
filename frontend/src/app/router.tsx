@@ -7,6 +7,7 @@ import { ProfilePage } from '@/features/profile/ProfilePage';
 import { MyRequestsPage } from '@/features/requests/MyRequestsPage';
 import { NewRequestPage } from '@/features/requests/NewRequestPage';
 import { RequestDetailPage } from '@/features/requests/RequestDetailPage';
+import { UserCreatePage } from '@/features/users/UserCreatePage';
 import { UserEditPage } from '@/features/users/UserEditPage';
 import { UsersPage } from '@/features/users/UsersPage';
 import { LOGIN_PATH } from '@/shared/auth/returnTo';
@@ -56,6 +57,15 @@ export const routes: RouteObject[] = [
             })),
           // spec 0004: the detail of one's own request; the server decides what is visible (R-8)
           { path: '/talepler/:requestNumber', element: <RequestDetailPage /> },
+          // spec 0006: creating a user, under the same permission as the list (R-1)
+          {
+            path: '/yonetim/kullanicilar/yeni',
+            element: (
+              <RequirePermission permission="admin.users">
+                <UserCreatePage />
+              </RequirePermission>
+            ),
+          },
           // spec 0005: one user's edit page, under the same permission as the list (R-1)
           {
             path: '/yonetim/kullanicilar/:userId',

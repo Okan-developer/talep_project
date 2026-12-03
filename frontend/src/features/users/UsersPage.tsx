@@ -1,8 +1,8 @@
-import { LoaderCircle, SearchX } from 'lucide-react';
+import { LoaderCircle, Plus, SearchX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
-import { Button } from '@/shared/ui/button';
+import { Button, buttonVariants } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Input } from '@/shared/ui/input';
@@ -78,8 +78,13 @@ export function UsersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{tr.nav.userManagement}</h1>
+        {/* spec 0006, R-1: this page is shown only with Kullanıcı Yönetimi, so the button is too */}
+        <Link to="/yonetim/kullanicilar/yeni" className={buttonVariants()}>
+          <Plus aria-hidden="true" />
+          {tr.users.create.newUser}
+        </Link>
       </header>
 
       <section
