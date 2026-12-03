@@ -8,6 +8,9 @@ public sealed class AuditEntry
 {
     public const string RequestStatusChanged = "RequestStatusChanged";
 
+    /// <summary>A system administrator created a user (spec 0006, R-7).</summary>
+    public const string UserCreated = "UserCreated";
+
     /// <summary>A user's name, department or roles changed (spec 0005, R-8).</summary>
     public const string UserUpdated = "UserUpdated";
 

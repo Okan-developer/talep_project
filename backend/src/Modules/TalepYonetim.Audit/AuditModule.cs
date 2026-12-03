@@ -17,6 +17,7 @@ public static class AuditModule
             configuration.GetConnectionString("Default"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", AuditDbContext.Schema)));
         services.AddScoped<IDomainEventSubscriber<RequestCreated>, RequestCreatedAuditHandler>();
+        services.AddScoped<IDomainEventSubscriber<UserCreated>, UserAuditHandlers>(); // spec 0006
         services.AddScoped<IDomainEventSubscriber<UserUpdated>, UserAuditHandlers>(); // spec 0005
         services.AddScoped<IDomainEventSubscriber<UserActivationChanged>, UserAuditHandlers>();
         services.AddScoped<IDomainEventSubscriber<PasswordChanged>, PasswordChangedAuditHandler>(); // spec 0007

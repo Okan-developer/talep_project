@@ -35,6 +35,9 @@ public static class IdentityModule
             .AddIdentityCore<AppUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
+                // spec 0006, R-2 (plan 0006, Risk 5): the user name is the e-mail, and the e-mail rule of
+                // CreateUserValidator is the only rule — Identity's character list would refuse e-mails R-2 accepts.
+                options.User.AllowedUserNameCharacters = string.Empty;
                 // spec 0002, R-4: 5 consecutive failures lock the account for 15 minutes
                 options.Lockout.AllowedForNewUsers = true;
                 options.Lockout.MaxFailedAccessAttempts = 5;
@@ -83,6 +86,10 @@ public static class IdentityModule
         services.AddScoped<UpdateUserHandler>();
         services.AddScoped<SetUserActiveHandler>();
         services.AddScoped<DemoUserListQuery>();
+
+        // spec 0006: user creation with an initial password
+        services.AddScoped<FluentValidation.IValidator<CreateUserInput>, CreateUserValidator>();
+        services.AddScoped<CreateUserHandler>();
         return services;
     }
 
