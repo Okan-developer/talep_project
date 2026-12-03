@@ -55,12 +55,12 @@ export function InitialPasswordPanel({ user }: { user: CreatedUser }) {
           {tr.users.create.initialPassword}
         </h2>
         <div className="flex flex-wrap items-center gap-3">
-          <code
-            aria-labelledby="initial-password-label"
-            className="rounded-md border bg-muted px-3 py-2 font-mono text-lg tracking-wider select-all"
-          >
-            {user.initialPassword}
-          </code>
+          {/* the name goes on a group: ARIA does not allow naming a `code` element (review 0006, I-2) */}
+          <div role="group" aria-labelledby="initial-password-label">
+            <code className="block rounded-md border bg-muted px-3 py-2 font-mono text-lg tracking-wider select-all">
+              {user.initialPassword}
+            </code>
+          </div>
           <Button type="button" variant="outline" onClick={() => void copyPassword()}>
             <Copy aria-hidden="true" />
             {tr.users.create.copy}

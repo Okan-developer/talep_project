@@ -101,8 +101,10 @@ describe('UserCreatePage (spec 0006)', () => {
     ]);
     expect(screen.getByText('Yeni Kişi')).toBeInTheDocument();
     expect(screen.getByText('Yeni.Kisi@demo.local')).toBeInTheDocument();
-    const shown = screen.getByLabelText('İlk parola');
+    const shown = screen.getByRole('group', { name: 'İlk parola' });
     expect(shown).toHaveTextContent(password);
+    // review 0006, I-2: the name is on the group, never on the `code` element itself
+    expect(within(shown).getByText(password)).not.toHaveAttribute('aria-labelledby');
     expect(screen.getByRole('button', { name: 'Kopyala' })).toBeInTheDocument();
     expect(
       screen.getByText(
