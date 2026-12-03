@@ -1,5 +1,5 @@
 import { FilePlus, Inbox, LoaderCircle } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
@@ -28,10 +28,15 @@ export function MyRequestsPage() {
     tableRef.current?.focus();
   };
 
-  // If that page fails, the error replaces the list that had the focus: the focus goes to its retry
-  // button instead of the page body (review 0004 round 2, L-2).
-  useEffect(() => {
-    if (requests.isError && pageChanged.current) retryRef.current?.focus();
+  // One rule for where the focus goes once the user has changed page (spec 0008): whatever replaces
+  // the element that had the focus takes it over — the error's retry button when the page fails
+  // (PB-3, CB-3), the list again when the error goes away on a retry (CB-2). A layout effect, so the
+  // focus moves before the screen is painted and nobody sees it on the page body. Without a page
+  // change (first load, its error and retry) the focus is left alone (PB-4).
+  useLayoutEffect(() => {
+    if (!pageChanged.current) return;
+    if (requests.isError) retryRef.current?.focus();
+    else tableRef.current?.focus();
   }, [requests.isError]);
 
   return (
@@ -71,12 +76,14 @@ export function MyRequestsPage() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border">
+          {/* The scroll box would clip a ring drawn around the focused table, so the box draws it
+              (spec 0008, CB-1). */}
+          <div className="overflow-x-auto rounded-xl border has-[>table:focus-visible]:ring-2 has-[>table:focus-visible]:ring-ring">
             <table
               ref={tableRef}
               tabIndex={-1}
               aria-busy={requests.isPlaceholderData}
-              className="w-full text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="w-full text-left text-sm focus-visible:outline-none"
             >
               <caption className="sr-only">{tr.nav.myRequests}</caption>
               <thead className="bg-muted/50 text-muted-foreground">
