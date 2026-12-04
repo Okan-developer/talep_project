@@ -68,7 +68,9 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     her şeyi görür. Liste, detay, dashboard, rapor ve Excel çıktısı aynı filtreden geçer.
     Bugünkü durum (spec 0004): filtre (`RequestVisibility`) yalnızca Talep Sahibi kuralını
     uygular; Admin dahil herkes yalnızca kendi talebini görür. Diğer rollerin kuralları kendi
-    ekranlarının spec'leriyle eklenir.
+    ekranlarının spec'leriyle eklenir. Taleplerim'in durum ve aramayla süzülmesi (spec 0009) aynı
+    sorguda, bu filtreden sonra uygulanır; başka bir kullanıcının Talep No'su ya da başlığıyla
+    yapılan arama, var olmayan bir ifadeyle yapılanla aynı boş sonucu verir.
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
   - Bir kaydın varlığı, görme yetkisi olmayana 404 ile gizlenir; görebilen ama işlem yetkisi
     olmayana 403 döner.
