@@ -8,12 +8,14 @@ import { allMenuUser, renderApp } from '@/test/renderApp';
 import {
   healthyStatus,
   loginUrl,
+  myRequestsResponse,
   pendingUserWith,
   refreshFails,
   refreshUrl,
   server,
   sessionFor,
   statusUrl,
+  summaries,
   userWith,
 } from '@/test/server';
 
@@ -55,6 +57,21 @@ describe('routing (spec 0001 AC-2)', () => {
     renderApp('/ayarlar', { user: userWith(roles, name) });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sayfa bulunamadı' })).toBeInTheDocument();
+  });
+
+  it('spec 0009, AC-6: the "Taleplerim" menu item brings the status back to "Tümü" and the search to empty', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(summaries(3), asked));
+    const { user, router } = renderApp('/taleplerim?durum=completed&ara=Talep%201');
+    expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Taleplerim' }));
+
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('combobox', { name: 'Durum' })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: 'Ara' })).toHaveValue('');
+    expect(Object.fromEntries(asked.at(-1)!)).toEqual({ page: '1' });
   });
 
   it('an unknown address shows "Sayfa bulunamadı" with a way back to Genel Bakış', async () => {

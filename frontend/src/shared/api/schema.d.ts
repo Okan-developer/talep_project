@@ -397,6 +397,7 @@ export interface components {
             pageSize: number;
             /** Format: int32 */
             totalCount: number;
+            hasAnyRequest: boolean;
         };
         /** @enum {unknown} */
         RequestStatus: "pendingApproval" | "forwardedToUnit" | "assigned" | "inProgress" | "awaitingInformation" | "completed" | "closed" | "rejected" | "cancelled";
@@ -934,6 +935,8 @@ export interface operations {
         parameters: {
             query?: {
                 page?: number;
+                status?: string;
+                search?: string;
             };
             header?: never;
             path?: never;

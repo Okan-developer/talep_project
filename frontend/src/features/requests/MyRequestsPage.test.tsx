@@ -1,10 +1,11 @@
 import { onlineManager } from '@tanstack/react-query';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestSummary } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
 import {
+  filterMyRequests,
   loginUrl,
   myRequestsResponse,
   myRequestsUrl,
@@ -132,6 +133,7 @@ describe('MyRequestsPage (spec 0004)', () => {
           page,
           pageSize: 20,
           totalCount: rows.length,
+          hasAnyRequest: rows.length > 0,
         });
       }),
     );
@@ -164,6 +166,7 @@ describe('MyRequestsPage (spec 0004)', () => {
           page,
           pageSize: 20,
           totalCount: rows.length,
+          hasAnyRequest: rows.length > 0,
         });
       }),
     );
@@ -245,9 +248,21 @@ describe('MyRequestsPage (spec 0004)', () => {
       http.get(myRequestsUrl, async () => {
         if (signedIn === userB) {
           await bAnswered;
-          return HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0 });
+          return HttpResponse.json({
+            items: [],
+            page: 1,
+            pageSize: 20,
+            totalCount: 0,
+            hasAnyRequest: false,
+          });
         }
-        return HttpResponse.json({ items: summaries(1), page: 1, pageSize: 20, totalCount: 1 });
+        return HttpResponse.json({
+          items: summaries(1),
+          page: 1,
+          pageSize: 20,
+          totalCount: 1,
+          hasAnyRequest: true,
+        });
       }),
       http.post(loginUrl, () => {
         signedIn = userB;
@@ -292,6 +307,7 @@ function pagesWithSecond(
       page,
       pageSize: 20,
       totalCount: rows.length,
+      hasAnyRequest: rows.length > 0,
     });
   });
 }
@@ -373,5 +389,379 @@ describe('MyRequestsPage keyboard focus (spec 0008)', () => {
     expect(await screen.findByRole('link', { name: 'TLP-2026-000001' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Taleplerim' })).not.toHaveFocus();
     expect(document.body).toHaveFocus();
+  });
+});
+
+/** A row of "Taleplerim" with its own number, title and status. */
+function row(n: number, title: string, status: RequestSummary['status'] = 'forwardedToUnit') {
+  return { ...summaries(n)[0]!, title, status };
+}
+
+/** Requests of several statuses and Turkish titles, newest first. */
+const mixed: RequestSummary[] = [
+  row(6, 'Ağ bağlantısı yok', 'completed'),
+  row(5, 'Disk %90 dolu', 'inProgress'),
+  row(4, 'IŞIK arızası', 'completed'),
+  row(3, 'İSTANBUL ofisi yazıcısı'),
+  row(2, 'Monitör titriyor', 'assigned'),
+  row(1, 'Fare çalışmıyor'),
+];
+
+const searchBox = () => screen.getByRole('searchbox', { name: 'Ara' });
+const statusSelect = () => screen.getByRole('combobox', { name: 'Durum' });
+const shownNumbers = () => bodyRows().map((r) => within(r).getByRole('link').textContent);
+const lastAsked = (asked: URLSearchParams[]) => Object.fromEntries(asked.at(-1)!);
+
+/** Serves `mixed` as the real server does, but first awaits `hold(query)` (a test holds or fails it). */
+function heldResponse(
+  rows: RequestSummary[],
+  hold: (query: URLSearchParams) => Promise<void> | 'fail' | undefined,
+) {
+  return http.get(myRequestsUrl, async ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const held = hold(query);
+    if (held === 'fail') return HttpResponse.error();
+    if (held) await held;
+    const page = Number(query.get('page') ?? '1');
+    const matching = filterMyRequests(rows, query.get('status'), query.get('search'));
+    return HttpResponse.json({
+      items: matching.slice((page - 1) * 20, page * 20),
+      page,
+      pageSize: 20,
+      totalCount: matching.length,
+      hasAnyRequest: rows.length > 0,
+    });
+  });
+}
+
+describe('MyRequestsPage status filter and search (spec 0009)', () => {
+  it('AC-1: opens with "Tümü" and an empty search; the statuses are "Tümü" and the 9 in dictionary order', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    renderApp('/taleplerim');
+
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    expect(statusSelect()).toHaveValue('');
+    expect(searchBox()).toHaveValue('');
+    expect(shownNumbers()).toHaveLength(6);
+    expect(lastAsked(asked)).toEqual({ page: '1' });
+    expect(
+      within(statusSelect())
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([
+      'Tümü',
+      'Onay Bekliyor',
+      'Birime İletildi',
+      'Atandı',
+      'İşlemde',
+      'Ek Bilgi Bekleniyor',
+      'Tamamlandı',
+      'Kapatıldı',
+      'Reddedildi',
+      'İptal Edildi',
+    ]);
+  });
+
+  it('AC-1: choosing a status lists only that status at once, from page 1', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    const { user, router } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.selectOptions(statusSelect(), 'Tamamlandı');
+
+    expect(router.state.location.search).toBe('?durum=completed');
+    expect(await screen.findByText('2 talep bulundu')).toBeInTheDocument();
+    expect(shownNumbers()).toEqual(['TLP-2026-000006', 'TLP-2026-000004']);
+    expect(lastAsked(asked)).toEqual({ page: '1', status: 'completed' });
+  });
+
+  it('AC-2: the search finds by a part of the number and by a part of the title', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.type(searchBox(), '000002{Enter}');
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(shownNumbers()).toEqual(['TLP-2026-000002']);
+    expect(lastAsked(asked)).toEqual({ page: '1', search: '000002' });
+
+    await user.clear(searchBox());
+    await user.type(searchBox(), 'arıza{Enter}');
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000004' })).toBeInTheDocument();
+    expect(shownNumbers()).toEqual(['TLP-2026-000004']);
+  });
+
+  it('AC-3: the search is sent trimmed; an empty or spaces-only search shows the whole list', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    const { user, router } = renderApp('/taleplerim?ara=disk');
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+
+    await user.clear(searchBox());
+    await user.type(searchBox(), '   {Enter}');
+
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    expect(lastAsked(asked)).toEqual({ page: '1' });
+
+    await user.clear(searchBox());
+    await user.type(searchBox(), '  ışık  {Enter}');
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1', search: 'ışık' });
+  });
+
+  it('AC-3: no more than 100 characters can be entered in the search', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.click(searchBox());
+    await user.paste('ş'.repeat(101));
+
+    expect(searchBox()).toHaveAttribute('maxLength', '100');
+    expect(searchBox()).toHaveValue('ş'.repeat(100));
+  });
+
+  it('AC-5: the search applies by itself shortly after typing stops, and the count is announced', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    const { user, router } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.type(searchBox(), 'istanbul');
+
+    // not yet: it waits for the typing to stop
+    expect(router.state.location.search).toBe('');
+    expect(asked.every((q) => !q.has('search'))).toBe(true);
+
+    const count = await screen.findByText('1 talep bulundu');
+    expect(count).toHaveAttribute('role', 'status');
+    expect(count).toHaveAttribute('aria-live', 'polite');
+    expect(router.state.location.search).toBe('?ara=istanbul');
+    expect(shownNumbers()).toEqual(['TLP-2026-000003']);
+    expect(asked.filter((q) => q.has('search'))).toHaveLength(1);
+  });
+
+  it('AC-5: Enter applies the search at once', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { user, router } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.type(searchBox(), 'monitör{Enter}');
+
+    expect(router.state.location.search).toBe(`?ara=${encodeURIComponent('monitör')}`);
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+  });
+
+  it('AC-5: on page 2 a status or search change goes back to page 1', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(summaries(45), asked));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    const pages = () => screen.getByRole('navigation', { name: 'Sayfalar' });
+
+    await user.click(within(pages()).getByRole('button', { name: 'Sonraki sayfa' }));
+    expect(await screen.findByText('Sayfa 2 / 3')).toBeInTheDocument();
+
+    await user.selectOptions(statusSelect(), 'Birime İletildi');
+    expect(await screen.findByText('Sayfa 1 / 3')).toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1', status: 'forwardedToUnit' });
+
+    await user.click(within(pages()).getByRole('button', { name: 'Sonraki sayfa' }));
+    expect(await screen.findByText('Sayfa 2 / 3')).toBeInTheDocument();
+
+    await user.type(searchBox(), 'Talep 1{Enter}');
+    expect(await screen.findByText('11 talep bulundu')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).not.toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1', status: 'forwardedToUnit', search: 'Talep 1' });
+  });
+
+  it('AC-5: an earlier search that answers late never replaces the latest result', async () => {
+    let release!: () => void;
+    const late = new Promise<void>((resolve) => (release = resolve));
+    let lateAnswered = false;
+    server.use(
+      heldResponse(summaries(3), (query) =>
+        query.get('search') === 'Talep 1' ? late.then(() => void (lateAnswered = true)) : undefined,
+      ),
+    );
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.type(searchBox(), 'Talep 1{Enter}');
+    await user.clear(searchBox());
+    await user.type(searchBox(), 'Talep 2{Enter}');
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(shownNumbers()).toEqual(['TLP-2026-000002']);
+
+    release();
+    await waitFor(() => expect(lateAnswered).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(shownNumbers()).toEqual(['TLP-2026-000002']);
+    expect(searchBox()).toHaveValue('Talep 2');
+  });
+
+  it('AC-6: the status and search are in the address, the page number is not', async () => {
+    server.use(myRequestsResponse(summaries(45)));
+    const { user, router } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.selectOptions(statusSelect(), 'Birime İletildi');
+    await user.type(searchBox(), 'Talep{Enter}');
+    await screen.findByText('45 talep bulundu');
+    await user.click(screen.getByRole('button', { name: 'Sonraki sayfa' }));
+    await screen.findByText('Sayfa 2 / 3');
+
+    expect([...new URLSearchParams(router.state.location.search)]).toEqual([
+      ['durum', 'forwardedToUnit'],
+      ['ara', 'Talep'],
+    ]);
+  });
+
+  it('AC-6: back from a request’s detail shows the same status, search and list', async () => {
+    server.use(
+      myRequestsResponse(mixed),
+      http.get(requestUrl, () => HttpResponse.json(requestDetail({ number: 'TLP-2026-000004' }))),
+    );
+    const { user, router } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    await user.selectOptions(statusSelect(), 'Tamamlandı');
+    await user.type(searchBox(), 'ışık{Enter}');
+    await screen.findByText('1 talep bulundu');
+    await user.click(screen.getByRole('link', { name: 'TLP-2026-000004' }));
+    expect(router.state.location.pathname).toBe('/talepler/TLP-2026-000004');
+
+    await act(() => router.navigate(-1));
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(statusSelect()).toHaveValue('completed');
+    expect(searchBox()).toHaveValue('ışık');
+    expect(shownNumbers()).toEqual(['TLP-2026-000004']);
+  });
+
+  it('AC-6: the address opened on its own brings the list with the same filters', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    renderApp(`/taleplerim?durum=completed&ara=${encodeURIComponent('IŞIK')}`);
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(statusSelect()).toHaveValue('completed');
+    expect(searchBox()).toHaveValue('IŞIK');
+    expect(shownNumbers()).toEqual(['TLP-2026-000004']);
+    expect(asked.map((q) => Object.fromEntries(q))).toEqual([
+      { page: '1', status: 'completed', search: 'IŞIK' },
+    ]);
+  });
+
+  it('AC-6: an unknown status opens with "Tümü", a 101-character search with its first 100, without an error', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    renderApp(`/taleplerim?durum=Completed&ara=${encodeURIComponent('ğ'.repeat(101))}`);
+
+    expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(statusSelect()).toHaveValue('');
+    expect(searchBox()).toHaveValue('ğ'.repeat(100));
+    expect(lastAsked(asked)).toEqual({ page: '1', search: 'ğ'.repeat(100) });
+  });
+
+  it('AC-7: without a match it says so, and "Filtreleri temizle" brings back the whole list', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { user, router } = renderApp(
+      `/taleplerim?durum=completed&ara=${encodeURIComponent('yazıcı')}`,
+    );
+
+    expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
+    expect(screen.getByText('0 talep bulundu')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Filtreleri temizle' }));
+
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    expect(statusSelect()).toHaveValue('');
+    expect(searchBox()).toHaveValue('');
+    expect(router.state.location.search).toBe('');
+    expect(shownNumbers()).toHaveLength(6);
+  });
+
+  it('AC-7: a user without any request sees "Henüz talebiniz yok" and "Yeni Talep", even with filters', async () => {
+    server.use(myRequestsResponse([]));
+    renderApp(`/taleplerim?durum=completed&ara=${encodeURIComponent('yazıcı')}`);
+
+    const empty = await screen.findByText('Henüz talebiniz yok');
+    expect(
+      within(empty.parentElement!).getByRole('link', { name: 'Yeni Talep' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Aramanızla eşleşen talep yok')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filtreleri temizle' })).not.toBeInTheDocument();
+  });
+
+  it('AC-10: while a filter loads, the previous list stays on screen and the result line says it is loading', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(heldResponse(mixed, (query) => (query.has('status') ? held : undefined)));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByText('6 talep bulundu');
+
+    await user.selectOptions(statusSelect(), 'Tamamlandı');
+
+    expect(await screen.findByText('Talepler yükleniyor')).toBeVisible();
+    expect(table()).toHaveAttribute('aria-busy', 'true');
+    expect(shownNumbers()).toHaveLength(6);
+    expect(screen.queryByText('6 talep bulundu')).not.toBeInTheDocument();
+
+    release();
+
+    expect(await screen.findByText('2 talep bulundu')).toBeInTheDocument();
+    expect(table()).toHaveAttribute('aria-busy', 'false');
+    expect(screen.queryByText('Talepler yükleniyor')).not.toBeInTheDocument();
+  });
+
+  it('AC-10: a filter that fails shows the Turkish error, and retry loads with the same status and search', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(heldResponse(mixed, (query) => (query.has('status') ? 'fail' : undefined)));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByText('6 talep bulundu');
+
+    await user.selectOptions(statusSelect(), 'Tamamlandı');
+    await user.type(searchBox(), 'ışık{Enter}');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Talepler alınamadı. Sunucuya şu anda ulaşılamıyor.');
+
+    server.use(myRequestsResponse(mixed, asked));
+    await user.click(within(alert).getByRole('button', { name: 'Tekrar dene' }));
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1', status: 'completed', search: 'ışık' });
+  });
+
+  it('AC-10: the search and the status have visible labels; search, filter and "Filtreleri temizle" work by keyboard alone', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    expect(screen.getByText('Ara', { selector: 'label' })).toBeVisible();
+    expect(screen.getByText('Durum', { selector: 'label' })).toBeVisible();
+
+    screen.getByRole('link', { name: 'Yeni Talep' }).focus();
+    await user.tab();
+    expect(searchBox()).toHaveFocus();
+    await user.keyboard('bulunmayan{Enter}');
+    await user.tab();
+    expect(statusSelect()).toHaveFocus();
+
+    // a filter change leaves the focus where the user is (plan 0009, Risk 10)
+    const clear = await screen.findByRole('button', { name: 'Filtreleri temizle' });
+    expect(statusSelect()).toHaveFocus();
+    await user.tab();
+    expect(clear).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
   });
 });
