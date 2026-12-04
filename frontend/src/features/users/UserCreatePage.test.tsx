@@ -47,9 +47,16 @@ async function openPage() {
 type View = Awaited<ReturnType<typeof openPage>>;
 
 // an e-mail field drops leading and trailing spaces from its value, as browsers do; the server trims too
+// Long values are pasted, not typed: typing 254 characters one by one takes about 4 s against vitest's
+// 5 s timeout (spec 0006 VERIFY F-2).
+async function enter(user: View['user'], field: HTMLElement, value: string) {
+  await user.click(field);
+  await user.paste(value);
+}
+
 async function fill(user: View['user'], email = '  Yeni.Kisi@demo.local ') {
   await user.type(screen.getByLabelText(/Ad soyad/), 'Yeni Kişi');
-  await user.type(screen.getByLabelText(/E-posta/), email);
+  await enter(user, screen.getByLabelText(/E-posta/), email);
   await user.selectOptions(screen.getByLabelText(/Departman/), 'Finans');
   await user.click(screen.getByRole('checkbox', { name: 'Talep Sahibi' }));
   await user.click(screen.getByRole('checkbox', { name: 'Sistem Yöneticisi' }));
@@ -179,7 +186,7 @@ describe('UserCreatePage (spec 0006)', () => {
     await fill(user);
 
     await user.clear(screen.getByLabelText(/Ad soyad/));
-    await user.type(screen.getByLabelText(/Ad soyad/), value);
+    await enter(user, screen.getByLabelText(/Ad soyad/), value);
     await user.click(submit());
 
     expect(await screen.findByText(message)).toBeInTheDocument();
@@ -197,7 +204,7 @@ describe('UserCreatePage (spec 0006)', () => {
       await fill(user);
 
       await user.clear(screen.getByLabelText(/Ad soyad/));
-      await user.type(screen.getByLabelText(/Ad soyad/), value);
+      await enter(user, screen.getByLabelText(/Ad soyad/), value);
       await user.click(submit());
 
       await screen.findByRole('heading', { level: 1, name: 'Kullanıcı oluşturuldu' });

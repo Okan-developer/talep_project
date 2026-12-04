@@ -1,7 +1,10 @@
 using System.Net;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using TalepYonetim.Identity.Infrastructure;
 using static TalepYonetim.IntegrationTests.UserAdminApi;
 
 namespace TalepYonetim.IntegrationTests;
@@ -223,6 +226,27 @@ public sealed class CreateUserTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task ATakenEmail_IsRefused_ByTheEmailCheck_EvenWhenTheUserNameDiffers()
+    {
+        // spec 0006 VERIFY F-1: Identity's user-name uniqueness (user name = e-mail) gives the same
+        // answer, so this user's user name differs from the e-mail to prove the e-mail check alone.
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await SignedInAdminAsync(host, client);
+        var existing = await SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", Accounting, "Requester");
+        await RenameUserDirectlyAsync(host, existing, "ayse.eski");
+        var before = await UserCountAsync(connectionString);
+
+        using var refused = await CreateUserApi.CreateAsync(client, token, CreateUserApi.Body(email: "Ayse@Test.Local"));
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CodeOf(refused)).ShouldBe("email_taken");
+        (await CreateUserApi.ErrorsOf(refused))["email"].ShouldBe(["Bu e-posta adresiyle bir kullanıcı zaten var."]);
+        (await UserCountAsync(connectionString)).ShouldBe(before);
+    }
+
+    [Fact]
     public async Task ADeactivatedUsersEmail_IsTaken()
     {
         var connectionString = await postgres.CreateDatabaseAsync();
@@ -289,6 +313,15 @@ public sealed class CreateUserTests(PostgresFixture postgres) : IClassFixture<Po
         var emails = list.RootElement.EnumerateArray().Select(u => u.GetProperty("email").GetString()).ToArray();
         emails.Length.ShouldBe(7);
         emails.ShouldNotContain("yeni.kisi@demo.local");
+    }
+
+    private static async Task RenameUserDirectlyAsync(AuthTestHost host, Guid userId, string userName)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = await users.FindByIdAsync(userId.ToString());
+        user.ShouldNotBeNull();
+        (await users.SetUserNameAsync(user, userName)).Succeeded.ShouldBeTrue();
     }
 
     private static Task<long> UserCountAsync(string connectionString) =>
