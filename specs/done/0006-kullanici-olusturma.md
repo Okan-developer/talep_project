@@ -1,6 +1,6 @@
 # Spec 0006 — Kullanıcı oluşturma ve ilk parola
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
@@ -134,52 +134,52 @@ kullanıcı silme.
   0006'yı açıkla ship etmek olur (S-6).
 
 ## Acceptance criteria
-- [ ] AC-1 — Admin dışındaki her demo rol (Requester, DepartmentManager, SoftwareStaff, SystemStaff,
+- [x] AC-1 — Admin dışındaki her demo rol (Requester, DepartmentManager, SoftwareStaff, SystemStaff,
   ItUnitManager) listede **Yeni Kullanıcı**'yı görmez; oluşturma sayfasının adresini elle açınca
   yetkisiz ekranı görür. Oluşturma doğrudan isteğinde girişsiz istek "giriş gerekli", yetkisiz istek
   "yetkiniz yok" yanıtı alır ve kullanıcı oluşmaz.
-- [ ] AC-2 — Sistem Yöneticisi geçerli alanlarla kullanıcı oluşturunca sonuç ekranında "Kullanıcı
+- [x] AC-2 — Sistem Yöneticisi geçerli alanlarla kullanıcı oluşturunca sonuç ekranında "Kullanıcı
   oluşturuldu", ad, e-posta, ilk parola, **Kopyala** ve uyarı görünür; kullanıcı listede Aktif
   olarak, girilen ad, e-posta, departman ve rollerle yer alır; spec 0005 düzenleme sayfası onu
   açar.
-- [ ] AC-3 — İlk parola 16 karakterdir, yalnızca büyük/küçük harf ve rakam içerir, `0 O 1 l I`
+- [x] AC-3 — İlk parola 16 karakterdir, yalnızca büyük/küçük harf ve rakam içerir, `0 O 1 l I`
   karakterlerini içermez; iki ayrı oluşturma farklı parola üretir. Sonuç ekranından çıkıldıktan
   sonra parola liste, düzenleme sayfası ve başka hiçbir yanıtta yer almaz.
-- [ ] AC-4 — Doğrulama: ad soyad boş, yalnızca boşluk, 1 ve 101 karakter reddedilir, 2 ve 100
+- [x] AC-4 — Doğrulama: ad soyad boş, yalnızca boşluk, 1 ve 101 karakter reddedilir, 2 ve 100
   karakter (Türkçe harfli dahil) kabul edilir; e-posta boş, `@` içermeyen, alan adında nokta
   olmayan, boşluk içeren ve 255 karakterlik değer reddedilir, 254 karakter kabul edilir; hiç rol
   seçilmemesi, bilinmeyen rol ve bilinmeyen departman reddedilir. Sunucu formu atlayan isteklerde
   de aynı kuralları uygular. Hata Türkçe olarak alanın yanında görünür, değerler korunur, kullanıcı
   oluşmaz.
-- [ ] AC-5 — Var olan bir e-posta farklı harf büyüklüğüyle (ör. `AHMET@demo.local`), başında ve
+- [x] AC-5 — Var olan bir e-posta farklı harf büyüklüğüyle (ör. `AHMET@demo.local`), başında ve
   sonunda boşlukla ya da pasif bir kullanıcının e-postası olarak girilince "Bu e-posta adresiyle bir
   kullanıcı zaten var." mesajı görünür ve kullanıcı oluşmaz. Aynı e-postayla aynı anda gönderilen
   iki oluşturmadan tam olarak biri kullanıcı oluşturur.
-- [ ] AC-6 — Yeni kullanıcı ilk parolayla girince **Parolanızı değiştirin** ekranını görür; başka
+- [x] AC-6 — Yeni kullanıcı ilk parolayla girince **Parolanızı değiştirin** ekranını görür; başka
   bir adresi elle açınca bu ekrana döner. Parola değiştirme, oturum yenileme ve çıkış dışındaki
   doğrudan istekler (ör. Taleplerim, talep oluşturma, profil) "Devam etmek için parolanızı
   değiştirmeniz gerekiyor." yanıtı alır ve veride değişiklik olmaz. **Çıkış yap** oturumu kapatır;
   yeniden girişte ekran yine gelir.
-- [ ] AC-7 — Parolanızı değiştirin ekranında geçerli yeni parolayla değiştirme kullanıcıyı ana
+- [x] AC-7 — Parolanızı değiştirin ekranında geçerli yeni parolayla değiştirme kullanıcıyı ana
   sayfaya götürür ve menüsü rollerine göredir; ilk parolayla giriş artık reddedilir, yeni parola
   kabul edilir; sonraki girişte ekran çıkmaz ve diğer sayfalar açılır. `Yeni.Kisi@demo.local` ile
   oluşturulan kullanıcı `yeni.kisi@demo.local` ile de girer. Spec 0007'nin kuralları
   geçerlidir: ilk parolayla aynı yeni parola, 9 karakter ve tekrarı uyuşmayan parola reddedilir;
   yanlış mevcut parola "Mevcut parola hatalı." alır ve kilit sayacına eklenir.
-- [ ] AC-8 — Her başarılı oluşturma tek bir denetim kaydı üretir (işlemi yapan, oluşan kullanıcı,
+- [x] AC-8 — Her başarılı oluşturma tek bir denetim kaydı üretir (işlemi yapan, oluşan kullanıcı,
   zaman, ad, e-posta, departman, roller); reddedilen oluşturma kayıt üretmez; kayıt yazılamazsa
   kullanıcı oluşmaz. İlk parola, parola özeti ya da token hiçbir denetim kaydında, log satırında ve
   oluşturma yanıtı dışındaki hiçbir yanıtta yer almaz.
-- [ ] AC-9 — Oluşturma formunda kaydediliyor durumunda düğme kullanılamaz ve çift tıklama tek
+- [x] AC-9 — Oluşturma formunda kaydediliyor durumunda düğme kullanılamaz ve çift tıklama tek
   kullanıcı oluşturur; sunucu ya da ağ hatasında genel Türkçe mesaj görünür ve girilen değerler
   korunur. Parolanızı değiştirin ekranı yükleniyor, hata ve kilit durumlarında spec 0007 R-5a'ya
   uyar.
-- [ ] AC-10 — **Kopyala** ilk parolayı panoya koyar ve "Parola kopyalandı" duyurulur; pano
+- [x] AC-10 — **Kopyala** ilk parolayı panoya koyar ve "Parola kopyalandı" duyurulur; pano
   kullanılamazsa "Parola kopyalanamadı, elle seçip kopyalayın" görünür ve parola görünür kalır.
-- [ ] AC-11 — Oluşturma formu, sonuç ekranı ve Parolanızı değiştirin ekranı yalnızca klavyeyle
+- [x] AC-11 — Oluşturma formu, sonuç ekranı ve Parolanızı değiştirin ekranı yalnızca klavyeyle
   kullanılabilir: her alanın görünür etiketi vardır, alan hataları alanla ilişkilendirilir ve
   duyurulur, sonuç ekranında odak başlığa, Parolanızı değiştirin ekranında ilk alana gider.
-- [ ] AC-12 — Sınır durumları: parolasını değiştirmemiş kullanıcı pasifleştirilince ilk parolayla
+- [x] AC-12 — Sınır durumları: parolasını değiştirmemiş kullanıcı pasifleştirilince ilk parolayla
   girişte "Hesabınız kullanıma kapalı. Sistem Yöneticinize başvurun." alır, yeniden
   etkinleştirilince Parolanızı değiştirin ekranı yine gelir; Admin rolüyle oluşturulan kullanıcı
   parolasını değiştirmeden Kullanıcı Yönetimi isteklerinde de AC-6'daki yanıtı alır ve veride
@@ -187,11 +187,11 @@ kullanıcı silme.
   görünmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
