@@ -21,6 +21,9 @@ public static class UserAdminErrors
     public static readonly Error ConcurrentModification = new(
         "concurrent_modification", "Bu kullanıcı siz düzenlerken değiştirildi. Sayfayı yenileyip tekrar deneyin.");
 
+    /// <summary>Spec 0006, R-3: the e-mail is taken, by an active or a deactivated user, whatever its letter case.</summary>
+    public static readonly Error EmailTaken = new("email_taken", "Bu e-posta adresiyle bir kullanıcı zaten var.");
+
     public static readonly Error DeactivateSelf = new("cannot_deactivate_self", "Kendi hesabınızı pasifleştiremezsiniz.");
 
     public static readonly Error RemoveOwnAdminRole = new(

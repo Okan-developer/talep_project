@@ -43,6 +43,7 @@ public sealed partial class DefaultDenyTests(PostgresFixture postgres) : IClassF
         guarded.Select(e => e.Key).ShouldContain("GET /api/auth/me");
         guarded.Select(e => e.Key).ShouldContain("GET /api/auth/profile"); // spec 0007
         guarded.Select(e => e.Key).ShouldContain("POST /api/auth/password"); // spec 0007
+        guarded.Select(e => e.Key).ShouldContain("POST /api/admin/users"); // spec 0006
 
         foreach (var (key, method, path, _) in guarded)
         {

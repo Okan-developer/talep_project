@@ -1,7 +1,11 @@
 using System.Net;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using TalepYonetim.Identity.Contracts;
 using TalepYonetim.Identity.Infrastructure;
 using static TalepYonetim.IntegrationTests.UserAdminApi;
 
@@ -63,6 +67,34 @@ public sealed class UserAdminAuthorizationTests(PostgresFixture postgres) : ICla
             using var response = await SendAsync(client, HttpMethod.Get, path, token);
             response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
         }
+    }
+
+    [Fact]
+    public async Task EveryEndpoint_CarriesTheKullaniciYonetimiPermission_Itself()
+    {
+        // spec 0006 VERIFY F-1: a handler's own active-admin check answers the same 403, so the
+        // permission on the route must be proven on its own, not only through the status code.
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        var endpoints = host.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(e => e.Metadata.GetOrderedMetadata<ITagsMetadata>().Any(t => t.Tags.Contains("UserAdmin")))
+            .ToArray();
+
+        // the user-administration group (spec 0005, 0006): list, create, detail, departments, update,
+        // deactivate, activate; other /api/admin areas (categories, workflows) carry their own permission
+        endpoints.Length.ShouldBe(7);
+        foreach (var endpoint in endpoints)
+        {
+            endpoint.Metadata.GetOrderedMetadata<AuthorizationPolicy>()
+                .SelectMany(p => p.Requirements).OfType<PermissionRequirement>()
+                .Select(r => r.Permission)
+                .ShouldContain(Permissions.AdminUsers, endpoint.RoutePattern.RawText);
+        }
+
+        endpoints.Single(e => e.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "CreateUser")
+            .Metadata.GetOrderedMetadata<AuthorizationPolicy>()
+            .SelectMany(p => p.Requirements).OfType<PermissionRequirement>()
+            .ShouldContain(r => r.Permission == Permissions.AdminUsers);
     }
 
     private static IEnumerable<(HttpMethod Method, string Path, object? Body)> Endpoints(Guid target)

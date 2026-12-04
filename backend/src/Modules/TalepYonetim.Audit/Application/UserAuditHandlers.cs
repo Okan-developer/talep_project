@@ -7,14 +7,17 @@ using TalepYonetim.SharedKernel;
 namespace TalepYonetim.Audit.Application;
 
 /// <summary>
-/// Spec 0005, R-8 / BR-14: every user edit, deactivation and reactivation goes to the audit log in the
+/// Spec 0005, R-8 / spec 0006, R-7 / BR-14: every user creation, edit, deactivation and reactivation goes to the audit log in the
 /// changing transaction. The audit context joins that transaction's connection, so a rollback removes
 /// the entry too, and a failing write here rolls the change back.
 /// </summary>
 internal sealed class UserAuditHandlers(AuditDbContext db, ModuleTransaction transaction)
-    : IDomainEventSubscriber<UserUpdated>, IDomainEventSubscriber<UserActivationChanged>
+    : IDomainEventSubscriber<UserCreated>, IDomainEventSubscriber<UserUpdated>, IDomainEventSubscriber<UserActivationChanged>
 {
     public const string SubjectType = "User";
+
+    public Task HandleAsync(UserCreated domainEvent, CancellationToken cancellationToken) =>
+        WriteAsync(domainEvent.OccurredAt, domainEvent.ActorUserId, AuditEntry.UserCreated, domainEvent.UserId, domainEvent.Details, cancellationToken);
 
     public Task HandleAsync(UserUpdated domainEvent, CancellationToken cancellationToken) =>
         WriteAsync(domainEvent.OccurredAt, domainEvent.ActorUserId, AuditEntry.UserUpdated, domainEvent.UserId, domainEvent.Changes, cancellationToken);

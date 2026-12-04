@@ -16,6 +16,7 @@ public static class CurrentUserQuery
             principal.FindFirstValue(TokenService.FullNameClaim) ?? string.Empty,
             principal.FindFirstValue(TokenService.EmailClaim) ?? string.Empty,
             roles,
-            RolePermissions.For(roles));
+            RolePermissions.For(roles),
+            principal.HasClaim(TokenService.PasswordChangeClaim, "true"));
     }
 }

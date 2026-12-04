@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node';
 import type {
   AuthSession,
   Category,
+  CreatedUser,
   CurrentUser,
   DemoUser,
   Department,
@@ -46,6 +47,17 @@ export const userUrl = '*/api/admin/users/:id';
 export const departmentsUrl = '*/api/admin/departments';
 export const deactivateUrl = '*/api/admin/users/:id/deactivate';
 export const activateUrl = '*/api/admin/users/:id/activate';
+
+/** A create's answer (spec 0006): the only response that holds the initial password (R-8). */
+export function createdUser(overrides: Partial<CreatedUser> = {}): CreatedUser {
+  return {
+    id: 'u-new',
+    fullName: 'Yeni Kişi',
+    email: 'Yeni.Kisi@demo.local',
+    initialPassword: 'Ab3dEf7hJk9mNp2q',
+    ...overrides,
+  };
+}
 
 /** The six departments in Turkish order, as the server lists them. */
 export const departments: Department[] = [
@@ -259,7 +271,13 @@ export function userWith(roles: string[], fullName = 'Sistem Yöneticisi'): Curr
     email: 'kullanici@demo.local',
     roles,
     permissions: [...new Set(order)].filter((p) => granted.has(p)),
+    mustChangePassword: false,
   };
+}
+
+/** A user created by an administrator who has not yet changed the initial password (spec 0006, R-6). */
+export function pendingUserWith(roles: string[], fullName = 'Yeni Kişi'): CurrentUser {
+  return { ...userWith(roles, fullName), mustChangePassword: true };
 }
 
 export const adminUser = userWith(['Admin']);

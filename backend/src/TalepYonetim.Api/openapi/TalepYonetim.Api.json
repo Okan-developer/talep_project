@@ -246,6 +246,44 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "UserAdmin"
+        ],
+        "operationId": "CreateUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/admin/users/{id}": {
@@ -678,6 +716,30 @@
           }
         }
       },
+      "CreatedUserView": {
+        "required": [
+          "id",
+          "fullName",
+          "email",
+          "initialPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "initialPassword": {
+            "type": "string"
+          }
+        }
+      },
       "CreateRequestInput": {
         "required": [
           "itUnit",
@@ -720,13 +782,52 @@
           }
         }
       },
+      "CreateUserInput": {
+        "required": [
+          "fullName",
+          "email",
+          "departmentId",
+          "roles"
+        ],
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "departmentId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CurrentUser": {
         "required": [
           "id",
           "fullName",
           "email",
           "roles",
-          "permissions"
+          "permissions",
+          "mustChangePassword"
         ],
         "type": "object",
         "properties": {
@@ -751,6 +852,9 @@
             "items": {
               "$ref": "#/components/schemas/Permission"
             }
+          },
+          "mustChangePassword": {
+            "type": "boolean"
           }
         }
       },

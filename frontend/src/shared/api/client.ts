@@ -40,6 +40,9 @@ export type UserPage = components['schemas']['UserPageView'];
 export type UserDetail = components['schemas']['UserDetailView'];
 export type Department = components['schemas']['DepartmentView'];
 export type UpdateUserInput = components['schemas']['UpdateUserInput'];
+export type CreateUserInput = components['schemas']['CreateUserInput'];
+/** Spec 0006: holds the initial password — kept only in the result screen's state (R-8). */
+export type CreatedUser = components['schemas']['CreatedUserView'];
 export type Profile = components['schemas']['ProfileView'];
 export type ChangePasswordInput = components['schemas']['ChangePasswordInput'];
 

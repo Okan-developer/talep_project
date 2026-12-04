@@ -153,6 +153,30 @@ describe('UsersPage (spec 0005)', () => {
     ).toBeInTheDocument();
   });
 
+  it('spec 0006, AC-1: the Sistem Yöneticisi sees "Yeni Kullanıcı" on the list', async () => {
+    renderApp('/yonetim/kullanicilar', { user: adminUser });
+
+    expect(await screen.findByRole('link', { name: 'Yeni Kullanıcı' })).toHaveAttribute(
+      'href',
+      '/yonetim/kullanicilar/yeni',
+    );
+  });
+
+  it.each([
+    [['Requester']],
+    [['DepartmentManager']],
+    [['SoftwareStaff']],
+    [['SystemStaff']],
+    [['ItUnitManager']],
+  ])('spec 0006, AC-1: %s does not see "Yeni Kullanıcı"', (roles) => {
+    renderApp('/yonetim/kullanicilar', { user: userWith(roles) });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Yeni Kullanıcı' })).not.toBeInTheDocument();
+  });
+
   it('AC-1: a role without Kullanıcı Yönetimi sees "yetki yok" on a user’s page too', () => {
     renderApp('/yonetim/kullanicilar/u-1', { user: userWith(['ItUnitManager']) });
 

@@ -125,7 +125,7 @@ export interface paths {
         };
         get: operations["ListUsers"];
         put?: never;
-        post?: never;
+        post: operations["CreateUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -299,12 +299,25 @@ export interface components {
             newPassword: null | string;
             newPasswordConfirmation: null | string;
         };
+        CreatedUserView: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            email: string;
+            initialPassword: string;
+        };
         CreateRequestInput: {
             itUnit: null | string;
             categoryId: null | string;
             priority: null | string;
             title: null | string;
             description: null | string;
+        };
+        CreateUserInput: {
+            fullName: null | string;
+            email: null | string;
+            departmentId: null | string;
+            roles: null | string[];
         };
         CurrentUser: {
             /** Format: uuid */
@@ -313,6 +326,7 @@ export interface components {
             email: string;
             roles: string[];
             permissions: components["schemas"]["Permission"][];
+            mustChangePassword: boolean;
         };
         /** @enum {unknown} */
         DatabaseStatus: "available" | "unavailable";
@@ -650,6 +664,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPageView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedUserView"];
                 };
             };
             /** @description Bad Request */

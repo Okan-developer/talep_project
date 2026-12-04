@@ -85,6 +85,7 @@ public sealed class ChangePasswordHandler(
                 return Fail(NewField, new Error("same_password", SameAsCurrent));
             }
 
+            user.MustChangePassword = false; // spec 0006, R-6: saved with the new password, in this transaction
             var changed = await users.ChangePasswordAsync(user, input.CurrentPassword!, input.NewPassword!);
             if (!changed.Succeeded)
             {

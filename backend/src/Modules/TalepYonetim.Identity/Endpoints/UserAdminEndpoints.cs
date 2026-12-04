@@ -20,6 +20,7 @@ public static class UserAdminEndpoints
         var admin = app.MapGroup("/api/admin").WithTags("UserAdmin").RequirePermission(Permissions.AdminUsers);
 
         admin.MapGet("/users", ListAsync).WithName("ListUsers");
+        admin.MapPost("/users", CreateAsync).WithName("CreateUser"); // spec 0006
         admin.MapGet("/users/{id}", DetailAsync).WithName("GetUser");
         admin.MapGet("/departments", DepartmentsAsync).WithName("ListDepartments");
         admin.MapPut("/users/{id}", UpdateAsync).WithName("UpdateUser");
@@ -83,6 +84,26 @@ public static class UserAdminEndpoints
         return TypedResults.Ok(await query.ExecuteAsync(filter, requested, cancellationToken));
     }
 
+    // spec 0006, R-5 / R-8: the only response that holds the initial password; never stored by a cache
+    private static async Task<Results<Created<CreatedUserView>, ValidationProblem, ProblemHttpResult>> CreateAsync(
+        CreateUserInput input, CreateUserHandler handler, ClaimsPrincipal principal, HttpContext http, CancellationToken cancellationToken)
+    {
+        var outcome = await handler.HandleAsync(input, ActorOf(principal), cancellationToken);
+        if (outcome.Created is { } created)
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            http.Response.Headers.Pragma = "no-cache";
+            return TypedResults.Created($"/api/admin/users/{created.Id}", created);
+        }
+
+        if (outcome.Errors is { } errors)
+        {
+            return Invalid(errors, outcome.ErrorCode!);
+        }
+
+        return Problem(StatusCodes.Status403Forbidden, UserAdminErrors.NotAllowedTitle, outcome.Failure!);
+    }
+
     private static async Task<Results<Ok<UserDetailView>, ProblemHttpResult>> DetailAsync(
         string id, UserDetailQuery query, CancellationToken cancellationToken)
     {
@@ -139,12 +160,12 @@ public static class UserAdminEndpoints
     private static async Task<Ok<IReadOnlyList<DepartmentView>>> DepartmentsAsync(UserListQuery query, CancellationToken cancellationToken) =>
         TypedResults.Ok(await query.DepartmentsAsync(cancellationToken));
 
-    internal static ValidationProblem Invalid(IDictionary<string, string[]> errors) =>
+    internal static ValidationProblem Invalid(IDictionary<string, string[]> errors, string code = "validation_failed") =>
         TypedResults.ValidationProblem(
             errors,
             title: ValidationMessages.Title,
             detail: ValidationMessages.Detail,
-            extensions: new Dictionary<string, object?> { [ProblemExtensions.Code] = "validation_failed" });
+            extensions: new Dictionary<string, object?> { [ProblemExtensions.Code] = code });
 
     internal static ProblemHttpResult Problem(int status, string title, Error error) =>
         TypedResults.Problem(

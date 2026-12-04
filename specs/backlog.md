@@ -98,3 +98,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Info — Recommendation: kaydırma alanına başlık yüksekliği kadar `scroll-padding-top` vermek ya da odaklanırken
   listeyi görünür alana kaydırmak — Deferred by: Okan Özkan, 2026-12-03, main'de de aynı; yukarı kaydırınca kenar
   görünüyor, CB-1 karşılanıyor
+- **B-24** — Aynı tarayıcıda iki sekme "Parolanızı değiştirin" ekranındayken parola birinde değiştirilirse diğerinin
+  bellekteki kullanıcısı token yenilenene (en fazla 15 dk) ya da sayfa yeniden yüklenene kadar `mustChangePassword:
+  true` kalır; orada ilk parolayla yeniden deneme "Mevcut parola hatalı." alır ve kilit sayacını artırır — Source: spec
+  0006, review round 1, I-1 (frontend/src/features/profile/ForcedPasswordChangePage.tsx:20-27,
+  frontend/src/app/RequireAuth.tsx:22-27) — Severity: Info — Recommendation: başarılı değişiklikten sonra mevcut
+  BroadcastChannel ile diğer sekmelere "oturumu yenile" sinyali göndermek — Deferred by: Okan Özkan, 2026-12-03, spec
+  çoklu sekmeden söz etmiyor; güvenlik açığı değil

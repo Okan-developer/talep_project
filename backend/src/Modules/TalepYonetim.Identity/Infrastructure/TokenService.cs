@@ -14,6 +14,9 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
     public const string EmailClaim = "email";
     public const string RoleClaim = "role";
 
+    /// <summary>Present (value <c>true</c>) only while the user must change their initial password (spec 0006, R-6).</summary>
+    public const string PasswordChangeClaim = "pwd_change";
+
     private readonly JwtOptions _options = options.Value;
 
     public (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(AppUser user, IEnumerable<string> roles)
@@ -28,6 +31,10 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
             new(EmailClaim, user.Email ?? string.Empty),
         };
         claims.AddRange(roles.Select(role => new Claim(RoleClaim, role)));
+        if (user.MustChangePassword)
+        {
+            claims.Add(new Claim(PasswordChangeClaim, "true"));
+        }
 
         var descriptor = new SecurityTokenDescriptor
         {

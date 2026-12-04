@@ -2,15 +2,17 @@ import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
+import { ForcedPasswordChangePage } from '@/features/profile/ForcedPasswordChangePage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { MyRequestsPage } from '@/features/requests/MyRequestsPage';
 import { NewRequestPage } from '@/features/requests/NewRequestPage';
 import { RequestDetailPage } from '@/features/requests/RequestDetailPage';
+import { UserCreatePage } from '@/features/users/UserCreatePage';
 import { UserEditPage } from '@/features/users/UserEditPage';
 import { UsersPage } from '@/features/users/UsersPage';
 import { LOGIN_PATH } from '@/shared/auth/returnTo';
 import { AppShell } from './AppShell';
-import { navItems, PROFILE_PATH } from './navigation';
+import { FORCED_PASSWORD_PATH, navItems, PROFILE_PATH } from './navigation';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { GuestOnly, RequireAuth } from './RequireAuth';
@@ -37,6 +39,8 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <RequireAuth />,
     children: [
+      // spec 0006, R-6: outside the shell — no menu until the initial password is changed
+      { path: FORCED_PASSWORD_PATH, element: <ForcedPasswordChangePage /> },
       {
         element: <AppShell />,
         children: [
@@ -53,6 +57,15 @@ export const routes: RouteObject[] = [
             })),
           // spec 0004: the detail of one's own request; the server decides what is visible (R-8)
           { path: '/talepler/:requestNumber', element: <RequestDetailPage /> },
+          // spec 0006: creating a user, under the same permission as the list (R-1)
+          {
+            path: '/yonetim/kullanicilar/yeni',
+            element: (
+              <RequirePermission permission="admin.users">
+                <UserCreatePage />
+              </RequirePermission>
+            ),
+          },
           // spec 0005: one user's edit page, under the same permission as the list (R-1)
           {
             path: '/yonetim/kullanicilar/:userId',

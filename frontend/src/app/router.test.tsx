@@ -8,6 +8,7 @@ import { allMenuUser, renderApp } from '@/test/renderApp';
 import {
   healthyStatus,
   loginUrl,
+  pendingUserWith,
   refreshFails,
   refreshUrl,
   server,
@@ -173,6 +174,81 @@ describe('sign-in routing (spec 0002, R-8 / R-11)', () => {
       await screen.findByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Genel Bakış’a dön' }));
+    expect(router.state.location.pathname).toBe('/');
+  });
+});
+
+describe('user creation routing (spec 0006, R-1)', () => {
+  it.each([
+    ['Talep Sahibi', ['Requester']],
+    ['Birim Yöneticisi', ['DepartmentManager']],
+    ['BT Yazılım Personeli', ['SoftwareStaff']],
+    ['BT Sistem Personeli', ['SystemStaff']],
+    ['BT Yazılım Birim Yöneticisi', ['ItUnitManager']],
+  ])('AC-1: %s opening the create address sees "yetki yok"', (name, roles) => {
+    renderApp('/yonetim/kullanicilar/yeni', { user: userWith(roles, name) });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/E-posta/)).not.toBeInTheDocument();
+  });
+
+  it('AC-1: the Sistem Yöneticisi opening the create address sees the form, not a user’s page', async () => {
+    renderApp('/yonetim/kullanicilar/yeni', { user: userWith(['Admin']) });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Yeni Kullanıcı' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/E-posta/)).not.toHaveAttribute('readonly');
+  });
+});
+
+describe('initial password routing (spec 0006, R-6)', () => {
+  const pendingAdmin = pendingUserWith(['Admin', 'Requester'], 'Yeni Yönetici');
+
+  it.each([
+    ['/'],
+    ['/taleplerim'],
+    ['/talepler/yeni'],
+    ['/profil'],
+    ['/yonetim/kullanicilar'],
+    ['/yonetim/kullanicilar/yeni'],
+    ['/boyle-bir-sayfa-yok'],
+  ])(
+    'AC-6 / AC-12: a user who must change the password and opens %s lands on "Parolanızı değiştirin"',
+    async (path) => {
+      const { router } = renderApp(path, { user: pendingAdmin });
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Parolanızı değiştirin' }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/parola-degistir');
+      expect(screen.queryByRole('link', { name: 'Kullanıcı Yönetimi' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('AC-6: signing in with the initial password goes to the screen, whatever the return address', async () => {
+    server.use(http.post(loginUrl, () => HttpResponse.json(sessionFor(pendingAdmin))));
+    const { user, router } = renderApp('/raporlar', { user: null });
+
+    await screen.findByRole('heading', { level: 1, name: 'Giriş yap' });
+    await signIn(user);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Parolanızı değiştirin' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/parola-degistir');
+  });
+
+  it('AC-7: a user without the duty who opens the screen goes to Genel Bakış', async () => {
+    const { router } = renderApp('/parola-degistir', {
+      user: userWith(['Requester'], 'Talep Sahibi'),
+    });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Genel Bakış' }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 });

@@ -42,6 +42,7 @@ app.UseRateLimiter();
 // Explicit, after the status-code pages, so a bodyless 401/403 becomes a Turkish ProblemDetails (spec 0002, R-12).
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseIdentityModule(); // spec 0006, R-6: a user who must change their password reaches only the password change
 
 if (app.Environment.IsDevelopment())
 {
