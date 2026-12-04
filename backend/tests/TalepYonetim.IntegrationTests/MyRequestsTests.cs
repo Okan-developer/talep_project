@@ -126,6 +126,274 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
 
         page.RootElement.GetProperty("items").GetArrayLength().ShouldBe(0);
         page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        page.RootElement.GetProperty("hasAnyRequest").GetBoolean().ShouldBeFalse();
+    }
+
+    /// <summary>The 9 statuses: the API name and the stored name (dictionary order, docs/domain.md).</summary>
+    private static readonly (string Api, string Stored)[] AllStatuses =
+    [
+        ("pendingApproval", "PendingApproval"),
+        ("forwardedToUnit", "ForwardedToUnit"),
+        ("assigned", "Assigned"),
+        ("inProgress", "InProgress"),
+        ("awaitingInformation", "AwaitingInformation"),
+        ("completed", "Completed"),
+        ("closed", "Closed"),
+        ("rejected", "Rejected"),
+        ("cancelled", "Cancelled"),
+    ];
+
+    public static TheoryData<string, string> Statuses
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var (api, stored) in AllStatuses)
+            {
+                data.Add(api, stored);
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Statuses))]
+    public async Task AStatus_ListsOnlyRequestsInThatStatus(string status, string stored)
+    {
+        // spec 0009, AC-1: every one of the 9 statuses filters; the others are test data (Constraints)
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "durum@test.local");
+        var target = await RequestApi.CreateAsync(client, token, "Hedef talep");
+        var other = await RequestApi.CreateAsync(client, token, "Diğer talep");
+        await RequestApi.SetStatusAsync(connectionString, target, stored);
+        await RequestApi.SetStatusAsync(connectionString, other, stored == "Closed" ? "Rejected" : "Closed");
+
+        using var page = await GetPageAsync(client, token, $"?status={status}");
+
+        Numbers(page).ShouldBe([target]);
+        page.RootElement.GetProperty("items")[0].GetProperty("status").GetString().ShouldBe(status);
+        page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task TheSearch_FindsByNumberOrTitle_NotByDescription()
+    {
+        // spec 0009, AC-2: a part of the Talep No or of the title finds; the description takes no part
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "arama@test.local");
+        var printer = await RequestApi.CreateAsync(client, token, "Yazıcı çalışmıyor");
+        var screen = await RequestApi.CreateAsync(client, token, "Ekran titriyor");
+
+        using var byNumber = await GetPageAsync(client, token, Query(search: screen[^6..]));
+        using var byTitle = await GetPageAsync(client, token, Query(search: "çalışmı"));
+        using var byDescription = await GetPageAsync(client, token, Query(search: "kağıt sıkıştırıyor")); // ValidBody's description
+
+        Numbers(byNumber).ShouldBe([screen]);
+        Numbers(byTitle).ShouldBe([printer]);
+        Numbers(byDescription).ShouldBeEmpty();
+        byDescription.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task WildcardCharacters_MatchAsTyped()
+    {
+        // spec 0009, AC-2: "%" and "_" have no wildcard meaning
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "joker@test.local");
+        var percent = await RequestApi.CreateAsync(client, token, "Disk %90 dolu");
+        var underscore = await RequestApi.CreateAsync(client, token, "Dosya_adı hatası");
+        await RequestApi.CreateAsync(client, token, "Sıradan bir talep");
+
+        using var byPercent = await GetPageAsync(client, token, Query(search: "%"));
+        using var byUnderscore = await GetPageAsync(client, token, Query(search: "_"));
+        using var byPattern = await GetPageAsync(client, token, Query(search: "D_sk"));
+
+        Numbers(byPercent).ShouldBe([percent]);
+        Numbers(byUnderscore).ShouldBe([underscore]);
+        Numbers(byPattern).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheSearch_IsTurkishCaseInsensitive_AndTrimmed()
+    {
+        // spec 0009, AC-3: "i" with "İ", "ı" with "I" match; "i" with "I" does not
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "turkce@test.local");
+        var istanbul = await RequestApi.CreateAsync(client, token, "İSTANBUL ofisi yazıcısı");
+        var light = await RequestApi.CreateAsync(client, token, "IŞIK arızası");
+        var river = await RequestApi.CreateAsync(client, token, "IRMAK projesi");
+
+        using var lowerDotted = await GetPageAsync(client, token, Query(search: "istanbul"));
+        using var lowerDotless = await GetPageAsync(client, token, Query(search: "ışık"));
+        using var dottedForDotless = await GetPageAsync(client, token, Query(search: "irmak"));
+        using var dotlessForDotless = await GetPageAsync(client, token, Query(search: "ırmak"));
+        using var prefix = await GetPageAsync(client, token, Query(search: "tlp-"));
+        using var padded = await GetPageAsync(client, token, Query(search: "  ışık  "));
+        using var blank = await GetPageAsync(client, token, Query(search: "   "));
+
+        Numbers(lowerDotted).ShouldBe([istanbul]);
+        Numbers(lowerDotless).ShouldBe([light]);
+        Numbers(dottedForDotless).ShouldBeEmpty();
+        Numbers(dotlessForDotless).ShouldBe([river]);
+        Numbers(prefix).ShouldBe([river, light, istanbul]);
+        Numbers(padded).ShouldBe([light]);
+        Numbers(blank).ShouldBe([river, light, istanbul]);
+    }
+
+    [Fact]
+    public async Task StatusAndSearch_Together_AndTheFilteredPages()
+    {
+        // spec 0009, AC-4: both apply; the filtered result is newest first, 20 a page
+        var connectionString = await postgres.CreateDatabaseAsync();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
+        await using var host = new AuthTestHost(connectionString, time: time);
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "birlikte@test.local");
+        var printers = new List<string>();
+        for (var i = 1; i <= 22; i++)
+        {
+            printers.Add(await RequestApi.CreateAsync(client, token, $"Yazıcı {i}"));
+            time.Advance(TimeSpan.FromSeconds(10)); // a distinct creation time each, well inside the token's 15 minutes
+        }
+
+        var screen = await RequestApi.CreateAsync(client, token, "Ekran titriyor"); // the status, not the search
+        await RequestApi.SetStatusAsync(connectionString, printers[^1], "PendingApproval"); // the search, not the status
+        var both = Query(status: "forwardedToUnit", search: "yazıcı");
+
+        using var first = await GetPageAsync(client, token, both);
+        using var second = await GetPageAsync(client, token, both + "&page=2");
+
+        first.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(21);
+        Numbers(first).ShouldBe(printers.Take(21).Reverse().Take(20));
+        Numbers(second).ShouldBe([printers[0]]);
+        Numbers(first).ShouldNotContain(screen);
+
+        await RequestApi.SetStatusAsync(connectionString, printers[0], "PendingApproval");
+        using var exactlyTwenty = await GetPageAsync(client, token, both);
+        using var noSecond = await GetPageAsync(client, token, both + "&page=2");
+
+        exactlyTwenty.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(20);
+        exactlyTwenty.RootElement.GetProperty("items").GetArrayLength().ShouldBe(20);
+        noSecond.RootElement.GetProperty("items").GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task HasAnyRequest_IsTheUsersOwn_Unfiltered()
+    {
+        // spec 0009, AC-7: "no match" and "no request yet" differ, and only the user's own requests count
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, mine) = await RequestApi.SignedInUserAsync(host, client, "var@test.local");
+        var (_, empty) = await RequestApi.SignedInUserAsync(host, client, "yok@test.local");
+        await RequestApi.CreateAsync(client, mine, "Benim talebim");
+
+        using var noMatch = await GetPageAsync(client, mine, Query(status: "closed", search: "eşleşmeyen"));
+        using var noRequest = await GetPageAsync(client, empty, Query(search: "Benim"));
+        using var noRequestAtAll = await GetPageAsync(client, empty, "");
+
+        noMatch.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        noMatch.RootElement.GetProperty("hasAnyRequest").GetBoolean().ShouldBeTrue();
+        noRequest.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        noRequest.RootElement.GetProperty("hasAnyRequest").GetBoolean().ShouldBeFalse();
+        noRequestAtAll.RootElement.GetProperty("hasAnyRequest").GetBoolean().ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("Requester")]
+    [InlineData("Admin")]
+    public async Task AnotherUsersNumberOrTitle_GivesTheSameEmptyResult_AsANonexistentTerm(string role)
+    {
+        // spec 0009, AC-8 (R-6, BR-17): another user's request does not show, and its existence does not leak
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, mine) = await RequestApi.SignedInUserAsync(host, client, "ben@test.local", role);
+        var (_, theirs) = await RequestApi.SignedInUserAsync(host, client, "o@test.local");
+        await RequestApi.CreateAsync(client, mine, "Benim talebim");
+        var hidden = await RequestApi.CreateAsync(client, theirs, "Gizli Zeta projesi");
+
+        var nonexistent = await RawPageAsync(client, mine, Query(search: "Qwxyz bulunmaz"));
+        (await RawPageAsync(client, mine, Query(search: hidden))).ShouldBe(nonexistent);
+        (await RawPageAsync(client, mine, Query(search: "Zeta"))).ShouldBe(nonexistent);
+        (await RawPageAsync(client, mine, Query(status: "forwardedToUnit", search: hidden)))
+            .ShouldBe(await RawPageAsync(client, mine, Query(status: "forwardedToUnit", search: "Qwxyz bulunmaz")));
+    }
+
+    [Fact]
+    public async Task NoStatusOrSearch_ReturnsAnotherUsersRequest()
+    {
+        // spec 0009, AC-8: no status and search combination reaches another user's request
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var (_, mine) = await RequestApi.SignedInUserAsync(host, client, "ben@test.local", "Admin");
+        var (_, theirs) = await RequestApi.SignedInUserAsync(host, client, "o@test.local");
+        await RequestApi.CreateAsync(client, mine, "Benim Zeta talebim");
+        var hidden = new List<string>();
+        foreach (var (_, stored) in AllStatuses)
+        {
+            var number = await RequestApi.CreateAsync(client, theirs, "Gizli Zeta projesi");
+            await RequestApi.SetStatusAsync(connectionString, number, stored);
+            hidden.Add(number);
+        }
+
+        var statuses = AllStatuses.Select(s => (string?)s.Api).Prepend(null);
+        string?[] searches = [null, "Zeta", "tlp", hidden[0], "%", "_"];
+        foreach (var status in statuses)
+        {
+            foreach (var search in searches)
+            {
+                using var page = await GetPageAsync(client, mine, Query(status, search));
+                Numbers(page).ShouldNotContain(n => hidden.Contains(n), $"status={status}, search={search}");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("status", "unknown")]
+    [InlineData("status", "1")]
+    [InlineData("status", "PendingApproval")]
+    [InlineData("status", "pending_approval")]
+    [InlineData("search", "101a")]
+    [InlineData("search", "101ş")]
+    public async Task AnUnknownStatus_OrA101CharacterSearch_IsATurkishValidationError(string field, string value)
+    {
+        // spec 0009, AC-9 (R-7)
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "gecersiz@test.local");
+        var query = field == "status"
+            ? Query(status: value)
+            : Query(search: new string(value[^1], 101));
+
+        using var response = await AuthClient.GetWithTokenAsync(client, RequestApi.MinePath + query, token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var problem = await RequestApi.JsonOf(response);
+        problem.RootElement.GetProperty("errors").GetProperty(field).EnumerateArray().Select(m => m.GetString())
+            .ShouldBe([field == "status" ? "Geçerli bir seçim yapın." : "En fazla 100 karakter olabilir."]);
+    }
+
+    [Fact]
+    public async Task A100CharacterSearch_IsAccepted()
+    {
+        // spec 0009, AC-9: 100 characters, Turkish letters counted as one, and the spaces around are trimmed
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "yuz@test.local");
+        var title = new string('ğ', 100);
+        var number = await RequestApi.CreateAsync(client, token, title);
+
+        using var turkish = await GetPageAsync(client, token, Query(search: $" {title} "));
+        using var latin = await GetPageAsync(client, token, Query(search: new string('a', 100)));
+
+        Numbers(turkish).ShouldBe([number]);
+        latin.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
     }
 
     [Fact]
@@ -137,6 +405,32 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
         using var response = await AuthClient.GetWithTokenAsync(client, RequestApi.MinePath, null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    private static string Query(string? status = null, string? search = null)
+    {
+        var parts = new List<string>();
+        if (status is not null)
+        {
+            parts.Add($"status={Uri.EscapeDataString(status)}");
+        }
+
+        if (search is not null)
+        {
+            parts.Add($"search={Uri.EscapeDataString(search)}");
+        }
+
+        return parts.Count == 0 ? "?" : "?" + string.Join('&', parts);
+    }
+
+    private static string[] Numbers(JsonDocument page) =>
+        page.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("number").GetString()!).ToArray();
+
+    private static async Task<string> RawPageAsync(HttpClient client, string token, string query)
+    {
+        using var response = await AuthClient.GetWithTokenAsync(client, RequestApi.MinePath + query, token);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
     }
 
     private static async Task<JsonDocument> GetPageAsync(HttpClient client, string token, string query)
