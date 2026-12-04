@@ -1,6 +1,6 @@
 # Spec 0009 — Taleplerim'de durum filtresi ve arama
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done
