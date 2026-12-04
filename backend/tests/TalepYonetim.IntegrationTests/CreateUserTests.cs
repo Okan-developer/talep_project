@@ -226,12 +226,15 @@ public sealed class CreateUserTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
-    public async Task ATakenEmail_IsRefused_ByTheEmailCheck_EvenWhenTheUserNameDiffers()
+    public async Task ATakenEmail_IsRefused_ByTheHandlersEmailCheck_Alone()
     {
-        // spec 0006 VERIFY F-1: Identity's user-name uniqueness (user name = e-mail) gives the same
-        // answer, so this user's user name differs from the e-mail to prove the e-mail check alone.
+        // spec 0006 VERIFY F-1 / review round 3 L-1: two Identity checks give the same answer as the
+        // handler's own lookup — user-name uniqueness (user name = e-mail) and RequireUniqueEmail. The
+        // existing user's user name differs from the e-mail and RequireUniqueEmail is off, so only the
+        // handler's case-insensitive e-mail lookup can refuse.
         var connectionString = await postgres.CreateDatabaseAsync();
-        await using var host = new AuthTestHost(connectionString);
+        await using var host = new AuthTestHost(connectionString, testServices: services =>
+            services.Configure<IdentityOptions>(options => options.User.RequireUniqueEmail = false));
         using var client = host.CreateHttpsClient();
         var (_, token) = await SignedInAdminAsync(host, client);
         var existing = await SeedNamedUserAsync(host, "Ayşe Yılmaz", "ayse@test.local", Accounting, "Requester");

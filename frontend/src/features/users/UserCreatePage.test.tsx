@@ -46,7 +46,6 @@ async function openPage() {
 
 type View = Awaited<ReturnType<typeof openPage>>;
 
-// an e-mail field drops leading and trailing spaces from its value, as browsers do; the server trims too
 // Long values are pasted, not typed: typing 254 characters one by one takes about 4 s against vitest's
 // 5 s timeout (spec 0006 VERIFY F-2).
 async function enter(user: View['user'], field: HTMLElement, value: string) {
@@ -54,6 +53,7 @@ async function enter(user: View['user'], field: HTMLElement, value: string) {
   await user.paste(value);
 }
 
+// an e-mail field drops leading and trailing spaces from its value, as browsers do; the server trims too
 async function fill(user: View['user'], email = '  Yeni.Kisi@demo.local ') {
   await user.type(screen.getByLabelText(/Ad soyad/), 'Yeni Kişi');
   await enter(user, screen.getByLabelText(/E-posta/), email);

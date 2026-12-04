@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,10 +77,12 @@ public sealed class UserAdminAuthorizationTests(PostgresFixture postgres) : ICla
         await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
         var endpoints = host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
-            .Where(e => e.RoutePattern.RawText?.TrimStart('/').StartsWith("api/admin/", StringComparison.Ordinal) == true)
+            .Where(e => e.Metadata.GetOrderedMetadata<ITagsMetadata>().Any(t => t.Tags.Contains("UserAdmin")))
             .ToArray();
 
-        endpoints.Length.ShouldBe(7); // list, create, detail, departments, update, deactivate, activate
+        // the user-administration group (spec 0005, 0006): list, create, detail, departments, update,
+        // deactivate, activate; other /api/admin areas (categories, workflows) carry their own permission
+        endpoints.Length.ShouldBe(7);
         foreach (var endpoint in endpoints)
         {
             endpoint.Metadata.GetOrderedMetadata<AuthorizationPolicy>()
