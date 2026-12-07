@@ -100,7 +100,6 @@ public static class RequestEndpoints
         return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorOf(principal), cancellationToken));
     }
 
-
     private static async Task<Results<Ok<RequestDetailView>, ProblemHttpResult>> DetailAsync(
         string number, RequestDetailQuery query, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
