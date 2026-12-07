@@ -1,6 +1,6 @@
 # Spec 0009 — Taleplerim'de durum filtresi ve arama
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done
@@ -116,48 +116,48 @@ eski sonucun yenisini ezmemesi, eşleşen talep sayısının duyurulması, menü
   (S7).
 
 ## Acceptance criteria
-- [ ] AC-1 — Taleplerim açıldığında durum "Tümü", arama boştur ve liste 0004'teki gibidir. Durum
+- [x] AC-1 — Taleplerim açıldığında durum "Tümü", arama boştur ve liste 0004'teki gibidir. Durum
   seçenekleri "Tümü" ve sözlük sırasıyla 9 Talep Durumudur. Bir durum seçilince yalnızca o
   durumdaki talepler listelenir, liste hemen ve 1. sayfadan güncellenir.
-- [ ] AC-2 — Arama Talep No'nun bir parçasıyla (ör. `000012`) ve başlığın bir parçasıyla talebi
+- [x] AC-2 — Arama Talep No'nun bir parçasıyla (ör. `000012`) ve başlığın bir parçasıyla talebi
   bulur. Yalnızca açıklamada geçen bir ifade talebi bulmaz. `%` ve `_` yazıldığı gibi eşleşir:
   bu karakterleri başlığında içermeyen talepler `%` ya da `_` aramasında listelenmez.
-- [ ] AC-3 — Arama Türkçe büyük/küçük harfe duyarsızdır: "istanbul", "İSTANBUL" başlığını; "ışık",
+- [x] AC-3 — Arama Türkçe büyük/küçük harfe duyarsızdır: "istanbul", "İSTANBUL" başlığını; "ışık",
   "IŞIK" başlığını bulur; "tlp-" Talep No'larını bulur. Baştaki/sondaki boşluklar yok sayılır;
   boş ya da yalnızca boşluktan oluşan arama listenin tamamını gösterir. Arama alanına 100
   karakterden fazlası girilemez.
-- [ ] AC-4 — Durum ve arama birlikte uygulandığında yalnızca ikisine de uyan talepler listelenir.
+- [x] AC-4 — Durum ve arama birlikte uygulandığında yalnızca ikisine de uyan talepler listelenir.
   Süzülmüş sonuç en yeni üstte ve sayfada 20 taleptir: 21 eşleşmede 2. sayfada 1 talep görünür,
   tam 20 eşleşmede sonraki sayfa yoktur.
-- [ ] AC-5 — Arama yazmayı bıraktıktan kısa süre sonra kendiliğinden, Enter'a basılınca hemen
+- [x] AC-5 — Arama yazmayı bıraktıktan kısa süre sonra kendiliğinden, Enter'a basılınca hemen
   uygulanır. 2. sayfadayken durum ya da arama değişirse liste 1. sayfaya döner. Önceki bir
   aramanın yanıtı sonrakinden geç gelse de liste son aramanın sonucunu gösterir. Liste
   güncellenince eşleşen talep sayısı görünür ve ekran okuyucuya duyurulur.
-- [ ] AC-6 — Uygulanan durum ve arama adres çubuğunda görünür: detaya gidip tarayıcının geri
+- [x] AC-6 — Uygulanan durum ve arama adres çubuğunda görünür: detaya gidip tarayıcının geri
   tuşuyla dönen kullanıcı aynı durum, arama ve listeyi görür; bu adres yeni bir sekmede açıldığında
   liste aynı süzmeyle gelir. Sayfa numarası adreste yer almaz. Adreste tanınmayan durum değeri
   olan sayfa "Tümü" ile, 101 karakterlik arama ilk 100 karakteriyle hatasız açılır. Menüden
   Taleplerim'e tıklamak durumu "Tümü"ye, aramayı boşa döndürür.
-- [ ] AC-7 — Eşleşme yoksa "Aramanızla eşleşen talep yok" ve **Filtreleri temizle** görünür;
+- [x] AC-7 — Eşleşme yoksa "Aramanızla eşleşen talep yok" ve **Filtreleri temizle** görünür;
   düğme durumu "Tümü"ye, aramayı boşa döndürür ve listenin tamamını gösterir. Hiç talebi olmayan
   kullanıcı, filtre uygulansa da "Henüz talebiniz yok" ve **Yeni Talep**'i görür.
-- [ ] AC-8 — Başka bir kullanıcıya ait Talep No ya da başlıkla yapılan arama (ekranda da doğrudan
+- [x] AC-8 — Başka bir kullanıcıya ait Talep No ya da başlıkla yapılan arama (ekranda da doğrudan
   istekte de) var olmayan bir ifadeyle yapılan aramayla aynı boş sonucu verir; hiçbir durum ve
   arama birleşimi başka bir kullanıcının talebini döndürmez. Sistem Yöneticisi dahil bütün roller
   için geçerlidir.
-- [ ] AC-9 — Doğrudan istekte tanınmayan bir durum değeri ve 101 karakterlik arama Türkçe
+- [x] AC-9 — Doğrudan istekte tanınmayan bir durum değeri ve 101 karakterlik arama Türkçe
   doğrulama hatasıyla reddedilir; 100 karakterlik arama (Türkçe harflerle de) kabul edilir.
-- [ ] AC-10 — Filtre ya da arama değişince önceki liste yükleniyor göstergesiyle görünür kalır; yükleme başarısız
+- [x] AC-10 — Filtre ya da arama değişince önceki liste yükleniyor göstergesiyle görünür kalır; yükleme başarısız
   olursa Türkçe hata ve yeniden dene görünür, yeniden dene aynı durum ve aramayla yükler. Durum
   seçiminin ve arama alanının görünür etiketi vardır; filtre, arama, Filtreleri temizle ve liste
   yalnızca klavyeyle kullanılabilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
