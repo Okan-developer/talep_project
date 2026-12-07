@@ -32,9 +32,13 @@ export interface MyRequestsFilters {
   search: string;
 }
 
-/** The term as it is applied: trimmed and cut to {@link SEARCH_MAX} characters. */
+/**
+ * The term as it is applied: without NUL, trimmed and cut to {@link SEARCH_MAX} characters. The server refuses
+ * a NUL, which the screen would show as an error (review 0009 round 2, L-1); any other character stays (R-2).
+ */
 export function normalizeSearch(value: string): string {
-  return Array.from(value.trim()).slice(0, SEARCH_MAX).join('').trim();
+  const term = value.replaceAll('\u0000', '').trim();
+  return Array.from(term).slice(0, SEARCH_MAX).join('').trim();
 }
 
 function isStatus(value: string | null): value is RequestStatus {

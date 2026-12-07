@@ -379,11 +379,27 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
             .ShouldBe([field == "status" ? "Geçerli bir seçim yapın." : "En fazla 100 karakter olabilir."]);
     }
 
+    [Fact]
+    public async Task OtherControlCharacters_AreSearchedAsTyped()
+    {
+        // review 0009 round 2, L-1: only NUL is refused; a tab or another control character matches as typed (R-2)
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "sekme@test.local");
+        var tabbed = await RequestApi.CreateAsync(client, token, "Yazıcı\tarızası");
+        await RequestApi.CreateAsync(client, token, "Yazıcı arızası");
+
+        using var tab = await GetPageAsync(client, token, "?search=" + Uri.EscapeDataString("cı\tar"));
+        using var bell = await GetPageAsync(client, token, "?search=%07");
+
+        Numbers(tab).ShouldBe([tabbed]);
+        bell.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+    }
+
     [Theory]
     [InlineData("%00")]
     [InlineData("ab%00cd")]
-    [InlineData("%07")]
-    public async Task AControlCharacterInTheSearch_IsATurkishValidationError_NotA500(string encoded)
+    public async Task ANulInTheSearch_IsATurkishValidationError_NotA500(string encoded)
     {
         // review 0009 round 1, L-1: PostgreSQL text refuses NUL, so the search says so as a field error
         await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());

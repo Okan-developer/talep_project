@@ -685,6 +685,39 @@ describe('MyRequestsPage status filter and search (spec 0009)', () => {
     ]);
   });
 
+  it('a NUL in the address or the box is left out of the search, so the screen never shows an error (review 0009 round 2, L-1)', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(mixed, asked));
+    const { user } = renderApp('/taleplerim?ara=d%00isk');
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('disk');
+    expect(lastAsked(asked)).toEqual({ page: '1', search: 'disk' });
+
+    await user.clear(searchBox());
+    await user.paste('mon\u0000itör');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('link', { name: 'TLP-2026-000002' })).toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1', search: 'monitör' });
+  });
+
+  it('a tab in the search is searched as typed, without an error (review 0009 round 2, L-1)', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse([row(7, 'Yazıcı\tarızası'), ...mixed], asked));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+
+    await user.click(searchBox());
+    await user.paste('cı\tar');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1', search: 'cı\tar' });
+  });
+
   it('AC-6: an unknown status opens with "Tümü", a 101-character search with its first 100, without an error', async () => {
     const asked: URLSearchParams[] = [];
     server.use(myRequestsResponse(mixed, asked));
