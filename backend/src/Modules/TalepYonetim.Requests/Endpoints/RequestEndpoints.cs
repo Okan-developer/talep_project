@@ -85,6 +85,11 @@ public static class RequestEndpoints
         {
             errors["search"] = [ValidationMessages.TooLong(MyRequestsQuery.SearchMax)];
         }
+        else if (term is not null && term.Any(char.IsControl))
+        {
+            // PostgreSQL text refuses NUL: a field error, not a 500 (review 0009 round 1, L-1)
+            errors["search"] = [ValidationMessages.InvalidCharacter];
+        }
 
         if (errors.Count > 0)
         {

@@ -379,6 +379,26 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
             .ShouldBe([field == "status" ? "Geçerli bir seçim yapın." : "En fazla 100 karakter olabilir."]);
     }
 
+    [Theory]
+    [InlineData("%00")]
+    [InlineData("ab%00cd")]
+    [InlineData("%07")]
+    public async Task AControlCharacterInTheSearch_IsATurkishValidationError_NotA500(string encoded)
+    {
+        // review 0009 round 1, L-1: PostgreSQL text refuses NUL, so the search says so as a field error
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await RequestApi.SignedInUserAsync(host, client, "kontrol@test.local");
+
+        using var response = await AuthClient.GetWithTokenAsync(
+            client, RequestApi.MinePath + "?search=" + encoded, token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var problem = await RequestApi.JsonOf(response);
+        problem.RootElement.GetProperty("errors").GetProperty("search").EnumerateArray().Select(m => m.GetString())
+            .ShouldBe(["Bu alanda kullanılamayan bir karakter var."]);
+    }
+
     [Fact]
     public async Task A100CharacterSearch_IsAccepted()
     {
