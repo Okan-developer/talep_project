@@ -162,8 +162,8 @@ eski sonucun yenisini ezmemesi, eşleşen talep sayısının duyurulması, menü
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra değişmedi) |
+| Fix rounds | 3 (fix-3 yalnızca doküman) |
+| Review findings: real / noise / deferred | 6 / 0 / 0 (round 1: 4, round 2: 1, round 3: 1; B-25 aynı açığın kullanıcı aramasındaki eşi) |
+| Regressions introduced | 0 (round 2 L-1, fix-1'in getirdiği aşırı geniş red; ship'ten önce fix-2'de düzeldi) |
+| Bugs escaped to production | 0 (ship anında) |
