@@ -34,7 +34,10 @@ export function MyRequestsPage() {
   const filterKey = `${filters.status}\n${filters.search}`;
 
   // The page belongs to one set of filters: other filters start again from page 1 (R-4; plan 0009, Risk 8).
+  // The page is reset, not only ignored, so filters used before do not bring their old page back
+  // (review 0009 round 1, M-1).
   const [paging, setPaging] = useState({ filterKey, page: 1 });
+  if (paging.filterKey !== filterKey) setPaging({ filterKey, page: 1 });
   const page = paging.filterKey === filterKey ? paging.page : 1;
   const requests = useMyRequests({ ...filters, page });
 

@@ -579,6 +579,34 @@ describe('MyRequestsPage status filter and search (spec 0009)', () => {
     expect(lastAsked(asked)).toEqual({ page: '1', status: 'forwardedToUnit', search: 'Talep 1' });
   });
 
+  it('AC-5: going back to filters used before also starts from page 1 (review 0009 round 1, M-1)', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(summaries(45), asked));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    const nextPage = () => user.click(screen.getByRole('button', { name: 'Sonraki sayfa' }));
+
+    // a status, then "Tümü" again
+    await nextPage();
+    expect(await screen.findByText('Sayfa 2 / 3')).toBeInTheDocument();
+    await user.selectOptions(statusSelect(), 'Birime İletildi');
+    expect(await screen.findByText('Sayfa 1 / 3')).toBeInTheDocument();
+    await user.selectOptions(statusSelect(), 'Tümü');
+    expect(await screen.findByText('45 talep bulundu')).toBeInTheDocument();
+    expect(screen.getByText('Sayfa 1 / 3')).toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1' });
+
+    // a search, then the empty search again
+    await nextPage();
+    expect(await screen.findByText('Sayfa 2 / 3')).toBeInTheDocument();
+    await user.type(searchBox(), 'Talep{Enter}');
+    expect(await screen.findByText('Sayfa 1 / 3')).toBeInTheDocument();
+    await user.clear(searchBox());
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(lastAsked(asked)).toEqual({ page: '1' }));
+    expect(screen.getByText('Sayfa 1 / 3')).toBeInTheDocument();
+  });
+
   it('AC-5: an earlier search that answers late never replaces the latest result', async () => {
     let release!: () => void;
     const late = new Promise<void>((resolve) => (release = resolve));
