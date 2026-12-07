@@ -43,14 +43,16 @@ export function MyRequestsPage() {
 
   // What the search box shows. It follows the address whenever the address changes from outside the box
   // — the menu, "Filtreleri temizle", the browser's back button (R-5; plan 0009, Risk 9). A search the
-  // box applied itself leaves the box alone, so a key typed while it applies is never lost.
+  // box applied itself leaves the box alone, so a key typed while it applies is never lost; that is used
+  // once, so a later return to the same search from outside (the back button) updates the box again
+  // (review 0009 round 1, M-2).
   const [term, setTerm] = useState(filters.search);
   const [shownSearch, setShownSearch] = useState(filters.search);
   const [appliedSearch, setAppliedSearch] = useState<string | null>(null);
   if (shownSearch !== filters.search) {
     setShownSearch(filters.search);
-    if (filters.search !== appliedSearch && normalizeSearch(term) !== filters.search)
-      setTerm(filters.search);
+    if (filters.search === appliedSearch) setAppliedSearch(null);
+    else if (normalizeSearch(term) !== filters.search) setTerm(filters.search);
   }
 
   const tableRef = useRef<HTMLTableElement>(null);
@@ -65,7 +67,9 @@ export function MyRequestsPage() {
   const applyFilters = (changes: Partial<MyRequestsFilters>) => {
     pageChanged.current = false;
     setLoadingFor('filter');
-    setAppliedSearch(changes.search === undefined ? null : normalizeSearch(changes.search));
+    // only a search that changes the address is awaited there; any other would never be used up
+    const search = changes.search === undefined ? null : normalizeSearch(changes.search);
+    setAppliedSearch(search !== null && search !== filters.search ? search : null);
     setParams((current) => withFilters(current, changes), { replace: true });
   };
 
