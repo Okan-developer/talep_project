@@ -1,6 +1,13 @@
 import { FilePlus, Inbox, LoaderCircle, SearchX } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
 import { Button, buttonVariants } from '@/shared/ui/button';
@@ -30,6 +37,7 @@ const columns = tr.requests.fields;
  */
 export function MyRequestsPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const filters = readFilters(params);
   const filterKey = `${filters.status}\n${filters.search}`;
 
@@ -45,7 +53,8 @@ export function MyRequestsPage() {
   // — the menu, "Filtreleri temizle", the browser's back button (R-5; plan 0009, Risk 9). A search the
   // box applied itself leaves the box alone, so a key typed while it applies is never lost; that is used
   // once, so a later return to the same search from outside (the back button) updates the box again
-  // (review 0009 round 1, M-2).
+  // (review 0009 round 1, M-2). An outside change that leaves the search as it was (the menu) is handled
+  // by the `location.key` effect below, which also drops a search still waiting to apply.
   const [term, setTerm] = useState(filters.search);
   const [shownSearch, setShownSearch] = useState(filters.search);
   const [appliedSearch, setAppliedSearch] = useState<string | null>(null);
@@ -58,6 +67,11 @@ export function MyRequestsPage() {
   const tableRef = useRef<HTMLTableElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const pageChanged = useRef(false);
+  // "Filtreleri temizle" removes itself with the empty result; the list that replaces it takes the focus
+  // (spec 0008 rule; 0009 ship review).
+  const filtersCleared = useRef(false);
+  // Set by the page's own address changes, so any other change (the menu, the back button) is told apart.
+  const ownNavigation = useRef(false);
   // Which change the list is loading for: the page area says a page is loading (spec 0004, AC-14), the
   // result line says a filter is loading (spec 0009, AC-10); never both at once.
   const [loadingFor, setLoadingFor] = useState<'page' | 'filter'>('page');
@@ -66,6 +80,7 @@ export function MyRequestsPage() {
   // A filter change keeps the focus where the user is; only a page change moves it (plan 0009, Risk 10).
   const applyFilters = (changes: Partial<MyRequestsFilters>) => {
     pageChanged.current = false;
+    ownNavigation.current = true;
     setLoadingFor('filter');
     // only a search that changes the address is awaited there; any other would never be used up
     const search = changes.search === undefined ? null : normalizeSearch(changes.search);
@@ -73,10 +88,12 @@ export function MyRequestsPage() {
     setParams((current) => withFilters(current, changes), { replace: true });
   };
 
-  // The search applies once the user stops typing for a moment (R-4).
+  // The search applies once the user stops typing for a moment (R-4). It applies on the address as it is
+  // then, not as it was when the typing started: a status chosen in between is kept (0009 ship review).
+  const applyTypedSearch = useEffectEvent((typed: string) => applyFilters({ search: typed }));
   useEffect(() => {
     if (normalizeSearch(term) === filters.search) return;
-    searchTimer.current = setTimeout(() => applyFilters({ search: term }), SEARCH_DELAY_MS);
+    searchTimer.current = setTimeout(() => applyTypedSearch(term), SEARCH_DELAY_MS);
     return () => clearTimeout(searchTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on typing only
   }, [term]);
@@ -88,7 +105,20 @@ export function MyRequestsPage() {
     if (normalizeSearch(term) !== filters.search) applyFilters({ search: term });
   };
 
+  // An address change the page did not make itself — the menu (R-5), the back button — drops a search
+  // still waiting to apply and shows the address's own search in the box (0009 ship review).
+  useEffect(() => {
+    if (ownNavigation.current) {
+      ownNavigation.current = false;
+      return;
+    }
+    clearTimeout(searchTimer.current);
+    setTerm(filters.search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on each address change only
+  }, [location.key]);
+
   const clearFilters = () => {
+    filtersCleared.current = true;
     clearTimeout(searchTimer.current);
     setTerm('');
     applyFilters({ status: '', search: '' });
@@ -116,6 +146,14 @@ export function MyRequestsPage() {
     if (requests.isError) retryRef.current?.focus();
     else tableRef.current?.focus();
   }, [requests.isError]);
+
+  useLayoutEffect(() => {
+    if (!filtersCleared.current || requests.isPlaceholderData) return;
+    filtersCleared.current = false;
+    if (document.activeElement !== document.body) return;
+    if (requests.isError) retryRef.current?.focus();
+    else tableRef.current?.focus();
+  }, [requests.isError, requests.isPlaceholderData, requests.data]);
 
   const loading = requests.isPlaceholderData;
 
