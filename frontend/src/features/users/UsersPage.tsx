@@ -1,6 +1,6 @@
 import { LoaderCircle, Plus, SearchX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -34,14 +34,19 @@ function filtersOf(params: URLSearchParams): UserFilters {
  */
 export function UsersPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const filters = filtersOf(params);
   const users = useUsers(filters);
   const departments = useDepartments();
   const [term, setTerm] = useState(filters.search);
   const tableRef = useRef<HTMLTableElement>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Set by the page's own address changes, so any other change (the menu, the back button) is told apart.
+  const ownNavigation = useRef(false);
 
   // A change of the search or a filter goes back to the first page (R-3).
-  const update = (changes: Partial<Record<'ara' | 'departman' | 'rol' | 'durum', string>>) =>
+  const update = (changes: Partial<Record<'ara' | 'departman' | 'rol' | 'durum', string>>) => {
+    ownNavigation.current = true;
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -54,20 +59,38 @@ export function UsersPage() {
       },
       { replace: true },
     );
+  };
 
+  // The search applies on the address as it is when the wait ends, not as it was when the typing started:
+  // a filter chosen in between is kept (B-26).
+  const applyTypedSearch = useEffectEvent((typed: string) => update({ ara: typed }));
   useEffect(() => {
     if (term === filters.search) return;
-    const timer = setTimeout(() => update({ ara: term }), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
+    searchTimer.current = setTimeout(() => applyTypedSearch(term), SEARCH_DELAY_MS);
+    return () => clearTimeout(searchTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on typing only
   }, [term]);
 
+  // An address change the page did not make itself — the menu, the back button — drops a search still
+  // waiting to apply and shows the address's own search in the box (B-26).
+  useEffect(() => {
+    if (ownNavigation.current) {
+      ownNavigation.current = false;
+      return;
+    }
+    clearTimeout(searchTimer.current);
+    setTerm(filters.search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on each address change only
+  }, [location.key]);
+
   const clearFilters = () => {
+    ownNavigation.current = true;
     setTerm('');
     setParams(new URLSearchParams(), { replace: true });
   };
 
   const changePage = (page: number) => {
+    ownNavigation.current = true;
     setParams((current) => {
       const next = new URLSearchParams(current);
       next.set('sayfa', String(page));
