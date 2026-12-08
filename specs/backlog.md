@@ -113,10 +113,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   atmak (Taleplerim'deki `normalizeSearch` gibi) ve bir entegrasyon testiyle kanıtlamak; bütün kontrol karakterlerini
   reddetmek sekmeyle kalıcı alan hatası açar (0009 review round 2 L-1, round 3 I-1) — Deferred by: Okan Özkan,
   2026-12-07, spec 0005'in alanı; spec 0009 kapsamı dışında
-- **B-26** — Kullanıcılar sayfasında arama gecikmesi (300 ms) içinde seçilen departman/rol/durum filtresi,
-  zamanlayıcı eski render'ın `setParams(fn)` kapanışını çağırdığı için siliniyor; menüden aynı sayfaya dönüş
-  bekleyen aramayı geri getirebilir — Source: 0009 ship review fix review round 1 I-3
-  (frontend/src/features/users/UsersPage.tsx:58) — Severity: Low — Recommendation: Taleplerim'deki gibi
-  gecikmeli çağrıyı `useEffectEvent` ile yapmak ve dışarıdan adres değişiminde bekleyen aramayı bırakmak;
-  önce kırmızı bir tekrar testi (`/fix-bug`) — Deferred by: Okan Özkan, 2026-12-08, ayrı kök neden konumu;
-  bug-fix yalnız ilgili dosyaya dokunur
+- **B-27** — `duringSearchDelay` test yardımcısı (arama gecikmesi penceresinde fake timer + TanStack bildirim
+  zamanlayıcısı) iki test dosyasında kopya — Source: B-26 fix review round 1 I-4
+  (frontend/src/features/users/UsersPage.test.tsx, frontend/src/features/requests/MyRequestsPage.test.tsx) —
+  Severity: Info — Recommendation: yardımcıyı `src/test/` altına taşıyıp iki dosyadan çağırmak — Deferred by:
+  Okan Özkan, 2026-12-08, ayrı temizlik işi; bug-fix yalnız kök nedenle ilgili dosyalara dokunur

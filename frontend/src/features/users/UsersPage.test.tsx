@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { notifyManager } from '@tanstack/react-query';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import {
   adminUser,
@@ -12,6 +13,7 @@ import {
   userUrl,
   userWith,
 } from '@/test/server';
+import { SEARCH_DELAY_MS } from './UsersPage';
 
 const table = () => screen.getByRole('table', { name: 'Kullanıcı Yönetimi' });
 const bodyRows = () => within(table()).getAllByRole('row').slice(1);
@@ -183,5 +185,93 @@ describe('UsersPage (spec 0005)', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('UsersPage regressions (B-26)', () => {
+  /**
+   * Runs `steps` while the search waits to apply: only the timer functions are faked (promises, MSW and
+   * React keep running on real microtasks), so the steps always happen inside the wait, however slow the
+   * machine, and the wait then ends at once. The steps use `fireEvent`: user-event waits on a timer between
+   * its steps. TanStack Query hands its results over on a `setTimeout(0)`, which would be lost to the fake
+   * timers, so it hands them over on a microtask meanwhile. The real timers come back for the checks that
+   * follow.
+   */
+  async function duringSearchDelay(steps: () => void, beforeDelayEnds: () => void) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    notifyManager.setScheduler(queueMicrotask);
+    try {
+      steps();
+      beforeDelayEnds();
+      await act(() => vi.advanceTimersByTimeAsync(SEARCH_DELAY_MS));
+    } finally {
+      vi.useRealTimers();
+      notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+    }
+  }
+
+  it('a filter chosen while a search waits to apply is kept, and the search applies with it', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(usersResponse(userSummaries(3), asked));
+    const { router } = renderApp('/yonetim/kullanicilar', { user: adminUser });
+    await screen.findByRole('table', { name: 'Kullanıcı Yönetimi' });
+
+    await duringSearchDelay(
+      () => {
+        fireEvent.change(screen.getByLabelText('Ara'), { target: { value: 'ali' } });
+        fireEvent.change(screen.getByLabelText('Durum'), { target: { value: 'active' } });
+      },
+      // the filter applied at once, the search still waits
+      () => expect(router.state.location.search).toBe('?durum=active'),
+    );
+
+    expect([...new URLSearchParams(router.state.location.search)]).toEqual([
+      ['durum', 'active'],
+      ['ara', 'ali'],
+    ]);
+    expect(screen.getByLabelText('Durum')).toHaveValue('active');
+    await waitFor(() =>
+      expect(last(asked)).toEqual({ page: '1', search: 'ali', status: 'active' }),
+    );
+  });
+
+  it('a page change while a search waits to apply keeps the search, which then goes back to page 1', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(usersResponse(userSummaries(25), asked));
+    const { router } = renderApp('/yonetim/kullanicilar', { user: adminUser });
+    await screen.findByRole('table', { name: 'Kullanıcı Yönetimi' });
+
+    await duringSearchDelay(
+      () => {
+        fireEvent.change(screen.getByLabelText('Ara'), { target: { value: 'ali' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sonraki sayfa' }));
+      },
+      // the page changed at once, the search still waits
+      () => expect(router.state.location.search).toBe('?sayfa=2'),
+    );
+
+    expect([...new URLSearchParams(router.state.location.search)]).toEqual([['ara', 'ali']]);
+    expect(screen.getByLabelText('Ara')).toHaveValue('ali');
+    await waitFor(() => expect(last(asked)).toEqual({ page: '1', search: 'ali' }));
+  });
+
+  it('the menu clicked while a search waits to apply opens the list without filters', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(usersResponse(userSummaries(3), asked));
+    const { router } = renderApp('/yonetim/kullanicilar?durum=active', { user: adminUser });
+    await screen.findByRole('table', { name: 'Kullanıcı Yönetimi' });
+
+    await duringSearchDelay(
+      () => {
+        fireEvent.change(screen.getByLabelText('Ara'), { target: { value: 'ali' } });
+        fireEvent.click(screen.getByRole('link', { name: 'Kullanıcı Yönetimi' }));
+      },
+      () => expect(router.state.location.search).toBe(''),
+    );
+
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByLabelText('Durum')).toHaveValue('');
+    expect(screen.getByLabelText('Ara')).toHaveValue('');
+    await waitFor(() => expect(last(asked)).toEqual({ page: '1' }));
   });
 });
