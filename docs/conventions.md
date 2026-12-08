@@ -78,6 +78,9 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   kullanın; `DateTime.Now` kullanmayın, saati `TimeProvider`'dan alın — from bootstrap.
 - Vitest varsayılan olarak izleme (watch) modunda açılır — check içinde her zaman `vitest run`
   kullanın — from bootstrap.
+- react-router `setSearchParams(fn)` `fn`'e çağrıldığı render'daki parametreleri verir, adresin o anki
+  hâlini değil; zamanlayıcı ya da gecikmeli geri çağrıda eski render'ın kapanışı arada yapılan filtre
+  değişikliklerini siler — gecikmeli çağrıyı `useEffectEvent` ile yapın — from 0009 ship review (I-1).
 - dotnet build sunucuları ve MSBuild node'ları arkada açık kalır — `--disable-build-servers` ve
   `-nodeReuse:false` kullanın (check.conf) — from bootstrap.
 - Windows'ta CRLF ve çalıştırma bitleri — `.gitattributes`'a uyun, `scripts/*` dosyalarını
