@@ -8,12 +8,14 @@ import { allMenuUser, renderApp } from '@/test/renderApp';
 import {
   healthyStatus,
   loginUrl,
+  myRequestsResponse,
   pendingUserWith,
   refreshFails,
   refreshUrl,
   server,
   sessionFor,
   statusUrl,
+  summaries,
   userWith,
 } from '@/test/server';
 
@@ -55,6 +57,38 @@ describe('routing (spec 0001 AC-2)', () => {
     renderApp('/ayarlar', { user: userWith(roles, name) });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sayfa bulunamadı' })).toBeInTheDocument();
+  });
+
+  it('spec 0009, AC-6: the "Taleplerim" menu item brings the status back to "Tümü" and the search to empty', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(myRequestsResponse(summaries(3), asked));
+    const { user, router } = renderApp('/taleplerim?durum=completed&ara=Talep%201');
+    expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Taleplerim' }));
+
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('combobox', { name: 'Durum' })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: 'Ara' })).toHaveValue('');
+    expect(Object.fromEntries(asked.at(-1)!)).toEqual({ page: '1' });
+  });
+
+  it('spec 0009, AC-6: back after the menu item shows the search of the address in the search box (review 0009 round 1, M-2)', async () => {
+    server.use(myRequestsResponse(summaries(3)));
+    const { user, router } = renderApp('/taleplerim');
+    const searchBox = await screen.findByRole('searchbox', { name: 'Ara' });
+    await user.type(searchBox, 'Talep 1{Enter}');
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Taleplerim' }));
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Ara' })).toHaveValue('');
+
+    await act(() => router.navigate(-1));
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?ara=Talep+1');
+    expect(screen.getByRole('searchbox', { name: 'Ara' })).toHaveValue('Talep 1');
   });
 
   it('an unknown address shows "Sayfa bulunamadı" with a way back to Genel Bakış', async () => {

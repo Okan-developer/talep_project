@@ -113,6 +113,11 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
 - Kaydırma kutusu (`overflow: auto` / `hidden`), içindeki öğenin dışa çizilen odak halkasını
   (`ring`, `outline`) kırpar; odak testleri yeşilken halka ekranda görünmez — halkayı kutunun
   kendisine çizin (`has-[>table:focus-visible]:ring-2`) — from spec 0008 (B-14 / N-1).
+- PostgreSQL text parametresinde NUL (`\0`) reddedilir ve doğrulanmazsa 500 döner; ama arama
+  kutusunda bütün kontrol karakterlerini (`char.IsControl`) reddetmek, tablodan yapıştırılan bir
+  sekmeyle kalıcı alan hatası açar — arama parametresinde yalnızca NUL'u 400 yapın, diğerlerini
+  yazıldığı gibi arayın, ekranda NUL'u aramaya katmayın; `char.IsControl` saklanan metin alanları
+  içindir — from review 0009 round 2 L-1 (round 3 I-1, A-4).
 
 ## Enforced by tooling
 Walking skeleton bu araçları `scripts/check`'e bağlar:

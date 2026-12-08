@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Npgsql;
+using Shouldly;
 
 namespace TalepYonetim.IntegrationTests;
 
@@ -55,6 +56,21 @@ public static class RequestApi
 
     public static async Task<JsonDocument> JsonOf(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+    /// <summary>
+    /// Puts a request in <paramref name="status"/> (the stored enum name, e.g. <c>PendingApproval</c>)
+    /// straight in the database: today a new request can only reach "Birime İletildi", so the other
+    /// statuses are test data (spec 0009, Constraints; plan 0009, Risk 12).
+    /// </summary>
+    public static async Task SetStatusAsync(string connectionString, string number, string status)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand("UPDATE requests.request SET status = @status WHERE number = @number", connection);
+        command.Parameters.AddWithValue("status", status);
+        command.Parameters.AddWithValue("number", number);
+        (await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+    }
 
     /// <summary>The single scalar result of <paramref name="sql"/>.</summary>
     public static async Task<T> ScalarAsync<T>(string connectionString, string sql)

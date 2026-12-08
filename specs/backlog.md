@@ -105,3 +105,11 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   frontend/src/app/RequireAuth.tsx:22-27) — Severity: Info — Recommendation: başarılı değişiklikten sonra mevcut
   BroadcastChannel ile diğer sekmelere "oturumu yenile" sinyali göndermek — Deferred by: Okan Özkan, 2026-12-03, spec
   çoklu sekmeden söz etmiyor; güvenlik açığı değil
+- **B-25** — Kullanıcı Yönetimi aramasında (`GET /api/admin/users?search=`) kontrol karakteri (ör. `%00`) doğrulanmıyor;
+  PostgreSQL NUL içeren text parametresini reddettiği için Türkçe doğrulama hatası yerine büyük olasılıkla 500 döner —
+  Source: spec 0009, review round 1, L-1 (backend/src/Modules/TalepYonetim.Identity/Endpoints/UserAdminEndpoints.cs:35;
+  Taleplerim araması fix-1'de düzeltildi) — Severity: Low — Recommendation: aramada yalnızca NUL'u
+  `ValidationMessages.InvalidCharacter` ile 400'e çevirmek, diğer karakterleri yazıldığı gibi aramak, ekranda NUL'u
+  atmak (Taleplerim'deki `normalizeSearch` gibi) ve bir entegrasyon testiyle kanıtlamak; bütün kontrol karakterlerini
+  reddetmek sekmeyle kalıcı alan hatası açar (0009 review round 2 L-1, round 3 I-1) — Deferred by: Okan Özkan,
+  2026-12-07, spec 0005'in alanı; spec 0009 kapsamı dışında

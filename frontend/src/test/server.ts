@@ -166,15 +166,39 @@ export function summaries(count: number): RequestSummary[] {
   });
 }
 
-/** A server that pages `rows` 20 at a time, as the real one does (spec 0004, R-7). */
-export function myRequestsResponse(rows: RequestSummary[]) {
+/** The rows of `rows` that match a status and a search, as the server filters (spec 0009, R-1 / R-2). */
+export function filterMyRequests(
+  rows: RequestSummary[],
+  status: string | null,
+  search: string | null,
+) {
+  const term = (search ?? '').trim().toLocaleLowerCase('tr-TR');
+  return rows.filter(
+    (row) =>
+      (!status || row.status === status) &&
+      (!term ||
+        row.number.toLocaleLowerCase('tr-TR').includes(term) ||
+        row.title.toLocaleLowerCase('tr-TR').includes(term)),
+  );
+}
+
+/**
+ * A server that filters `rows` by status and search and pages them 20 at a time, as the real one does
+ * (spec 0004, R-7; spec 0009). `hasAnyRequest` says whether there is any row before the filter. Records
+ * each query it was asked in `asked`.
+ */
+export function myRequestsResponse(rows: RequestSummary[], asked: URLSearchParams[] = []) {
   return http.get(myRequestsUrl, ({ request }) => {
-    const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    const params = new URL(request.url).searchParams;
+    asked.push(params);
+    const page = Number(params.get('page') ?? '1');
+    const matching = filterMyRequests(rows, params.get('status'), params.get('search'));
     const body: RequestPage = {
-      items: rows.slice((page - 1) * 20, page * 20),
+      items: matching.slice((page - 1) * 20, page * 20),
       page,
       pageSize: 20,
-      totalCount: rows.length,
+      totalCount: matching.length,
+      hasAnyRequest: rows.length > 0,
     };
     return HttpResponse.json(body);
   });

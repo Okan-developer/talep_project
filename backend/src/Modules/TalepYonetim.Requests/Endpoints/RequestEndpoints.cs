@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,6 +22,13 @@ public static class RequestEndpoints
     public const string NotFoundDetail = "Talep bulunamadı.";
     public const string InvalidPage = "Sayfa numarası 1 ya da daha büyük olmalıdır.";
 
+    /// <summary>
+    /// The status names exactly as the API writes them (camelCase, e.g. <c>pendingApproval</c>). Not
+    /// <c>Enum.TryParse</c>: it would take numbers ("1") and any letter case (plan 0009, Risk 5).
+    /// </summary>
+    private static readonly Dictionary<string, RequestStatus> StatusNames = Enum.GetValues<RequestStatus>()
+        .ToDictionary(s => JsonNamingPolicy.CamelCase.ConvertName(s.ToString()), s => s, StringComparer.Ordinal);
+
     public static IEndpointRouteBuilder MapRequestEndpoints(this IEndpointRouteBuilder app)
     {
         var requests = app.MapGroup("/api/requests").WithTags("Requests");
@@ -40,16 +48,57 @@ public static class RequestEndpoints
             : Invalid(outcome.Errors!);
     }
 
+    /// <summary>
+    /// Spec 0004, R-7 and spec 0009, R-1 / R-2 / R-7: one page of the user's own requests, optionally of one
+    /// status and matching a search term. An unknown status or a term over 100 characters is refused.
+    /// </summary>
     private static async Task<Results<Ok<RequestPageView>, ValidationProblem>> MineAsync(
-        MyRequestsQuery query, ClaimsPrincipal principal, CancellationToken cancellationToken, int? page = null)
+        MyRequestsQuery query,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken,
+        int? page = null,
+        string? status = null,
+        string? search = null)
     {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var requested = page ?? 1;
         if (requested < 1)
         {
-            return Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["page"] = [InvalidPage] });
+            errors["page"] = [InvalidPage];
         }
 
-        return TypedResults.Ok(await query.ExecuteAsync(requested, ActorOf(principal), cancellationToken));
+        RequestStatus? statusFilter = null;
+        if (!string.IsNullOrEmpty(status))
+        {
+            if (StatusNames.TryGetValue(status, out var known))
+            {
+                statusFilter = known;
+            }
+            else
+            {
+                errors["status"] = [ValidationMessages.InvalidChoice];
+            }
+        }
+
+        var term = search?.Trim();
+        if (TextLength.Of(term) > MyRequestsQuery.SearchMax)
+        {
+            errors["search"] = [ValidationMessages.TooLong(MyRequestsQuery.SearchMax)];
+        }
+        else if (term is not null && term.Contains('\0', StringComparison.Ordinal))
+        {
+            // PostgreSQL text refuses NUL: a field error, not a 500 (review 0009 round 1, L-1). Only NUL: any other
+            // character is searched as typed (R-2; review 0009 round 2, L-1).
+            errors["search"] = [ValidationMessages.InvalidCharacter];
+        }
+
+        if (errors.Count > 0)
+        {
+            return Invalid(errors);
+        }
+
+        var filter = new MyRequestsFilter(statusFilter, string.IsNullOrEmpty(term) ? null : term);
+        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorOf(principal), cancellationToken));
     }
 
     private static async Task<Results<Ok<RequestDetailView>, ProblemHttpResult>> DetailAsync(
