@@ -1,8 +1,9 @@
-import { onlineManager } from '@tanstack/react-query';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { notifyManager, onlineManager } from '@tanstack/react-query';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RequestSummary } from '@/shared/api/client';
+import { SEARCH_DELAY_MS } from './myRequestsFilters';
 import { renderApp } from '@/test/renderApp';
 import {
   filterMyRequests,
@@ -824,5 +825,108 @@ describe('MyRequestsPage status filter and search (spec 0009)', () => {
 
     expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
+  });
+});
+
+describe('MyRequestsPage regressions (0009 ship review)', () => {
+  /**
+   * Runs `steps` while the search waits to apply: only the timer functions are faked (promises, MSW and
+   * React keep running on real microtasks), so the steps always happen inside the wait, however slow the
+   * machine, and the wait then ends at once. The steps use `fireEvent`: user-event waits on a timer between
+   * its steps. TanStack Query hands its results over on a `setTimeout(0)`, which would be lost to the fake
+   * timers, so it hands them over on a microtask meanwhile. The real timers come back for the checks that
+   * follow.
+   */
+  async function duringSearchDelay(steps: () => void, beforeDelayEnds: () => void) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    notifyManager.setScheduler(queueMicrotask);
+    try {
+      steps();
+      beforeDelayEnds();
+      await act(() => vi.advanceTimersByTimeAsync(SEARCH_DELAY_MS));
+    } finally {
+      vi.useRealTimers();
+      notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+    }
+  }
+
+  it('a status chosen while a search waits to apply is kept, and the search applies with it', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { router } = renderApp('/taleplerim');
+    await screen.findByText('6 talep bulundu');
+
+    await duringSearchDelay(
+      () => {
+        fireEvent.change(searchBox(), { target: { value: 'ışık' } });
+        fireEvent.change(statusSelect(), { target: { value: 'completed' } });
+      },
+      // the status applied at once, the search still waits
+      () => expect(router.state.location.search).toBe('?durum=completed'),
+    );
+
+    expect([...new URLSearchParams(router.state.location.search)]).toEqual([
+      ['durum', 'completed'],
+      ['ara', 'ışık'],
+    ]);
+    expect(statusSelect()).toHaveValue('completed');
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+  });
+
+  it('R-5: the menu clicked while a search waits to apply resets the status and the search', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { router } = renderApp('/taleplerim?durum=completed');
+    await screen.findByText('2 talep bulundu');
+
+    await duringSearchDelay(
+      () => {
+        fireEvent.change(searchBox(), { target: { value: 'ışık' } });
+        fireEvent.click(screen.getByRole('link', { name: 'Taleplerim' }));
+      },
+      () => expect(router.state.location.search).toBe(''),
+    );
+
+    expect(router.state.location.search).toBe('');
+    expect(statusSelect()).toHaveValue('');
+    expect(searchBox()).toHaveValue('');
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+  });
+
+  it('after "Filtreleri temizle" by keyboard, the focus goes to the list, not the page body', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { user } = renderApp('/taleplerim?ara=bulunmayan');
+    const clear = await screen.findByRole('button', { name: 'Filtreleri temizle' });
+
+    clear.focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(table()).toHaveFocus();
+  });
+
+  it('when the list fails to load after "Filtreleri temizle", the focus goes to the retry button', async () => {
+    server.use(heldResponse(mixed, (query) => (query.has('search') ? undefined : 'fail')));
+    const { user } = renderApp('/taleplerim?ara=bulunmayan');
+    const clear = await screen.findByRole('button', { name: 'Filtreleri temizle' });
+
+    clear.focus();
+    await user.keyboard('{Enter}');
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('button', { name: 'Tekrar dene' })).toHaveFocus();
+  });
+
+  it('the focus goes to the list also when the whole list comes back from the cache', async () => {
+    server.use(myRequestsResponse(mixed));
+    const { user } = renderApp('/taleplerim');
+    await screen.findByText('6 talep bulundu');
+
+    await user.type(searchBox(), 'bulunmayan{Enter}');
+    const clear = await screen.findByRole('button', { name: 'Filtreleri temizle' });
+    clear.focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    expect(table()).toHaveFocus();
   });
 });
