@@ -118,3 +118,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/users/UsersPage.test.tsx, frontend/src/features/requests/MyRequestsPage.test.tsx) —
   Severity: Info — Recommendation: yardımcıyı `src/test/` altına taşıyıp iki dosyadan çağırmak — Deferred by:
   Okan Özkan, 2026-12-08, ayrı temizlik işi; bug-fix yalnız kök nedenle ilgili dosyalara dokunur
+- **B-28** — Bildirim modülü yok; BR-15'in saydığı olaylar (talep oluşturma, personel atama) bildirim üretmiyor —
+  Source: spec 0010, netleştirme S7 (0004'teki sapmayla aynı) — Severity: Info — Recommendation: bildirim modülünü
+  ayrı bir spec'le kurmak; ilk olaylar talep oluşturma ve atama — Deferred by: Okan Özkan, 2026-12-09, spec 0010
+  kapsamı dışında
