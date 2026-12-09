@@ -129,7 +129,6 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
         page.RootElement.GetProperty("hasAnyRequest").GetBoolean().ShouldBeFalse();
     }
 
-    /// <summary>The 9 statuses: the API name and the stored name (dictionary order, docs/domain.md).</summary>
     [Fact]
     public async Task AManagerAndAnAssignedStaffMember_StillListOnlyTheRequestsTheyCreated()
     {
@@ -151,6 +150,7 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
         Numbers(searched).ShouldBeEmpty();
     }
 
+    /// <summary>The 9 statuses: the API name and the stored name (dictionary order, docs/domain.md).</summary>
     private static readonly (string Api, string Stored)[] AllStatuses =
     [
         ("pendingApproval", "PendingApproval"),
