@@ -38,7 +38,8 @@ public sealed record RequestPersonView(Guid Id, string Name);
 /// <summary>
 /// The request detail (spec 0004, R-8; spec 0010, R-4 / R-7 / R-8). <see cref="Version"/> is what an assignment
 /// sends back, so a request changed in the meantime is not overwritten; <see cref="CanAssign"/> says whether the
-/// viewer may assign it now (its unit's manager, in an assignable status).
+/// viewer may assign it now (its unit's manager, in an assignable status). <see cref="CanStartWork"/> and
+/// <see cref="CanComplete"/> say whether the viewer, its assignee, may take the next step now (spec 0011, R-4).
 /// </summary>
 public sealed record RequestDetailView(
     string Number,
@@ -52,6 +53,8 @@ public sealed record RequestDetailView(
     RequestPersonView? Assignee,
     uint Version,
     bool CanAssign,
+    bool CanStartWork,
+    bool CanComplete,
     RequestHistoryView[] History);
 
 /// <summary>A row of "Birim Talepleri" (spec 0010, R-3). <see cref="AssigneeName"/> is <c>null</c> when unassigned.</summary>
@@ -70,3 +73,16 @@ public sealed record UnitRequestSummaryView(
 /// viewer manages; <c>null</c> means they manage none, and the page is empty.
 /// </summary>
 public sealed record UnitRequestPageView(UnitRequestSummaryView[] Items, int Page, int PageSize, int TotalCount, ItUnit? Unit);
+
+/// <summary>A row of "Bana Atanan İşler" (spec 0011, R-1): the assignee is the viewer, so there is no assignee column.</summary>
+public sealed record AssignedRequestSummaryView(
+    string Number,
+    string Title,
+    string CategoryName,
+    string RequesterName,
+    Priority Priority,
+    RequestStatus Status,
+    DateTimeOffset CreatedAt);
+
+/// <summary>One page of "Bana Atanan İşler", newest first, 20 a page (spec 0011, R-1).</summary>
+public sealed record AssignedRequestPageView(AssignedRequestSummaryView[] Items, int Page, int PageSize, int TotalCount);

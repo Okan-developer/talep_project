@@ -16,6 +16,8 @@ namespace TalepYonetim.Requests.Endpoints;
 /// permission beyond the fallback policy; what a user sees is decided by <see cref="RequestVisibility"/>.
 /// Spec 0010: "Birim Talepleri" needs <c>requests.view_unit</c>; assigning needs the request's unit to be the one
 /// the user manages, which the handler checks against the database (R-1, R-4).
+/// Spec 0011: "Bana Atanan İşler" needs <c>assignments.view_own</c>; moving the work on needs the user to be the
+/// request's assignee, staff of its unit, which the handler checks against the database (R-4).
 /// </summary>
 public static class RequestEndpoints
 {
@@ -41,6 +43,8 @@ public static class RequestEndpoints
         requests.MapGet("/{number}", DetailAsync).WithName("GetRequest");
         requests.MapGet("/{number}/assignable-staff", AssignableStaffAsync).WithName("GetAssignableStaff");
         requests.MapPost("/{number}/assignment", AssignAsync).WithName("AssignRequest");
+        requests.MapGet("/assigned-to-me", AssignedToMeAsync).WithName("GetAssignedToMe").RequirePermission(Permissions.AssignmentsViewOwn);
+        requests.MapPost("/{number}/status", ChangeStatusAsync).WithName("ChangeRequestStatus");
         return app;
     }
 
@@ -149,6 +153,44 @@ public static class RequestEndpoints
         if (outcome.Assigned is { } assigned)
         {
             return TypedResults.Ok(assigned);
+        }
+
+        if (outcome.Errors is { } errors)
+        {
+            return Invalid(errors);
+        }
+
+        return outcome.NotFound ? NotFound()
+            : outcome.Failure == RequestErrors.Changed ? Problem(StatusCodes.Status409Conflict, RequestErrors.ChangedTitle, RequestErrors.Changed)
+            : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, outcome.Failure!);
+    }
+
+    /// <summary>Spec 0011, R-1: one page of the requests assigned to the user now.</summary>
+    private static async Task<Results<Ok<AssignedRequestPageView>, ValidationProblem>> AssignedToMeAsync(
+        AssignedToMeQuery query, ActorResolver actors, ClaimsPrincipal principal, CancellationToken cancellationToken, int? page = null)
+    {
+        var requested = page ?? 1;
+        if (requested < 1)
+        {
+            return Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["page"] = [InvalidPage] });
+        }
+
+        return TypedResults.Ok(await query.ExecuteAsync(requested, await actors.ResolveAsync(principal, cancellationToken), cancellationToken));
+    }
+
+    /// <summary>Spec 0011, R-2…R-6: the assignee moves the request on.</summary>
+    private static async Task<Results<Ok<RequestDetailView>, ValidationProblem, ProblemHttpResult>> ChangeStatusAsync(
+        string number,
+        ChangeStatusInput input,
+        ChangeStatusHandler handler,
+        ActorResolver actors,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await handler.HandleAsync(number, input, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
+        if (outcome.Changed is { } changed)
+        {
+            return TypedResults.Ok(changed);
         }
 
         if (outcome.Errors is { } errors)

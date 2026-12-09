@@ -33,6 +33,8 @@ public static class RequestsModule
         services.AddScoped<UnitRequestsQuery>();
         services.AddScoped<AssignableStaffQuery>();
         services.AddScoped<AssignRequestHandler>();
+        services.AddScoped<AssignedToMeQuery>(); // spec 0011
+        services.AddScoped<ChangeStatusHandler>();
         return services;
     }
 
