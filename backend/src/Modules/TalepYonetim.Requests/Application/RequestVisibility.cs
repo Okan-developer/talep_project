@@ -1,18 +1,33 @@
+using TalepYonetim.Catalog.Contracts;
 using TalepYonetim.Requests.Domain;
 
 namespace TalepYonetim.Requests.Application;
 
 /// <summary>
-/// The one record-level visibility filter (BR-17; docs/security.md, AuthZ). Every request query — list
-/// and detail — goes through it. Spec 0004 has the requester's rule only: a user sees the requests they
-/// created, whatever their roles (AC-13). The approver, IT staff, unit manager and admin rules arrive
-/// with the screens that need them.
+/// The one record-level visibility filter (BR-17; docs/security.md, AuthZ). Every request query — list and
+/// detail — goes through it. A user sees a request when any rule holds (spec 0004, AC-13; spec 0010, R-2):
+/// <list type="bullet">
+/// <item>they created it, whatever their roles;</item>
+/// <item>they manage its IT unit, in every status;</item>
+/// <item>it is assigned to them now and they are still staff of its unit (plan 0010, Risk 4).</item>
+/// </list>
+/// The approver and the all-requests rules arrive with the screens that need them.
 /// </summary>
 public static class RequestVisibility
 {
     public static IQueryable<Request> VisibleTo(this IQueryable<Request> requests, Actor actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        return requests.Where(r => r.RequesterId == actor.UserId);
+        var me = actor.UserId;
+        var managesSoftware = actor.Manages(ItUnit.Software);
+        var managesSystem = actor.Manages(ItUnit.System);
+        var softwareStaff = actor.StaffUnits.Contains(ItUnit.Software);
+        var systemStaff = actor.StaffUnits.Contains(ItUnit.System);
+        return requests.Where(r =>
+            r.RequesterId == me
+            || (managesSoftware && r.ItUnit == ItUnit.Software)
+            || (managesSystem && r.ItUnit == ItUnit.System)
+            || (r.AssigneeId == me
+                && ((softwareStaff && r.ItUnit == ItUnit.Software) || (systemStaff && r.ItUnit == ItUnit.System))));
     }
 }

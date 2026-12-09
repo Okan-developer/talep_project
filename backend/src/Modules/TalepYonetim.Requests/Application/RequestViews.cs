@@ -20,10 +20,26 @@ public sealed record RequestSummaryView(
 /// </summary>
 public sealed record RequestPageView(RequestSummaryView[] Items, int Page, int PageSize, int TotalCount, bool HasAnyRequest);
 
-/// <summary>A history line of the request detail (spec 0004, R-8).</summary>
-public sealed record RequestHistoryView(DateTimeOffset OccurredAt, HistoryKind Kind, string ActorName, RequestStatus Status);
+/// <summary>
+/// A history line of the request detail (spec 0004, R-8). Assignment lines carry the assignee's name and, for a
+/// reassignment, the previous one's, as they were when it happened (spec 0010, R-6).
+/// </summary>
+public sealed record RequestHistoryView(
+    DateTimeOffset OccurredAt,
+    HistoryKind Kind,
+    string ActorName,
+    RequestStatus Status,
+    string? AssigneeName,
+    string? PreviousAssigneeName);
 
-/// <summary>The request detail (spec 0004, R-8).</summary>
+/// <summary>A user named on a request (spec 0010): their id and current name.</summary>
+public sealed record RequestPersonView(Guid Id, string Name);
+
+/// <summary>
+/// The request detail (spec 0004, R-8; spec 0010, R-4 / R-7 / R-8). <see cref="Version"/> is what an assignment
+/// sends back, so a request changed in the meantime is not overwritten; <see cref="CanAssign"/> says whether the
+/// viewer may assign it now (its unit's manager, in an assignable status).
+/// </summary>
 public sealed record RequestDetailView(
     string Number,
     string Title,
@@ -33,4 +49,24 @@ public sealed record RequestDetailView(
     Priority Priority,
     RequestStatus Status,
     DateTimeOffset CreatedAt,
+    RequestPersonView? Assignee,
+    uint Version,
+    bool CanAssign,
     RequestHistoryView[] History);
+
+/// <summary>A row of "Birim Talepleri" (spec 0010, R-3). <see cref="AssigneeName"/> is <c>null</c> when unassigned.</summary>
+public sealed record UnitRequestSummaryView(
+    string Number,
+    string Title,
+    string CategoryName,
+    string RequesterName,
+    Priority Priority,
+    RequestStatus Status,
+    string? AssigneeName,
+    DateTimeOffset CreatedAt);
+
+/// <summary>
+/// One page of "Birim Talepleri", newest first, 20 a page (spec 0010, R-3). <see cref="Unit"/> is the unit the
+/// viewer manages; <c>null</c> means they manage none, and the page is empty.
+/// </summary>
+public sealed record UnitRequestPageView(UnitRequestSummaryView[] Items, int Page, int PageSize, int TotalCount, ItUnit? Unit);

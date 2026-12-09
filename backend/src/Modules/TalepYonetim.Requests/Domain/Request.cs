@@ -2,12 +2,9 @@ using TalepYonetim.Catalog.Contracts;
 
 namespace TalepYonetim.Requests.Domain;
 
-/// <summary>Who does something to a request: the signed-in user's id and name.</summary>
-public sealed record Actor(Guid UserId, string FullName);
-
 /// <summary>
 /// A request to an IT unit (docs/domain.md: Talep). Its status changes only through its methods, never by
-/// assignment (docs/conventions.md, Data rules); spec 0004 has only the creation transition.
+/// assignment (docs/conventions.md, Data rules): creation (spec 0004) and assignment (spec 0010).
 /// </summary>
 public sealed class Request
 {
@@ -39,9 +36,21 @@ public sealed class Request
 
     public RequestStatus Status { get; private set; }
 
+    /// <summary>The IT staff member the request is assigned to (spec 0010, R-4); <c>null</c> until it is.</summary>
+    public Guid? AssigneeId { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>
+    /// The row version (PostgreSQL <c>xmin</c>): it changes on every write, so a change made by someone else since
+    /// the request was read is caught (docs/conventions.md, Data rules; spec 0010, R-7).
+    /// </summary>
+    public uint Version { get; private set; }
+
     public IReadOnlyList<RequestHistoryEntry> History => _history;
+
+    /// <summary>Whether the status lets the request be assigned or reassigned (spec 0010, R-4 / R-5; BR-2).</summary>
+    public bool AcceptsAssignment => Status is RequestStatus.ForwardedToUnit or RequestStatus.Assigned or RequestStatus.InProgress;
 
     /// <summary>
     /// Creates a request in the category's unit. A workflow without steps sends it straight to the unit
@@ -84,5 +93,47 @@ public sealed class Request
         request._history.Add(new RequestHistoryEntry(
             Guid.CreateVersion7(now), request.Id, now, requester.UserId, requester.FullName, HistoryKind.Created, request.Status));
         return request;
+    }
+
+    /// <summary>
+    /// Spec 0010, R-4 / R-5 (BR-2, BR-11): gives the request to <paramref name="assignee"/>. "Birime İletildi" →
+    /// "Atandı"; "Atandı" or "İşlemde" → "Atandı" with another person. Who may assign (the unit's manager) and
+    /// whom (the unit's active staff) the caller has checked; the status and the person are checked here.
+    /// </summary>
+    /// <param name="previousAssigneeName">The current assignee's name as it is now, for the history line.</param>
+    /// <returns><c>null</c> when assigned, otherwise why not; a refused call changes nothing.</returns>
+    public AssignmentRefusal? Assign(Assignee assignee, string? previousAssigneeName, Actor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(assignee);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!actor.Manages(ItUnit))
+        {
+            throw new InvalidOperationException("Only the request's unit manager assigns it.");
+        }
+
+        if (!AcceptsAssignment)
+        {
+            return AssignmentRefusal.StatusNotAssignable;
+        }
+
+        if (AssigneeId == assignee.UserId)
+        {
+            return AssignmentRefusal.SameAssignee;
+        }
+
+        var kind = AssigneeId is not null ? HistoryKind.Reassigned : HistoryKind.Assigned;
+        AssigneeId = assignee.UserId;
+        Status = RequestStatus.Assigned;
+        _history.Add(new RequestHistoryEntry(
+            Guid.CreateVersion7(now),
+            Id,
+            now,
+            actor.UserId,
+            actor.FullName,
+            kind,
+            Status,
+            assignee.FullName,
+            kind == HistoryKind.Reassigned ? previousAssigneeName ?? string.Empty : null));
+        return null;
     }
 }

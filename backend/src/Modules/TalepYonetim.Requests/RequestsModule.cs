@@ -29,6 +29,10 @@ public static class RequestsModule
         services.AddScoped<CreateRequestHandler>();
         services.AddScoped<MyRequestsQuery>();
         services.AddScoped<RequestDetailQuery>();
+        services.AddScoped<ActorResolver>(); // spec 0010
+        services.AddScoped<UnitRequestsQuery>();
+        services.AddScoped<AssignableStaffQuery>();
+        services.AddScoped<AssignRequestHandler>();
         return services;
     }
 
