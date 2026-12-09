@@ -13,6 +13,7 @@ import { useRequest } from './api';
 import { AssignmentSection } from './AssignmentSection';
 import type { CreatedState } from './NewRequestPage';
 import { PriorityText, StatusText } from './RequestBadges';
+import { WorkSection } from './WorkSection';
 
 function isCreatedState(state: unknown): state is CreatedState {
   return typeof state === 'object' && state !== null && 'created' in state;
@@ -44,7 +45,10 @@ function historyText(line: RequestDetail['history'][number]) {
   return tr.requests.historyKinds[line.kind];
 }
 
-/** Spec 0004, R-8 and User experience: Talep detayı; spec 0010: the assignee and the "Atama" part. */
+/**
+ * Spec 0004, R-8 and User experience: Talep detayı; spec 0010: the assignee and the "Atama" part; spec 0011:
+ * the assignee's "İşlem" part.
+ */
 export function RequestDetailPage() {
   const { requestNumber = '' } = useParams();
   const created = useCreatedNote(requestNumber);
@@ -53,6 +57,13 @@ export function RequestDetailPage() {
   // Whether the request was on screen: a "not found" that then replaces it takes the focus (review 2 L-1).
   const [shown, setShown] = useState(false);
   if (request.data && !shown) setShown(true);
+  // Once the assignee could act, the "İşlem" part stays to show the result of the last step (spec 0011, G2),
+  // but only while that person is still the assignee: reassigned to someone else, it goes (review 1 M-1).
+  const canWork = !!request.data && (request.data.canStartWork || request.data.canComplete);
+  const assigneeId = request.data?.assignee?.id ?? null;
+  const [workedFor, setWorkedFor] = useState<string | null>(null);
+  if (canWork && assigneeId !== workedFor) setWorkedFor(assigneeId);
+  const showWork = canWork || (workedFor !== null && workedFor === assigneeId);
 
   if (request.isPending) {
     return (
@@ -113,6 +124,7 @@ export function RequestDetailPage() {
       </Card>
 
       {detail.canAssign && <AssignmentSection request={detail} />}
+      {showWork && <WorkSection request={detail} />}
 
       <Card aria-labelledby="request-history-title">
         <CardHeader>

@@ -60,6 +60,8 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
         request.AssigneeId is { } id ? new RequestPersonView(id, assigneeName ?? string.Empty) : null,
         request.Version,
         actor.Manages(request.ItUnit) && request.AcceptsAssignment,
+        request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.InProgress,
+        request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.Completed,
         request.History
             .OrderBy(h => h.OccurredAt)
             .ThenBy(h => h.Id)

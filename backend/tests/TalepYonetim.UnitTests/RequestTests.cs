@@ -112,6 +112,93 @@ public sealed class RequestTests
         return request.AcceptsAssignment;
     }
 
+    // spec 0011: the assignee's work (R-2…R-4, BR-2, BR-12)
+    private static readonly Actor AyseAtWork = new(Ayse.UserId, Ayse.FullName) { StaffUnits = [ItUnit.System] };
+
+    [Fact]
+    public void ChangeWorkStatus_AssignedToInProgress_ThenCompleted_RecordsEachStep()
+    {
+        var request = AssignedToAyse();
+        var started = Now.AddHours(1);
+
+        request.ChangeWorkStatus(RequestStatus.InProgress, AyseAtWork, started).ShouldBeNull();
+
+        request.Status.ShouldBe(RequestStatus.InProgress);
+        var line = request.History[^1];
+        line.Kind.ShouldBe(HistoryKind.Started);
+        line.Status.ShouldBe(RequestStatus.InProgress);
+        line.ActorUserId.ShouldBe(Ayse.UserId);
+        line.ActorName.ShouldBe("Ayşe Yılmaz");
+        line.OccurredAt.ShouldBe(started);
+
+        request.ChangeWorkStatus(RequestStatus.Completed, AyseAtWork, started.AddHours(2)).ShouldBeNull();
+
+        request.Status.ShouldBe(RequestStatus.Completed);
+        request.History[^1].Kind.ShouldBe(HistoryKind.Completed);
+        request.History[^1].Status.ShouldBe(RequestStatus.Completed);
+        request.AssigneeId.ShouldBe(Ayse.UserId);
+    }
+
+    [Theory]
+    [InlineData(RequestStatus.Assigned, RequestStatus.Completed)]
+    [InlineData(RequestStatus.Assigned, RequestStatus.Assigned)]
+    [InlineData(RequestStatus.InProgress, RequestStatus.InProgress)]
+    [InlineData(RequestStatus.InProgress, RequestStatus.Assigned)]
+    [InlineData(RequestStatus.Completed, RequestStatus.InProgress)]
+    [InlineData(RequestStatus.Completed, RequestStatus.Completed)]
+    [InlineData(RequestStatus.ForwardedToUnit, RequestStatus.InProgress)]
+    [InlineData(RequestStatus.Closed, RequestStatus.Completed)]
+    [InlineData(RequestStatus.Rejected, RequestStatus.InProgress)]
+    [InlineData(RequestStatus.Cancelled, RequestStatus.Completed)]
+    [InlineData(RequestStatus.AwaitingInformation, RequestStatus.InProgress)]
+    [InlineData(RequestStatus.PendingApproval, RequestStatus.InProgress)]
+    public void ChangeWorkStatus_AnyOtherMove_IsRefused_AndChangesNothing(RequestStatus from, RequestStatus target)
+    {
+        var request = AssignedToAyse();
+        typeof(Request).GetProperty(nameof(Request.Status))!.SetValue(request, from);
+        var lines = request.History.Count;
+
+        request.ChangeWorkStatus(target, AyseAtWork, Now).ShouldBe(WorkStatusRefusal.TransitionNotAllowed);
+
+        request.Status.ShouldBe(from);
+        request.History.Count.ShouldBe(lines);
+    }
+
+    [Fact]
+    public void ChangeWorkStatus_ByAnyoneButTheAssignee_StillStaffOfTheUnit_Throws()
+    {
+        var request = AssignedToAyse();
+        var bora = new Actor(Bora.UserId, Bora.FullName) { StaffUnits = [ItUnit.System] };
+        var ayseNoLongerStaff = new Actor(Ayse.UserId, Ayse.FullName);
+        var ayseInTheOtherUnit = new Actor(Ayse.UserId, Ayse.FullName) { StaffUnits = [ItUnit.Software] };
+
+        Should.Throw<InvalidOperationException>(() => request.ChangeWorkStatus(RequestStatus.InProgress, bora, Now));
+        Should.Throw<InvalidOperationException>(() => request.ChangeWorkStatus(RequestStatus.InProgress, SystemManager, Now));
+        Should.Throw<InvalidOperationException>(() => request.ChangeWorkStatus(RequestStatus.InProgress, Requester, Now));
+        Should.Throw<InvalidOperationException>(() => request.ChangeWorkStatus(RequestStatus.InProgress, ayseNoLongerStaff, Now));
+        Should.Throw<InvalidOperationException>(() => request.ChangeWorkStatus(RequestStatus.InProgress, ayseInTheOtherUnit, Now));
+        request.Status.ShouldBe(RequestStatus.Assigned);
+    }
+
+    [Fact]
+    public void NextWorkStatus_OnlyFromAssignedAndInProgress() =>
+        Enum.GetValues<RequestStatus>().Where(s => NextIn(s) is not null).ShouldBe(
+            [RequestStatus.Assigned, RequestStatus.InProgress]);
+
+    private static RequestStatus? NextIn(RequestStatus status)
+    {
+        var request = NewRequest();
+        typeof(Request).GetProperty(nameof(Request.Status))!.SetValue(request, status);
+        return request.NextWorkStatus;
+    }
+
+    private static Request AssignedToAyse()
+    {
+        var request = NewRequest();
+        request.Assign(Ayse, null, SystemManager, Now).ShouldBeNull();
+        return request;
+    }
+
     private static Request NewRequest() =>
         Request.Create(new RequestNumber(2026, 1), Direct, Priority.Low, "Başlık", "Yeterince uzun açıklama", Requester, Department, Now);
 }

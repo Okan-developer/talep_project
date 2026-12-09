@@ -92,7 +92,7 @@ public sealed class AssignConcurrencyTests(PostgresFixture postgres) : IClassFix
 
         var first = RequestApi.AssignAsync(client, scene.Manager.Token, number, scene.Ayse.Id, version);
         var second = RequestApi.AssignAsync(client, secondManager, number, scene.Bora.Id, version);
-        await WaitForLockWaitersAsync(connectionString, 2, ct);
+        await RequestApi.WaitForLockWaitersAsync(connectionString, 2, ct);
         await hold.CommitAsync(ct); // releases the row without changing it
 
         var responses = await Task.WhenAll(first, second);
@@ -114,25 +114,6 @@ public sealed class AssignConcurrencyTests(PostgresFixture postgres) : IClassFix
             {
                 response.Dispose();
             }
-        }
-    }
-
-    /// <summary>Waits until <paramref name="count"/> sessions of this database wait on a lock.</summary>
-    private static async Task WaitForLockWaitersAsync(string connectionString, int count, CancellationToken ct)
-    {
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
-        while (true)
-        {
-            var waiting = await RequestApi.ScalarAsync<long>(
-                connectionString,
-                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'");
-            if (waiting >= count)
-            {
-                return;
-            }
-
-            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, $"timed out waiting for {count} lock waiters");
-            await Task.Delay(50, ct);
         }
     }
 }

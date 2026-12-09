@@ -1,6 +1,8 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type {
+  AssignedRequestPage,
+  AssignedRequestSummary,
   AuthSession,
   Category,
   CreatedUser,
@@ -46,6 +48,9 @@ export const requestUrl = '*/api/requests/:number';
 export const unitRequestsUrl = '*/api/requests/unit';
 export const assignableStaffUrl = '*/api/requests/:number/assignable-staff';
 export const assignmentUrl = '*/api/requests/:number/assignment';
+// spec 0011
+export const assignedToMeUrl = '*/api/requests/assigned-to-me';
+export const changeStatusUrl = '*/api/requests/:number/status';
 
 // spec 0005
 export const usersUrl = '*/api/admin/users';
@@ -147,6 +152,8 @@ export function requestDetail(overrides: Partial<RequestDetail> = {}): RequestDe
     assignee: null,
     version: 7,
     canAssign: false,
+    canStartWork: false,
+    canComplete: false,
     history: [
       {
         occurredAt: '2026-11-30T11:05:00Z',
@@ -246,6 +253,37 @@ export function unitRequestsResponse(
       pageSize: 20,
       totalCount: all.length,
       unit,
+    };
+    return HttpResponse.json(body);
+  });
+}
+
+/** `count` requests assigned to the user, newest first, as rows of "Bana Atanan İşler" (spec 0011, R-1). */
+export function assignedSummaries(count: number): AssignedRequestSummary[] {
+  return Array.from({ length: count }, (_, i) => {
+    const n = count - i;
+    return {
+      number: `TLP-2026-${String(n).padStart(6, '0')}`,
+      title: `Atanan talep ${n}`,
+      categoryName: 'Hata Bildirimi',
+      requesterName: 'Rana Talep',
+      priority: 'medium',
+      status: 'assigned',
+      createdAt: new Date(Date.UTC(2026, 10, 30, 8, n)).toISOString(),
+    };
+  });
+}
+
+/** A server that pages the user's assigned `rows` 20 at a time (spec 0011, R-1). */
+export function assignedToMeResponse(rows: () => AssignedRequestSummary[]) {
+  return http.get(assignedToMeUrl, ({ request }) => {
+    const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    const all = rows();
+    const body: AssignedRequestPage = {
+      items: all.slice((page - 1) * 20, page * 20),
+      page,
+      pageSize: 20,
+      totalCount: all.length,
     };
     return HttpResponse.json(body);
   });

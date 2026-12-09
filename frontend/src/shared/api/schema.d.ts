@@ -324,6 +324,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/assigned-to-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetAssignedToMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{number}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ChangeRequestStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -335,6 +367,25 @@ export interface components {
             id: string;
             fullName: string;
             email: string;
+        };
+        AssignedRequestPageView: {
+            items: components["schemas"]["AssignedRequestSummaryView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
+        AssignedRequestSummaryView: {
+            number: string;
+            title: string;
+            categoryName: string;
+            requesterName: string;
+            priority: components["schemas"]["Priority"];
+            status: components["schemas"]["RequestStatus"];
+            /** Format: date-time */
+            createdAt: string;
         };
         AssignRequestInput: {
             /** Format: uuid */
@@ -358,6 +409,11 @@ export interface components {
             currentPassword: null | string;
             newPassword: null | string;
             newPasswordConfirmation: null | string;
+        };
+        ChangeStatusInput: {
+            status: null | string;
+            /** Format: uint32 */
+            version: null | number;
         };
         CreatedUserView: {
             /** Format: uuid */
@@ -402,7 +458,7 @@ export interface components {
             name: string;
         };
         /** @enum {unknown} */
-        HistoryKind: "created" | "assigned" | "reassigned";
+        HistoryKind: "created" | "assigned" | "reassigned" | "started" | "completed";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -444,6 +500,8 @@ export interface components {
             /** Format: uint32 */
             version: number;
             canAssign: boolean;
+            canStartWork: boolean;
+            canComplete: boolean;
             history: components["schemas"]["RequestHistoryView"][];
         };
         RequestHistoryView: {
@@ -1143,6 +1201,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssignRequestInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetAssignedToMe: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedRequestPageView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ChangeRequestStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeStatusInput"];
             };
         };
         responses: {

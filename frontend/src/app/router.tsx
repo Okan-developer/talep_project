@@ -4,6 +4,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
 import { ForcedPasswordChangePage } from '@/features/profile/ForcedPasswordChangePage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
+import { AssignedToMePage } from '@/features/requests/AssignedToMePage';
 import { MyRequestsPage } from '@/features/requests/MyRequestsPage';
 import { NewRequestPage } from '@/features/requests/NewRequestPage';
 import { RequestDetailPage } from '@/features/requests/RequestDetailPage';
@@ -24,6 +25,7 @@ export const screens: Record<string, ReactNode> = {
   '/taleplerim': <MyRequestsPage />, // spec 0004
   '/talepler/yeni': <NewRequestPage />, // spec 0004
   '/birim-talepleri': <UnitRequestsPage />, // spec 0010
+  '/bana-atananlar': <AssignedToMePage />, // spec 0011
   '/yonetim/kullanicilar': <UsersPage />, // spec 0005
   [PROFILE_PATH]: <ProfilePage />, // spec 0007
 };

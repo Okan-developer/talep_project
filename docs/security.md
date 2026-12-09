@@ -81,6 +81,11 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
   - Atama (spec 0010): yalnızca talebin biriminin yöneticisi atar. Talebi göremeyen 404, görüp
     atayamayan (talep sahibi, atanan personel) 403 alır. Atanan kişinin birimin aktif personeli
     olduğu sunucuda, atama anında yeniden kontrol edilir.
+  - Durum değişikliği (spec 0011): İşlemde ve Tamamlandı geçişlerini yalnızca talebin şu anki
+    atanan kişisi, o birimin personeli olarak yapar (BR-12). Talebi göremeyen (eski personel,
+    rolü kaldırılan personel, başka personel, Admin) 404; görüp atanan olmayan (talep sahibi,
+    birim yöneticisi) 403 alır. Bana Atanan İşler `assignments.view_own` iznine bağlıdır ve
+    aynı görünürlük filtresinden geçer.
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
   - Bir kaydın varlığı, görme yetkisi olmayana 404 ile gizlenir; görebilen ama işlem yetkisi
     olmayana 403 döner.

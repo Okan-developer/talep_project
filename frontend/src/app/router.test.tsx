@@ -6,6 +6,8 @@ import { screens } from '@/app/router';
 import { expireSession } from '@/shared/auth/session';
 import { allMenuUser, renderApp } from '@/test/renderApp';
 import {
+  assignedSummaries,
+  assignedToMeResponse,
   healthyStatus,
   loginUrl,
   myRequestsResponse,
@@ -311,6 +313,34 @@ describe('Birim Talepleri routing (spec 0010, AC-2)', () => {
         screen.getByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
       ).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Birim Talepleri' })).not.toBeInTheDocument();
+    },
+  );
+});
+
+describe('Bana Atanan İşler routing (spec 0011, AC-2)', () => {
+  it('a staff member opens "Bana Atanan İşler" from the menu', async () => {
+    server.use(assignedToMeResponse(() => assignedSummaries(1)));
+    const { user, router } = renderApp('/', { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+
+    await user.click(screen.getByRole('link', { name: 'Bana Atanan İşler' }));
+
+    expect(router.state.location.pathname).toBe('/bana-atananlar');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Bana Atanan İşler' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Bana Atanan İşler' })).toBeInTheDocument();
+    expect(screen.queryByText('Bu ekran hazırlanıyor')).not.toBeInTheDocument();
+  });
+
+  it.each([['Requester'], ['DepartmentManager'], ['Admin']])(
+    'a %s does not see it in the menu, and its address says "yetki yok"',
+    async (role) => {
+      renderApp('/bana-atananlar', { user: userWith([role]) });
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Bana Atanan İşler' })).not.toBeInTheDocument();
     },
   );
 });

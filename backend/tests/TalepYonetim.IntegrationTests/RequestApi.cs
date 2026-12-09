@@ -16,6 +16,7 @@ public static class RequestApi
     public const string RequestsPath = "/api/requests";
     public const string MinePath = "/api/requests/mine";
     public const string UnitPath = "/api/requests/unit";
+    public const string AssignedPath = "/api/requests/assigned-to-me";
 
     /// <summary>The seeded "BT Yazılım" and "BT Sistem" departments (spec 0010, R-1).</summary>
     public static readonly Guid ItSoftware = Guid.Parse("019aa000-0000-7000-8000-000000000005");
@@ -157,6 +158,33 @@ public static class RequestApi
         command.Parameters.AddWithValue("assignee", (object?)assigneeId ?? DBNull.Value);
         command.Parameters.AddWithValue("number", number);
         (await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+    }
+
+    /// <summary>POSTs a status change (spec 0011) with an explicit version.</summary>
+    public static Task<HttpResponseMessage> ChangeStatusAsync(HttpClient client, string token, string number, string? status, uint? version) =>
+        UserAdminApi.SendAsync(client, HttpMethod.Post, $"{RequestsPath}/{number}/status", token, new { status, version });
+
+    /// <summary>Reads the current version as <paramref name="token"/>'s user, then changes the status with it.</summary>
+    public static async Task<HttpResponseMessage> ChangeStatusFreshAsync(HttpClient client, string token, string number, string status) =>
+        await ChangeStatusAsync(client, token, number, status, await VersionOfAsync(client, token, number));
+
+    /// <summary>Waits until <paramref name="count"/> sessions of this database wait on a lock.</summary>
+    public static async Task WaitForLockWaitersAsync(string connectionString, int count, CancellationToken ct)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            var waiting = await RequestApi.ScalarAsync<long>(
+                connectionString,
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'");
+            if (waiting >= count)
+            {
+                return;
+            }
+
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, $"timed out waiting for {count} lock waiters");
+            await Task.Delay(50, ct);
+        }
     }
 
     /// <summary>The numbers of a list page, in order.</summary>

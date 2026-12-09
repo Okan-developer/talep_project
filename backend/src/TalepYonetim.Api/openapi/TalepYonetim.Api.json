@@ -776,6 +776,96 @@
           }
         }
       }
+    },
+    "/api/requests/assigned-to-me": {
+      "get": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "GetAssignedToMe",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignedRequestPageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{number}/status": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "ChangeRequestStatus",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeStatusInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -802,6 +892,71 @@
           },
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "AssignedRequestPageView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignedRequestSummaryView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AssignedRequestSummaryView": {
+        "required": [
+          "number",
+          "title",
+          "categoryName",
+          "requesterName",
+          "priority",
+          "status",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "requesterName": {
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -893,6 +1048,28 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ChangeStatusInput": {
+        "required": [
+          "status",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
           }
         }
       },
@@ -1090,7 +1267,9 @@
         "enum": [
           "created",
           "assigned",
-          "reassigned"
+          "reassigned",
+          "started",
+          "completed"
         ]
       },
       "HttpValidationProblemDetails": {
@@ -1226,6 +1405,8 @@
           "assignee",
           "version",
           "canAssign",
+          "canStartWork",
+          "canComplete",
           "history"
         ],
         "type": "object",
@@ -1270,6 +1451,12 @@
             "format": "uint32"
           },
           "canAssign": {
+            "type": "boolean"
+          },
+          "canStartWork": {
+            "type": "boolean"
+          },
+          "canComplete": {
             "type": "boolean"
           },
           "history": {

@@ -93,10 +93,10 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AssigneeId");
-
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("AssigneeId", "CreatedAt");
 
                     b.HasIndex("ItUnit", "CreatedAt");
 

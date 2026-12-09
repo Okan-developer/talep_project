@@ -2,7 +2,8 @@ using TalepYonetim.SharedKernel;
 
 namespace TalepYonetim.Requests.Application;
 
-/// <summary>Turkish business errors of request assignment (spec 0010; docs/conventions.md, Error handling).</summary>
+/// <summary>Turkish business errors of request assignment (spec 0010) and the assignee's work (spec 0011)
+/// (docs/conventions.md, Error handling).</summary>
 public static class RequestErrors
 {
     public const string NotAllowedTitle = "Yetki yok";
@@ -22,4 +23,10 @@ public static class RequestErrors
 
     /// <summary>R-5 / BR-2: the status does not allow an assignment.</summary>
     public const string StatusNotAssignable = "Talep bu durumda atanamaz.";
+
+    /// <summary>Spec 0011, R-4: the user sees the request but is not the assignee working on it.</summary>
+    public static readonly Error StatusChangeNotAllowed = new("status_change_not_allowed", "Bu talebin durumunu değiştirme yetkiniz yok.");
+
+    /// <summary>Spec 0011, R-4 / G3 (BR-2): only Atandı → İşlemde and İşlemde → Tamamlandı exist.</summary>
+    public const string TransitionNotAllowed = "Talep bu durumda bu işlem yapılamaz.";
 }

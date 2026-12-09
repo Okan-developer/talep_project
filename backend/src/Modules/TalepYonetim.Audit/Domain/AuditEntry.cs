@@ -6,6 +6,7 @@ namespace TalepYonetim.Audit.Domain;
 /// </summary>
 public sealed class AuditEntry
 {
+    /// <summary>A request's status was set: its first status on creation (spec 0004), the assignee's steps (spec 0011).</summary>
     public const string RequestStatusChanged = "RequestStatusChanged";
 
     /// <summary>A request was assigned or reassigned (spec 0010, R-6).</summary>

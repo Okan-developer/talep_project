@@ -99,8 +99,11 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
   Liste, detay, dashboard, rapor ve Excel çıktısı aynı görünürlük kuralına tabidir.
 
 ### Talep durum geçişleri (taslak — ilk onay/iş akışı spec'i kesinleştirir)
-Uygulanan geçişler: oluşturma (spec 0004) ve atama, yeniden atama (spec 0010). Aynı kişiye yeniden
-atama reddedilir; atanan personel sonradan pasifleşse de talep atanmış kalır.
+Uygulanan geçişler: oluşturma (spec 0004); atama, yeniden atama (spec 0010); Atandı → İşlemde ve
+İşlemde → Tamamlandı (spec 0011). Aynı kişiye yeniden atama reddedilir; atanan personel sonradan
+pasifleşse de talep atanmış kalır. İşlemde ve Tamamlandı geçişlerini yalnızca talebin şu anki,
+hâlâ biriminin personeli olan atanan kişisi yapar (BR-12). İşlemde'den Atandı'ya dönüş yalnızca
+yeniden atamayla olur; Tamamlandı'dan yeniden açma yoktur.
 
 | Kaynak | Hedef | Tetikleyen |
 |---|---|---|
