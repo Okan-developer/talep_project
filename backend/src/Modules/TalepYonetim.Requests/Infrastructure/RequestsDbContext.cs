@@ -42,7 +42,7 @@ public sealed class RequestsDbContext(DbContextOptions<RequestsDbContext> option
             request.Property(r => r.Status).HasConversion<string>().HasMaxLength(30);
             request.HasIndex(r => new { r.RequesterId, r.CreatedAt });
             request.HasIndex(r => new { r.ItUnit, r.CreatedAt }); // spec 0010: Birim Talepleri
-            request.HasIndex(r => r.AssigneeId);
+            request.HasIndex(r => new { r.AssigneeId, r.CreatedAt }); // spec 0011: Bana Atanan İşler
             // optimistic concurrency on PostgreSQL's xmin (docs/conventions.md, Data rules; spec 0010, R-7)
             request.Property(r => r.Version).HasColumnName(RowVersionColumn).IsRowVersion();
             request.HasMany(r => r.History).WithOne().HasForeignKey(h => h.RequestId).OnDelete(DeleteBehavior.Cascade);

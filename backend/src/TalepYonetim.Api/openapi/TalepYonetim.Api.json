@@ -1090,7 +1090,9 @@
         "enum": [
           "created",
           "assigned",
-          "reassigned"
+          "reassigned",
+          "started",
+          "completed"
         ]
       },
       "HttpValidationProblemDetails": {
