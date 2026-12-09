@@ -130,6 +130,7 @@ export function useUnitRequests(page: number) {
 
 /** The active staff a request can be assigned to, in the server's order (spec 0010, R-4). */
 export function useAssignableStaff(number: string) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: [...requestsQueryKey, 'assignable-staff', number],
     queryFn: async ({ signal }): Promise<AssignableStaff[]> => {
@@ -139,6 +140,11 @@ export function useAssignableStaff(number: string) {
           signal: s,
         }),
       );
+      // 404 / 403: the user no longer sees the request or may no longer assign it (R-1): the request is
+      // read again, so the detail shows what is true now instead of "the server cannot be reached"
+      // (review 2 I-1)
+      if (response.status === 404 || response.status === 403)
+        void queryClient.invalidateQueries({ queryKey: [...requestsQueryKey, 'detail', number] });
       if (!response.ok || !data) throw new Error(`Assignable staff failed (${response.status})`);
       return data;
     },

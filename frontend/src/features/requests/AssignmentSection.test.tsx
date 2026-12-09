@@ -262,6 +262,34 @@ describe('AssignmentSection (spec 0010)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('a staff list refused with 404 reads the request again, and the detail says "Talep bulunamadı" (review 2 I-1)', async () => {
+    let hidden = false;
+    scene();
+    server.use(
+      http.get(assignableStaffUrl, () => {
+        hidden = true;
+        return problem(404, {
+          status: 404,
+          title: 'Talep bulunamadı',
+          detail: 'Talep bulunamadı.',
+        });
+      }),
+      http.get(requestUrl, () =>
+        hidden
+          ? problem(404, { status: 404, title: 'Talep bulunamadı', detail: 'Talep bulunamadı.' })
+          : undefined,
+      ),
+    );
+    renderApp(path, { user: manager });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Talep bulunamadı' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Personel listesi alınamadı. Sunucuya şu anda ulaşılamıyor.'),
+    ).not.toBeInTheDocument();
+  });
+
   it('AC-10: unreachable server: a Turkish error whose retry button takes the focus and sends again', async () => {
     let down = true;
     const calls = scene({ answer: () => (down ? HttpResponse.error() : undefined) });
