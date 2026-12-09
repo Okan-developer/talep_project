@@ -41,8 +41,10 @@ public sealed class RequestsDbContext(DbContextOptions<RequestsDbContext> option
             request.Property(r => r.Priority).HasConversion<string>().HasMaxLength(20);
             request.Property(r => r.Status).HasConversion<string>().HasMaxLength(30);
             request.HasIndex(r => new { r.RequesterId, r.CreatedAt });
-            // optimistic concurrency on PostgreSQL's xmin (docs/conventions.md, Data rules)
-            request.Property<uint>("Version").HasColumnName(RowVersionColumn).IsRowVersion();
+            request.HasIndex(r => new { r.ItUnit, r.CreatedAt }); // spec 0010: Birim Talepleri
+            request.HasIndex(r => r.AssigneeId);
+            // optimistic concurrency on PostgreSQL's xmin (docs/conventions.md, Data rules; spec 0010, R-7)
+            request.Property(r => r.Version).HasColumnName(RowVersionColumn).IsRowVersion();
             request.HasMany(r => r.History).WithOne().HasForeignKey(h => h.RequestId).OnDelete(DeleteBehavior.Cascade);
             request.Navigation(r => r.History).HasField("_history").UsePropertyAccessMode(PropertyAccessMode.Field);
         });
@@ -55,6 +57,8 @@ public sealed class RequestsDbContext(DbContextOptions<RequestsDbContext> option
             entry.Property(h => h.ActorName).HasMaxLength(200).IsRequired();
             entry.Property(h => h.Kind).HasConversion<string>().HasMaxLength(30);
             entry.Property(h => h.Status).HasConversion<string>().HasMaxLength(30);
+            entry.Property(h => h.AssigneeName).HasMaxLength(200);
+            entry.Property(h => h.PreviousAssigneeName).HasMaxLength(200);
         });
 
         modelBuilder.Entity<RequestNumberCounter>(counter =>

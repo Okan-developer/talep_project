@@ -29,6 +29,7 @@ public static class IdentityModule
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", IdentityDbContext.Schema)));
         services.AddScoped<IDepartmentDirectory, DepartmentDirectory>();
         services.AddScoped<IUserDirectory, UserDirectory>(); // spec 0004: the requester's department
+        services.AddScoped<IItUnitDirectory, ItUnitDirectory>(); // spec 0010: IT unit membership (R-1)
 
         services.TryAddTimeProvider();
         services

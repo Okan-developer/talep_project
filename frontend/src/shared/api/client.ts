@@ -35,6 +35,10 @@ export type RequestSummary = components['schemas']['RequestSummaryView'];
 export type RequestPage = components['schemas']['RequestPageView'];
 export type RequestDetail = components['schemas']['RequestDetailView'];
 export type CreateRequestInput = components['schemas']['CreateRequestInput'];
+// spec 0010
+export type UnitRequestSummary = components['schemas']['UnitRequestSummaryView'];
+export type UnitRequestPage = components['schemas']['UnitRequestPageView'];
+export type AssignableStaff = components['schemas']['AssignableStaffView'];
 export type UserSummary = components['schemas']['UserSummaryView'];
 export type UserPage = components['schemas']['UserPageView'];
 export type UserDetail = components['schemas']['UserDetailView'];

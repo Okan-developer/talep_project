@@ -40,8 +40,10 @@ public sealed class MyRequestsQuery(RequestsDbContext db, ICategoryCatalog categ
         ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
 
         // The visibility filter comes first: the status and the search only ever narrow the user's own
-        // requests, so no combination reaches another user's (spec 0009, R-6).
-        var mine = db.Requests.AsNoTracking().VisibleTo(actor);
+        // requests, so no combination reaches another user's (spec 0009, R-6). "Taleplerim" lists the requests
+        // the user created, whatever else their roles let them see (spec 0010, R-2; spec 0009, AC-8).
+        var me = actor.UserId;
+        var mine = db.Requests.AsNoTracking().VisibleTo(actor).Where(r => r.RequesterId == me);
         var matching = Filtered(mine, filter);
         var total = await matching.CountAsync(cancellationToken);
         var hasAny = filter.IsEmpty ? total > 0 : await mine.AnyAsync(cancellationToken);

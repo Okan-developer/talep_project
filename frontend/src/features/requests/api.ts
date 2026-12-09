@@ -2,10 +2,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   apiClient,
   withTimeout,
+  type AssignableStaff,
   type Category,
   type CreateRequestInput,
   type RequestDetail,
   type RequestPage,
+  type UnitRequestPage,
 } from '@/shared/api/client';
 import type { MyRequestsFilters } from './myRequestsFilters';
 
@@ -107,6 +109,105 @@ export function useCreateRequest() {
       // the new request shows at the top of "Taleplerim" without a manual reload (G6)
       if (outcome.kind === 'created')
         await queryClient.invalidateQueries({ queryKey: requestsQueryKey });
+    },
+  });
+}
+
+/** One page of the requests of the unit the user manages, newest first (spec 0010, R-3). */
+export function useUnitRequests(page: number) {
+  return useQuery({
+    queryKey: [...requestsQueryKey, 'unit', { page }],
+    queryFn: async ({ signal }): Promise<UnitRequestPage> => {
+      const { data, response } = await call(signal, (s) =>
+        apiClient.GET('/api/requests/unit', { params: { query: { page } }, signal: s }),
+      );
+      if (!response.ok || !data) throw new Error(`Unit requests failed (${response.status})`);
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The active staff a request can be assigned to, in the server's order (spec 0010, R-4). */
+export function useAssignableStaff(number: string) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: [...requestsQueryKey, 'assignable-staff', number],
+    queryFn: async ({ signal }): Promise<AssignableStaff[]> => {
+      const { data, response } = await call(signal, (s) =>
+        apiClient.GET('/api/requests/{number}/assignable-staff', {
+          params: { path: { number } },
+          signal: s,
+        }),
+      );
+      // 404 / 403: the user no longer sees the request or may no longer assign it (R-1): the request is
+      // read again, so the detail shows what is true now instead of "the server cannot be reached"
+      // (review 2 I-1)
+      if (response.status === 404 || response.status === 403)
+        void queryClient.invalidateQueries({ queryKey: [...requestsQueryKey, 'detail', number] });
+      if (!response.ok || !data) throw new Error(`Assignable staff failed (${response.status})`);
+      return data;
+    },
+  });
+}
+
+export type AssignOutcome =
+  | { kind: 'assigned'; request: RequestDetail }
+  /** The server refused it with a message for the user (the person, the status). */
+  | { kind: 'refused'; message: string }
+  /** The request changed since the screen read it (spec 0010, R-7). */
+  | { kind: 'changed'; message: string }
+  | { kind: 'failed' };
+
+function firstError(errors: unknown): string | undefined {
+  if (typeof errors !== 'object' || errors === null) return undefined;
+  for (const messages of Object.values(errors as Record<string, unknown>)) {
+    if (Array.isArray(messages) && typeof messages[0] === 'string') return messages[0];
+  }
+  return undefined;
+}
+
+/**
+ * Assigns or reassigns a request with the version the screen shows (spec 0010, R-4 / R-7). Whatever the
+ * outcome, the request, its lists and the staff list are read again, so the screen shows what is true now.
+ */
+export function useAssignRequest(number: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { assigneeId: string; version: number }): Promise<AssignOutcome> => {
+      try {
+        const timeout = withTimeout(undefined);
+        const { data, error, response } = await timeout
+          .race(
+            apiClient.POST('/api/requests/{number}/assignment', {
+              params: { path: { number } },
+              body: input,
+              signal: timeout.signal,
+            }),
+          )
+          .finally(() => timeout.dispose());
+        if (response.ok && data) return { kind: 'assigned', request: data };
+        const problem = (error ?? {}) as { detail?: string; errors?: unknown };
+        if (response.status === 409 && problem.detail)
+          return { kind: 'changed', message: problem.detail };
+        const message = firstError(problem.errors) ?? problem.detail;
+        // 404: the user no longer sees the request (a role or department changed meanwhile, R-1); it is
+        // read again and the detail says so, rather than "the server cannot be reached" (review 1 L-2)
+        if ([400, 403, 404].includes(response.status) && message)
+          return { kind: 'refused', message };
+        return { kind: 'failed' };
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    onSuccess: async (outcome) => {
+      if (outcome.kind === 'assigned')
+        queryClient.setQueryData([...requestsQueryKey, 'detail', number], outcome.request);
+      if (outcome.kind === 'failed') return;
+      await queryClient.invalidateQueries({
+        queryKey: requestsQueryKey,
+        predicate: (query) => outcome.kind !== 'assigned' || query.queryKey[1] !== 'detail',
+      });
     },
   });
 }

@@ -1,0 +1,14 @@
+namespace TalepYonetim.Requests.Domain;
+
+/// <summary>The person a request is assigned to: an active staff member of its unit (spec 0010, R-4).</summary>
+public sealed record Assignee(Guid UserId, string FullName);
+
+/// <summary>Why <see cref="Request.Assign"/> refused (spec 0010, R-5).</summary>
+public enum AssignmentRefusal
+{
+    /// <summary>The status is not "Birime İletildi", "Atandı" or "İşlemde" (BR-2).</summary>
+    StatusNotAssignable,
+
+    /// <summary>The request is already assigned to that person.</summary>
+    SameAssignee,
+}

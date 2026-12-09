@@ -294,6 +294,14 @@
           "Microsoft.IdentityModel.Tokens": "8.19.2"
         }
       },
+      "talepyonetim.catalog": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "TalepYonetim.SharedKernel": "[1.0.0, )"
+        }
+      },
       "talepyonetim.sharedkernel": {
         "type": "Project"
       }

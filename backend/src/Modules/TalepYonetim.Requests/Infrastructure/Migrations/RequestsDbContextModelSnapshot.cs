@@ -29,6 +29,10 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AssigneeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignee_id");
+
                     b.Property<Guid>("CategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
@@ -89,8 +93,12 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssigneeId");
+
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("ItUnit", "CreatedAt");
 
                     b.HasIndex("RequesterId", "CreatedAt");
 
@@ -113,6 +121,11 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("actor_user_id");
 
+                    b.Property<string>("AssigneeName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("assignee_name");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -122,6 +135,11 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
+
+                    b.Property<string>("PreviousAssigneeName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("previous_assignee_name");
 
                     b.Property<Guid>("RequestId")
                         .HasColumnType("uuid")

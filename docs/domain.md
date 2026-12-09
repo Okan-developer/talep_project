@@ -38,6 +38,13 @@ parantez içinde verilmiştir (`docs/conventions.md`, Language).
 
 Bir kullanıcının birden fazla rolü olabilir. Her kullanıcı aynı zamanda talep oluşturabilir.
 
+**Birim üyeliği (spec 0010, R-1).** `SoftwareStaff` rolündeki aktif kullanıcı BT Yazılım,
+`SystemStaff` rolündeki aktif kullanıcı BT Sistem personelidir; personel için departmana bakılmaz.
+`ItUnitManager` rolündeki aktif kullanıcı, departmanı "BT Yazılım" ise BT Yazılım biriminin,
+"BT Sistem" ise BT Sistem biriminin yöneticisidir. Departman, sabit kimliğiyle tanınır, adıyla değil.
+Departmanı bu ikisinden biri olmayan BT Birim Yöneticisi hiçbir birimi yönetmez. Kural Kimlik
+modülündedir (`IItUnitDirectory`) ve her istekte veritabanından okunur.
+
 Sistem Yöneticisi kullanıcının adını, departmanını ve rollerini değiştirir, kullanıcıyı pasifleştirir
 ve yeniden etkinleştirir (spec 0005). Kullanıcı silinmez.
 
@@ -92,6 +99,9 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
   Liste, detay, dashboard, rapor ve Excel çıktısı aynı görünürlük kuralına tabidir.
 
 ### Talep durum geçişleri (taslak — ilk onay/iş akışı spec'i kesinleştirir)
+Uygulanan geçişler: oluşturma (spec 0004) ve atama, yeniden atama (spec 0010). Aynı kişiye yeniden
+atama reddedilir; atanan personel sonradan pasifleşse de talep atanmış kalır.
+
 | Kaynak | Hedef | Tetikleyen |
 |---|---|---|
 | (yeni) | Onay Bekliyor | Akışta en az bir adım varsa, oluşturma anında |

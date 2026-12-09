@@ -1,16 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using TalepYonetim.Catalog.Contracts;
+using TalepYonetim.Identity.Contracts;
 using TalepYonetim.Requests.Domain;
 using TalepYonetim.Requests.Infrastructure;
 
 namespace TalepYonetim.Requests.Application;
 
 /// <summary>
-/// Spec 0004, R-8: one request by its number, through the visibility filter. Someone else's request,
+/// Spec 0004, R-8: one request by its number, through the visibility filter. A request the user may not see,
 /// a missing one and a malformed number all come back as <c>null</c> — the caller cannot tell them
-/// apart (AC-13).
+/// apart (AC-13; spec 0010, R-2).
 /// </summary>
-public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog categories)
+public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog categories, IItUnitDirectory units)
 {
     public async Task<RequestDetailView?> ExecuteAsync(string number, Actor actor, CancellationToken cancellationToken)
     {
@@ -29,11 +30,25 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
             return null;
         }
 
-        var category = await categories.FindAsync(request.CategoryId, cancellationToken);
-        return ToView(request, category?.Name ?? string.Empty);
+        return await ViewAsync(request, actor, cancellationToken);
     }
 
-    internal static RequestDetailView ToView(Request request, string categoryName) => new(
+    /// <summary>The detail of a request already through the visibility filter, as <paramref name="actor"/> sees it.</summary>
+    internal async Task<RequestDetailView> ViewAsync(Request request, Actor actor, CancellationToken cancellationToken)
+    {
+        var category = await categories.FindAsync(request.CategoryId, cancellationToken);
+        string? assigneeName = null;
+        if (request.AssigneeId is { } assigneeId)
+        {
+            var names = await units.NamesOfAsync([assigneeId], cancellationToken);
+            assigneeName = names.GetValueOrDefault(assigneeId, string.Empty);
+        }
+
+        return ToView(request, category?.Name ?? string.Empty, assigneeName, actor);
+    }
+
+    /// <param name="assigneeName">The assignee's current name; ignored when the request is not assigned.</param>
+    internal static RequestDetailView ToView(Request request, string categoryName, string? assigneeName, Actor actor) => new(
         request.Number,
         request.Title,
         request.Description,
@@ -42,9 +57,12 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
         request.Priority,
         request.Status,
         request.CreatedAt,
+        request.AssigneeId is { } id ? new RequestPersonView(id, assigneeName ?? string.Empty) : null,
+        request.Version,
+        actor.Manages(request.ItUnit) && request.AcceptsAssignment,
         request.History
             .OrderBy(h => h.OccurredAt)
             .ThenBy(h => h.Id)
-            .Select(h => new RequestHistoryView(h.OccurredAt, h.Kind, h.ActorName, h.Status))
+            .Select(h => new RequestHistoryView(h.OccurredAt, h.Kind, h.ActorName, h.Status, h.AssigneeName, h.PreviousAssigneeName))
             .ToArray());
 }

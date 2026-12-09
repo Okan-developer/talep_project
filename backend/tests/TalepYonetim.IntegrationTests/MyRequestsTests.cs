@@ -129,6 +129,27 @@ public sealed class MyRequestsTests(PostgresFixture postgres) : IClassFixture<Po
         page.RootElement.GetProperty("hasAnyRequest").GetBoolean().ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task AManagerAndAnAssignedStaffMember_StillListOnlyTheRequestsTheyCreated()
+    {
+        // spec 0010, R-2 / AC-7 (G1): what the wider visibility lets them see stays out of "Taleplerim"
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var others = await RequestApi.CreateAsync(client, scene.Requester.Token, "Başkasının talebi");
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, others, scene.Ayse.Id)).EnsureSuccessStatusCode();
+        var managers = await RequestApi.CreateAsync(client, scene.Manager.Token, "Yöneticinin talebi");
+
+        using var managerPage = await GetPageAsync(client, scene.Manager.Token, "?");
+        Numbers(managerPage).ShouldBe([managers]);
+        managerPage.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(1);
+        using var staffPage = await GetPageAsync(client, scene.Ayse.Token, "?");
+        Numbers(staffPage).ShouldBeEmpty();
+        staffPage.RootElement.GetProperty("hasAnyRequest").GetBoolean().ShouldBeFalse();
+        using var searched = await GetPageAsync(client, scene.Manager.Token, "?search=" + Uri.EscapeDataString("Başkasının"));
+        Numbers(searched).ShouldBeEmpty();
+    }
+
     /// <summary>The 9 statuses: the API name and the stored name (dictionary order, docs/domain.md).</summary>
     private static readonly (string Api, string Stored)[] AllStatuses =
     [

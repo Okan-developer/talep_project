@@ -12,6 +12,8 @@ import type {
   RequestPage,
   RequestSummary,
   SystemStatus,
+  UnitRequestPage,
+  UnitRequestSummary,
   UserDetail,
   UserPage,
   UserSummary,
@@ -40,6 +42,10 @@ export const categoriesUrl = '*/api/catalog/categories';
 export const myRequestsUrl = '*/api/requests/mine';
 export const requestsUrl = '*/api/requests';
 export const requestUrl = '*/api/requests/:number';
+// spec 0010
+export const unitRequestsUrl = '*/api/requests/unit';
+export const assignableStaffUrl = '*/api/requests/:number/assignable-staff';
+export const assignmentUrl = '*/api/requests/:number/assignment';
 
 // spec 0005
 export const usersUrl = '*/api/admin/users';
@@ -138,12 +144,17 @@ export function requestDetail(overrides: Partial<RequestDetail> = {}): RequestDe
     priority: 'medium',
     status: 'forwardedToUnit',
     createdAt: '2026-11-30T11:05:00Z',
+    assignee: null,
+    version: 7,
+    canAssign: false,
     history: [
       {
         occurredAt: '2026-11-30T11:05:00Z',
         kind: 'created',
         actorName: 'Ayşe Yılmaz',
         status: 'forwardedToUnit',
+        assigneeName: null,
+        previousAssigneeName: null,
       },
     ],
     ...overrides,
@@ -199,6 +210,42 @@ export function myRequestsResponse(rows: RequestSummary[], asked: URLSearchParam
       pageSize: 20,
       totalCount: matching.length,
       hasAnyRequest: rows.length > 0,
+    };
+    return HttpResponse.json(body);
+  });
+}
+
+/** `count` requests of BT Yazılım, newest first, as rows of "Birim Talepleri" (spec 0010, R-3). */
+export function unitSummaries(count: number): UnitRequestSummary[] {
+  return Array.from({ length: count }, (_, i) => {
+    const n = count - i;
+    return {
+      number: `TLP-2026-${String(n).padStart(6, '0')}`,
+      title: `Birim talebi ${n}`,
+      categoryName: 'Hata Bildirimi',
+      requesterName: 'Rana Talep',
+      priority: 'medium',
+      status: 'forwardedToUnit',
+      assigneeName: null,
+      createdAt: new Date(Date.UTC(2026, 10, 30, 8, n)).toISOString(),
+    };
+  });
+}
+
+/** A server that pages `rows` of the unit 20 at a time (spec 0010, R-3); `unit: null` manages none. */
+export function unitRequestsResponse(
+  rows: () => UnitRequestSummary[],
+  unit: UnitRequestPage['unit'] = 'software',
+) {
+  return http.get(unitRequestsUrl, ({ request }) => {
+    const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    const all = unit === null ? [] : rows();
+    const body: UnitRequestPage = {
+      items: all.slice((page - 1) * 20, page * 20),
+      page,
+      pageSize: 20,
+      totalCount: all.length,
+      unit,
     };
     return HttpResponse.json(body);
   });

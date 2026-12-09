@@ -213,7 +213,14 @@ export const tr = {
       rejected: 'Reddedildi',
       cancelled: 'İptal Edildi',
     },
-    historyKinds: { created: 'Talep oluşturuldu' },
+    historyKinds: {
+      created: 'Talep oluşturuldu',
+      assigned: 'Atandı',
+      reassigned: 'Yeniden atandı',
+    },
+    /** Spec 0010, R-6: an assignment line names the person, a reassignment both. */
+    assignedTo: (name: string) => `Atandı: ${name}`,
+    reassignedTo: (previous: string, next: string) => `Yeniden atandı: ${previous} → ${next}`,
     fields: {
       number: 'Talep No',
       title: 'Başlık',
@@ -223,7 +230,11 @@ export const tr = {
       priority: 'Öncelik',
       status: 'Durum',
       createdAt: 'Oluşturma tarihi',
+      requester: 'Talep sahibi',
+      assignee: 'Atanan',
     },
+    /** Shown for a request nobody is assigned to (spec 0010, R-3). */
+    unassigned: '—',
     new: {
       description: 'Talebiniz seçtiğiniz BT birimine iletilir.',
       chooseUnitFirst: 'Önce BT birimini seçin',
@@ -251,6 +262,30 @@ export const tr = {
       noMatchTitle: 'Aramanızla eşleşen talep yok',
       noMatchDescription: 'Başka bir durum seçin ya da aramayı değiştirin.',
       clearFilters: 'Filtreleri temizle',
+    },
+    unit: {
+      loading: 'Birim talepleri yükleniyor',
+      error: 'Birim talepleri alınamadı. Sunucuya şu anda ulaşılamıyor.',
+      emptyTitle: 'Biriminizde henüz talep yok',
+      emptyDescription: 'Biriminize gelen talepler burada listelenir.',
+      noUnitTitle: 'Yönettiğiniz bir BT birimi yok',
+      noUnitDescription:
+        'Birim Talepleri, BT Yazılım ya da BT Sistem biriminin yöneticisine açıktır.',
+      found: (count: number) => `${count} talep`,
+    },
+    assignment: {
+      title: 'Atama',
+      staff: 'Personel',
+      choose: 'Personel seçin',
+      staffLoading: 'Personel listesi yükleniyor',
+      staffError: 'Personel listesi alınamadı. Sunucuya şu anda ulaşılamıyor.',
+      noStaff: 'Bu birimde atanabilecek personel yok',
+      assign: 'Ata',
+      reassign: 'Yeniden ata',
+      assigning: 'Atanıyor…',
+      assigned: 'Talep atandı',
+      failed: 'Talep atanamadı. Sunucuya şu anda ulaşılamıyor.',
+      current: 'şu an atanan',
     },
     detail: {
       loading: 'Talep yükleniyor',

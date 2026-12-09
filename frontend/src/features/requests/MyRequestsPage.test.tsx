@@ -930,3 +930,25 @@ describe('MyRequestsPage regressions (0009 ship review)', () => {
     expect(table()).toHaveFocus();
   });
 });
+
+describe('MyRequestsPage, a list that shrinks under the open page (spec 0010, R-9)', () => {
+  it('AC-9: the last page that has rows is shown, never an empty table or "Sayfa 2 / 1"', async () => {
+    const rows = summaries(21);
+    server.use(myRequestsResponse(rows));
+    const { user, queryClient } = renderApp('/taleplerim');
+    await screen.findByRole('table', { name: 'Taleplerim' });
+    await user.click(screen.getByRole('button', { name: 'Sonraki sayfa' }));
+    await screen.findByText('Sayfa 2 / 2');
+    expect(bodyRows()).toHaveLength(1);
+
+    rows.splice(20); // the oldest request left the list (e.g. another status under a filter)
+    await act(() => queryClient.invalidateQueries());
+
+    // page 1 may first come from the cache (21 requests), then from the server (20)
+    await screen.findByText('20 talep bulundu');
+    expect(bodyRows()).toHaveLength(20);
+    expect(screen.queryByText(/Sayfa 2 \/ 1/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).not.toBeInTheDocument();
+    expect(table()).toHaveFocus();
+  });
+});

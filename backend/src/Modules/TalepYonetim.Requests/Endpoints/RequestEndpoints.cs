@@ -14,6 +14,8 @@ namespace TalepYonetim.Requests.Endpoints;
 /// <summary>
 /// Spec 0004. Every signed-in user may create a request and read their own (R-2, R-7, R-8): no
 /// permission beyond the fallback policy; what a user sees is decided by <see cref="RequestVisibility"/>.
+/// Spec 0010: "Birim Talepleri" needs <c>requests.view_unit</c>; assigning needs the request's unit to be the one
+/// the user manages, which the handler checks against the database (R-1, R-4).
 /// </summary>
 public static class RequestEndpoints
 {
@@ -35,14 +37,17 @@ public static class RequestEndpoints
 
         requests.MapPost("/", CreateAsync).WithName("CreateRequest");
         requests.MapGet("/mine", MineAsync).WithName("GetMyRequests");
+        requests.MapGet("/unit", UnitAsync).WithName("GetUnitRequests").RequirePermission(Permissions.RequestsViewUnit);
         requests.MapGet("/{number}", DetailAsync).WithName("GetRequest");
+        requests.MapGet("/{number}/assignable-staff", AssignableStaffAsync).WithName("GetAssignableStaff");
+        requests.MapPost("/{number}/assignment", AssignAsync).WithName("AssignRequest");
         return app;
     }
 
     private static async Task<Results<Created<RequestDetailView>, ValidationProblem>> CreateAsync(
-        CreateRequestInput input, CreateRequestHandler handler, ClaimsPrincipal principal, CancellationToken cancellationToken)
+        CreateRequestInput input, CreateRequestHandler handler, ActorResolver actors, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        var outcome = await handler.HandleAsync(input, ActorOf(principal), cancellationToken);
+        var outcome = await handler.HandleAsync(input, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
         return outcome.Created is { } created
             ? TypedResults.Created($"/api/requests/{created.Number}", created)
             : Invalid(outcome.Errors!);
@@ -98,21 +103,77 @@ public static class RequestEndpoints
         }
 
         var filter = new MyRequestsFilter(statusFilter, string.IsNullOrEmpty(term) ? null : term);
-        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorOf(principal), cancellationToken));
+        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorResolver.Basic(principal), cancellationToken));
+    }
+
+    /// <summary>Spec 0010, R-3: one page of the requests of the unit the user manages.</summary>
+    private static async Task<Results<Ok<UnitRequestPageView>, ValidationProblem>> UnitAsync(
+        UnitRequestsQuery query, ActorResolver actors, ClaimsPrincipal principal, CancellationToken cancellationToken, int? page = null)
+    {
+        var requested = page ?? 1;
+        if (requested < 1)
+        {
+            return Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["page"] = [InvalidPage] });
+        }
+
+        return TypedResults.Ok(await query.ExecuteAsync(requested, await actors.ResolveAsync(principal, cancellationToken), cancellationToken));
     }
 
     private static async Task<Results<Ok<RequestDetailView>, ProblemHttpResult>> DetailAsync(
-        string number, RequestDetailQuery query, ClaimsPrincipal principal, CancellationToken cancellationToken)
+        string number, RequestDetailQuery query, ActorResolver actors, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        var detail = await query.ExecuteAsync(number, ActorOf(principal), cancellationToken);
-        return detail is not null
-            ? TypedResults.Ok(detail)
-            : TypedResults.Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: NotFoundTitle,
-                detail: NotFoundDetail,
-                extensions: new Dictionary<string, object?> { [ProblemExtensions.Code] = NotFoundCode });
+        var detail = await query.ExecuteAsync(number, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
+        return detail is not null ? TypedResults.Ok(detail) : NotFound();
     }
+
+    /// <summary>Spec 0010, R-4: whom the request can be assigned to; only its unit's manager may ask.</summary>
+    private static async Task<Results<Ok<IReadOnlyList<AssignableStaffView>>, ProblemHttpResult>> AssignableStaffAsync(
+        string number, AssignableStaffQuery query, ActorResolver actors, ClaimsPrincipal principal, CancellationToken cancellationToken)
+    {
+        var outcome = await query.ExecuteAsync(number, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
+        return outcome.Staff is { } staff ? TypedResults.Ok(staff)
+            : outcome.NotFound ? NotFound()
+            : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, RequestErrors.NotAllowed);
+    }
+
+    /// <summary>Spec 0010, R-4…R-7: assigns or reassigns the request.</summary>
+    private static async Task<Results<Ok<RequestDetailView>, ValidationProblem, ProblemHttpResult>> AssignAsync(
+        string number,
+        AssignRequestInput input,
+        AssignRequestHandler handler,
+        ActorResolver actors,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await handler.HandleAsync(number, input, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
+        if (outcome.Assigned is { } assigned)
+        {
+            return TypedResults.Ok(assigned);
+        }
+
+        if (outcome.Errors is { } errors)
+        {
+            return Invalid(errors);
+        }
+
+        return outcome.NotFound ? NotFound()
+            : outcome.Failure == RequestErrors.Changed ? Problem(StatusCodes.Status409Conflict, RequestErrors.ChangedTitle, RequestErrors.Changed)
+            : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, outcome.Failure!);
+    }
+
+    private static ProblemHttpResult NotFound() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: NotFoundTitle,
+            detail: NotFoundDetail,
+            extensions: new Dictionary<string, object?> { [ProblemExtensions.Code] = NotFoundCode });
+
+    private static ProblemHttpResult Problem(int status, string title, Error error) =>
+        TypedResults.Problem(
+            statusCode: status,
+            title: title,
+            detail: error.Message,
+            extensions: new Dictionary<string, object?> { [ProblemExtensions.Code] = error.Code });
 
     private static ValidationProblem Invalid(IDictionary<string, string[]> errors) =>
         TypedResults.ValidationProblem(
@@ -120,8 +181,4 @@ public static class RequestEndpoints
             title: ValidationMessages.Title,
             detail: ValidationMessages.Detail,
             extensions: new Dictionary<string, object?> { [ProblemExtensions.Code] = "validation_failed" });
-
-    private static Actor ActorOf(ClaimsPrincipal principal) => new(
-        Guid.Parse(principal.FindFirstValue(UserClaims.UserId)!),
-        principal.FindFirstValue(UserClaims.FullName) ?? string.Empty);
 }

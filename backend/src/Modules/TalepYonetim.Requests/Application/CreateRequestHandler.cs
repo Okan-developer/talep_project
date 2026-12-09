@@ -72,7 +72,7 @@ public sealed class CreateRequestHandler(
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return new CreateRequestOutcome(RequestDetailQuery.ToView(request, category.Name), null);
+            return new CreateRequestOutcome(RequestDetailQuery.ToView(request, category.Name, null, actor), null);
         }
     }
 

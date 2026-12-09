@@ -286,6 +286,7 @@
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.15, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "TalepYonetim.Catalog": "[1.0.0, )",
           "TalepYonetim.SharedKernel": "[1.0.0, )"
         }
       },

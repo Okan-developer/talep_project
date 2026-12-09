@@ -1,5 +1,5 @@
 import { CircleCheck, SearchX } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
@@ -8,7 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Skeleton } from '@/shared/ui/skeleton';
+import type { RequestDetail } from '@/shared/api/client';
 import { useRequest } from './api';
+import { AssignmentSection } from './AssignmentSection';
 import type { CreatedState } from './NewRequestPage';
 import { PriorityText, StatusText } from './RequestBadges';
 
@@ -34,12 +36,23 @@ function useCreatedNote(number: string) {
   return created;
 }
 
-/** Spec 0004, R-8 and User experience: Talep detayı. */
+/** A history line's text: an assignment names the person, a reassignment both (spec 0010, R-6). */
+function historyText(line: RequestDetail['history'][number]) {
+  if (line.kind === 'assigned') return tr.requests.assignedTo(line.assigneeName ?? '');
+  if (line.kind === 'reassigned')
+    return tr.requests.reassignedTo(line.previousAssigneeName ?? '', line.assigneeName ?? '');
+  return tr.requests.historyKinds[line.kind];
+}
+
+/** Spec 0004, R-8 and User experience: Talep detayı; spec 0010: the assignee and the "Atama" part. */
 export function RequestDetailPage() {
   const { requestNumber = '' } = useParams();
   const created = useCreatedNote(requestNumber);
   const request = useRequest(requestNumber);
   const fields = tr.requests.fields;
+  // Whether the request was on screen: a "not found" that then replaces it takes the focus (review 2 L-1).
+  const [shown, setShown] = useState(false);
+  if (request.data && !shown) setShown(true);
 
   if (request.isPending) {
     return (
@@ -60,25 +73,7 @@ export function RequestDetailPage() {
     );
   }
 
-  if (request.data === null) {
-    return (
-      <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {tr.requests.detail.notFoundTitle}
-        </h1>
-        <EmptyState
-          icon={SearchX}
-          title={tr.requests.detail.notFoundTitle}
-          description={tr.requests.detail.notFoundDescription}
-          action={
-            <Link to="/taleplerim" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              {tr.requests.detail.backToList}
-            </Link>
-          }
-        />
-      </div>
-    );
-  }
+  if (request.data === null) return <NotFound replacesRequest={shown} />;
 
   const detail = request.data;
   return (
@@ -107,6 +102,7 @@ export function RequestDetailPage() {
             <Item label={fields.category} value={detail.categoryName} />
             <Item label={fields.priority} value={<PriorityText priority={detail.priority} />} />
             <Item label={fields.createdAt} value={formatDateTime(detail.createdAt)} />
+            <Item label={fields.assignee} value={detail.assignee?.name ?? tr.requests.unassigned} />
           </dl>
           <div className="mt-5 flex flex-col gap-1">
             <h2 className="text-sm font-medium text-muted-foreground">{fields.description}</h2>
@@ -116,6 +112,8 @@ export function RequestDetailPage() {
         </CardContent>
       </Card>
 
+      {detail.canAssign && <AssignmentSection request={detail} />}
+
       <Card aria-labelledby="request-history-title">
         <CardHeader>
           <CardTitle id="request-history-title">{tr.requests.detail.history}</CardTitle>
@@ -124,7 +122,7 @@ export function RequestDetailPage() {
           <ol className="flex flex-col gap-2 text-sm">
             {detail.history.map((line) => (
               <li key={`${line.occurredAt}-${line.kind}`} className="flex flex-wrap gap-x-2">
-                <span className="font-medium">{tr.requests.historyKinds[line.kind]}</span>
+                <span className="font-medium">{historyText(line)}</span>
                 <span className="text-muted-foreground">
                   {line.actorName} · {formatDateTime(line.occurredAt)} ·{' '}
                   <StatusText status={line.status} />
@@ -143,6 +141,39 @@ function Item({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="flex flex-col gap-0.5">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-medium">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * "Talep bulunamadı". When it replaces a request that was on screen (the user lost access to it meanwhile,
+ * spec 0010, R-1), the element that had the focus is gone: the heading takes it, so the focus does not fall
+ * to the page body (spec 0008 rule; review 2 L-1). A focus the user put somewhere else is left alone.
+ */
+function NotFound({ replacesRequest }: { replacesRequest: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (replacesRequest && document.activeElement === document.body) heading.current?.focus();
+  }, [replacesRequest]);
+  return (
+    <div className="flex flex-col gap-6">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-2xl font-semibold tracking-tight focus-visible:outline-none"
+      >
+        {tr.requests.detail.notFoundTitle}
+      </h1>
+      <EmptyState
+        icon={SearchX}
+        title={tr.requests.detail.notFoundTitle}
+        description={tr.requests.detail.notFoundDescription}
+        action={
+          <Link to="/taleplerim" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            {tr.requests.detail.backToList}
+          </Link>
+        }
+      />
     </div>
   );
 }

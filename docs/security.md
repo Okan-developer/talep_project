@@ -66,11 +66,21 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     Talep Sahibi kendi taleplerini; Onaycı onayına gelen ve onayladığı talepleri; BT personeli
     biriminin kendisine atanmış taleplerini; BT Birim Yöneticisi biriminin tüm taleplerini; Admin
     her şeyi görür. Liste, detay, dashboard, rapor ve Excel çıktısı aynı filtreden geçer.
-    Bugünkü durum (spec 0004): filtre (`RequestVisibility`) yalnızca Talep Sahibi kuralını
-    uygular; Admin dahil herkes yalnızca kendi talebini görür. Diğer rollerin kuralları kendi
-    ekranlarının spec'leriyle eklenir. Taleplerim'in durum ve aramayla süzülmesi (spec 0009) aynı
+    Bugünkü durum (spec 0010): filtre (`RequestVisibility`) üç kural uygular. Talep Sahibi kendi
+    taleplerini görür. BT Birim Yöneticisi, yönettiği birimin bütün taleplerini her durumda görür.
+    BT personeli, şu an kendisine atanmış ve hâlâ personeli olduğu birimin talebini görür; yeniden
+    atamadan ya da rolü kaldırıldıktan sonra görmez. Admin'in ve onaycının kuralları kendi
+    ekranlarının spec'leriyle eklenir; bugün Admin yalnızca kendi talebini görür.
+    Birim üyeliği (`IItUnitDirectory`, `docs/domain.md` Roller) ve bu kurallar her istekte
+    veritabanından okunur; ekran izni (`requests.view_unit`) ise erişim token'ındaki rollerden gelir
+    (en çok 15 dk; plan 0010, Risk 3).
+    Taleplerim, genişleyen görünürlükten bağımsız olarak yalnızca kullanıcının oluşturduğu
+    talepleri listeler (spec 0010, R-2). Taleplerim'in durum ve aramayla süzülmesi (spec 0009) aynı
     sorguda, bu filtreden sonra uygulanır; başka bir kullanıcının Talep No'su ya da başlığıyla
     yapılan arama, var olmayan bir ifadeyle yapılanla aynı boş sonucu verir.
+  - Atama (spec 0010): yalnızca talebin biriminin yöneticisi atar. Talebi göremeyen 404, görüp
+    atayamayan (talep sahibi, atanan personel) 403 alır. Atanan kişinin birimin aktif personeli
+    olduğu sunucuda, atama anında yeniden kontrol edilir.
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
   - Bir kaydın varlığı, görme yetkisi olmayana 404 ile gizlenir; görebilen ama işlem yetkisi
     olmayana 403 döner.

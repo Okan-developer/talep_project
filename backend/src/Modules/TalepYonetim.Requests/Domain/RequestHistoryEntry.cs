@@ -5,12 +5,18 @@ public enum HistoryKind
 {
     /// <summary>Talep oluşturuldu.</summary>
     Created,
+
+    /// <summary>"Atandı: &lt;personel&gt;" (spec 0010, R-6).</summary>
+    Assigned,
+
+    /// <summary>"Yeniden atandı: &lt;eski&gt; → &lt;yeni&gt;" (spec 0010, R-6).</summary>
+    Reassigned,
 }
 
 /// <summary>One line of a request's history, shown to its users (BR-14). Append-only.</summary>
 public sealed class RequestHistoryEntry
 {
-    internal RequestHistoryEntry(Guid id, Guid requestId, DateTimeOffset occurredAt, Guid actorUserId, string actorName, HistoryKind kind, RequestStatus status)
+    internal RequestHistoryEntry(Guid id, Guid requestId, DateTimeOffset occurredAt, Guid actorUserId, string actorName, HistoryKind kind, RequestStatus status, string? assigneeName = null, string? previousAssigneeName = null)
     {
         Id = id;
         RequestId = requestId;
@@ -19,6 +25,8 @@ public sealed class RequestHistoryEntry
         ActorName = actorName;
         Kind = kind;
         Status = status;
+        AssigneeName = assigneeName;
+        PreviousAssigneeName = previousAssigneeName;
     }
 
     public Guid Id { get; private init; }
@@ -36,4 +44,10 @@ public sealed class RequestHistoryEntry
 
     /// <summary>The request's status after this event.</summary>
     public RequestStatus Status { get; private init; }
+
+    /// <summary>Assignment lines only: the new assignee's name when it happened.</summary>
+    public string? AssigneeName { get; private init; }
+
+    /// <summary>Reassignment lines only: the previous assignee's name when it happened.</summary>
+    public string? PreviousAssigneeName { get; private init; }
 }

@@ -13,5 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\TalepYonetim.SharedKernel\TalepYonetim.SharedKernel.csproj" />
+    <!-- spec 0010: the IT unit (ItUnit) of Catalog.Contracts only (plan 0010, Risk 1) -->
+    <ProjectReference Include="..\TalepYonetim.Catalog\TalepYonetim.Catalog.csproj" />
   </ItemGroup>
 </Project>

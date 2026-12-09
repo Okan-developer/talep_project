@@ -624,6 +624,46 @@
         }
       }
     },
+    "/api/requests/unit": {
+      "get": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "GetUnitRequests",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitRequestPageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests/{number}": {
       "get": {
         "tags": [
@@ -653,6 +693,89 @@
           }
         }
       }
+    },
+    "/api/requests/{number}/assignable-staff": {
+      "get": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "GetAssignableStaff",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssignableStaffView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{number}/assignment": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "AssignRequest",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignRequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -661,6 +784,49 @@
         "enum": [
           "up"
         ]
+      },
+      "AssignableStaffView": {
+        "required": [
+          "id",
+          "fullName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "AssignRequestInput": {
+        "required": [
+          "assigneeId",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        }
       },
       "AuthSession": {
         "required": [
@@ -922,7 +1088,9 @@
       },
       "HistoryKind": {
         "enum": [
-          "created"
+          "created",
+          "assigned",
+          "reassigned"
         ]
       },
       "HttpValidationProblemDetails": {
@@ -1055,6 +1223,9 @@
           "priority",
           "status",
           "createdAt",
+          "assignee",
+          "version",
+          "canAssign",
           "history"
         ],
         "type": "object",
@@ -1084,6 +1255,23 @@
             "type": "string",
             "format": "date-time"
           },
+          "assignee": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequestPersonView"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canAssign": {
+            "type": "boolean"
+          },
           "history": {
             "type": "array",
             "items": {
@@ -1097,7 +1285,9 @@
           "occurredAt",
           "kind",
           "actorName",
-          "status"
+          "status",
+          "assigneeName",
+          "previousAssigneeName"
         ],
         "type": "object",
         "properties": {
@@ -1113,6 +1303,18 @@
           },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
+          },
+          "assigneeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previousAssigneeName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1146,6 +1348,22 @@
           },
           "hasAnyRequest": {
             "type": "boolean"
+          }
+        }
+      },
+      "RequestPersonView": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -1232,6 +1450,89 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "UnitRequestPageView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitRequestSummaryView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItUnit"
+              }
+            ]
+          }
+        }
+      },
+      "UnitRequestSummaryView": {
+        "required": [
+          "number",
+          "title",
+          "categoryName",
+          "requesterName",
+          "priority",
+          "status",
+          "assigneeName",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "requesterName": {
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "assigneeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
