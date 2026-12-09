@@ -62,13 +62,19 @@ public sealed class AssignRequestTests(PostgresFixture postgres) : IClassFixture
         var passive = await UserAdminApi.SeedNamedUserAsync(host, "Pasif Personel", "pasif@test.local", RequestApi.ItSoftware, "SoftwareStaff");
         await UserAdminApi.SetActiveDirectlyAsync(host, passive, isActive: false);
         await UserAdminApi.SeedNamedUserAsync(host, "Sistem Personeli", "sistem@test.local", RequestApi.ItSystem, "SystemStaff");
+        // names whose Turkish order differs from byte order and from the database default: Z < Ç/İ/Ö/Ş in
+        // bytes, I before İ only in Turkish (VERIFY 0010, V-1)
+        var zeynep = await UserAdminApi.SeedNamedUserAsync(host, "Zeynep Ak", "zeynep@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var omer = await UserAdminApi.SeedNamedUserAsync(host, "Ömer Can", "omer@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var sule = await UserAdminApi.SeedNamedUserAsync(host, "Şule Er", "sule@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var ilgin = await UserAdminApi.SeedNamedUserAsync(host, "Ilgın Su", "ilgin@test.local", RequestApi.ItSoftware, "SoftwareStaff");
 
         using var staff = await UserAdminApi.GetJsonAsync(client, $"{RequestApi.RequestsPath}/{number}/assignable-staff", scene.Manager.Token);
 
         var people = staff.RootElement.EnumerateArray()
             .Select(p => (p.GetProperty("id").GetGuid(), p.GetProperty("fullName").GetString(), p.GetProperty("email").GetString()))
             .ToArray();
-        people.Select(p => p.Item1).ShouldBe([ayseTwin, scene.Ayse.Id, scene.Bora.Id, cem, cagla, both]);
+        people.Select(p => p.Item1).ShouldBe([ayseTwin, scene.Ayse.Id, scene.Bora.Id, cem, cagla, ilgin, both, omer, sule, zeynep]);
         people[0].Item3.ShouldBe("aaa.ayse@test.local");
         people[1].Item3.ShouldBe("ayse@test.local");
     }
