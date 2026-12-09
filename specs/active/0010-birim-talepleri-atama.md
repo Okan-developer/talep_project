@@ -164,7 +164,8 @@ Netleştirme kararları (S1–S7, 2026-12-08, Okan Özkan, önerilerin tamamı k
   Kapatıldı, Reddedildi, İptal Edildi, Onay Bekliyor ve Ek Bilgi Bekleniyor durumlarındaki talepte
   atama bölümü görünmez; doğrudan istekte atama Türkçe hatayla reddedilir ve talep değişmez.
 - [ ] AC-5 — Doğrudan istekte (formu atlayarak) şu atamalar reddedilir ve talep, geçmiş ve denetim
-  kaydı değişmez: başka birimin yöneticisi (403), talebi göremeyen kullanıcı (404), Sistem
+  kaydı değişmez: başka birimin yöneticisi (talebi göremediği için 404; A-2), talebi görüp
+  atayamayan talep sahibi ve atanan personel (403), talebi göremeyen kullanıcı (404), Sistem
   Yöneticisi (talebi göremediği için 404), pasif kullanıcıya, diğer birimin personeline, personel
   rolü olmayan kullanıcıya ya da var olmayan kullanıcıya atama (Türkçe doğrulama hatası). Ekran
   açıkken seçilen personel pasifleşir ya da rolü kaldırılırsa atama "Seçilen kişi bu talebe
