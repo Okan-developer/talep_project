@@ -185,7 +185,9 @@ export function useAssignRequest(number: string) {
         if (response.status === 409 && problem.detail)
           return { kind: 'changed', message: problem.detail };
         const message = firstError(problem.errors) ?? problem.detail;
-        if ((response.status === 400 || response.status === 403) && message)
+        // 404: the user no longer sees the request (a role or department changed meanwhile, R-1); it is
+        // read again and the detail says so, rather than "the server cannot be reached" (review 1 L-2)
+        if ([400, 403, 404].includes(response.status) && message)
           return { kind: 'refused', message };
         return { kind: 'failed' };
       } catch {

@@ -205,6 +205,42 @@ describe('AssignmentSection (spec 0010)', () => {
     await waitFor(() => expect(calls.staff).toBeGreaterThan(listsBefore));
   });
 
+  it('a request the user no longer sees: the server’s message, and the detail says "Talep bulunamadı" (review 1 L-2)', async () => {
+    let hidden = false;
+    scene({
+      answer: () => {
+        hidden = true;
+        return problem(404, {
+          status: 404,
+          title: 'Talep bulunamadı',
+          detail: 'Talep bulunamadı.',
+          code: 'request_not_found',
+        });
+      },
+    });
+    server.use(
+      http.get(requestUrl, () =>
+        hidden
+          ? problem(404, { status: 404, title: 'Talep bulunamadı', detail: 'Talep bulunamadı.' })
+          : undefined,
+      ),
+    );
+    const { user } = renderApp(path, { user: manager });
+    const staff = await within(
+      await screen.findByRole('region', { name: 'Atama' }),
+    ).findByLabelText('Personel');
+
+    await user.selectOptions(staff, 'u-ayse');
+    await user.click(within(section()).getByRole('button', { name: 'Ata' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Talep bulunamadı' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Talep atanamadı. Sunucuya şu anda ulaşılamıyor.'),
+    ).not.toBeInTheDocument();
+  });
+
   it('AC-10: unreachable server: a Turkish error whose retry button takes the focus and sends again', async () => {
     let down = true;
     const calls = scene({ answer: () => (down ? HttpResponse.error() : undefined) });
