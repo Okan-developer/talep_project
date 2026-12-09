@@ -260,6 +260,8 @@ describe('AssignmentSection (spec 0010)', () => {
     expect(
       screen.queryByText('Talep atanamadı. Sunucuya şu anda ulaşılamıyor.'),
     ).not.toBeInTheDocument();
+    // the note that had the focus went with the page: the heading takes it (review 2 L-1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Talep bulunamadı' })).toHaveFocus();
   });
 
   it('a staff list refused with 404 reads the request again, and the detail says "Talep bulunamadı" (review 2 I-1)', async () => {

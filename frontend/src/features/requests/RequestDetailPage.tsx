@@ -1,5 +1,5 @@
 import { CircleCheck, SearchX } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
@@ -50,6 +50,9 @@ export function RequestDetailPage() {
   const created = useCreatedNote(requestNumber);
   const request = useRequest(requestNumber);
   const fields = tr.requests.fields;
+  // Whether the request was on screen: a "not found" that then replaces it takes the focus (review 2 L-1).
+  const [shown, setShown] = useState(false);
+  if (request.data && !shown) setShown(true);
 
   if (request.isPending) {
     return (
@@ -70,25 +73,7 @@ export function RequestDetailPage() {
     );
   }
 
-  if (request.data === null) {
-    return (
-      <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {tr.requests.detail.notFoundTitle}
-        </h1>
-        <EmptyState
-          icon={SearchX}
-          title={tr.requests.detail.notFoundTitle}
-          description={tr.requests.detail.notFoundDescription}
-          action={
-            <Link to="/taleplerim" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              {tr.requests.detail.backToList}
-            </Link>
-          }
-        />
-      </div>
-    );
-  }
+  if (request.data === null) return <NotFound replacesRequest={shown} />;
 
   const detail = request.data;
   return (
@@ -156,6 +141,39 @@ function Item({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="flex flex-col gap-0.5">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-medium">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * "Talep bulunamadı". When it replaces a request that was on screen (the user lost access to it meanwhile,
+ * spec 0010, R-1), the element that had the focus is gone: the heading takes it, so the focus does not fall
+ * to the page body (spec 0008 rule; review 2 L-1). A focus the user put somewhere else is left alone.
+ */
+function NotFound({ replacesRequest }: { replacesRequest: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (replacesRequest && document.activeElement === document.body) heading.current?.focus();
+  }, [replacesRequest]);
+  return (
+    <div className="flex flex-col gap-6">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-2xl font-semibold tracking-tight focus-visible:outline-none"
+      >
+        {tr.requests.detail.notFoundTitle}
+      </h1>
+      <EmptyState
+        icon={SearchX}
+        title={tr.requests.detail.notFoundTitle}
+        description={tr.requests.detail.notFoundDescription}
+        action={
+          <Link to="/taleplerim" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            {tr.requests.detail.backToList}
+          </Link>
+        }
+      />
     </div>
   );
 }
