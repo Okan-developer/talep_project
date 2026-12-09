@@ -156,16 +156,34 @@ describe('AssignmentSection (spec 0010)', () => {
     expect(screen.queryByRole('region', { name: 'Atama' })).not.toBeInTheDocument();
   });
 
-  it('AC-8: a request changed meanwhile: the message takes the focus and the screen reads it again', async () => {
+  it('AC-8: a request changed meanwhile: the message takes the focus and the screen shows the current assignee', async () => {
+    // someone else assigned it to Ayşe after this screen was read
+    let changed = false;
     const calls = scene({
-      answer: () =>
-        problem(409, {
+      answer: () => {
+        changed = true;
+        return problem(409, {
           status: 409,
           title: 'Talep değişti',
           detail: 'Talep bu arada değişti. Güncel hâli gösteriliyor.',
           code: 'request_changed',
-        }),
+        });
+      },
     });
+    server.use(
+      http.get(requestUrl, () => {
+        if (!changed) return undefined;
+        calls.detail += 1;
+        return HttpResponse.json(
+          requestDetail({
+            canAssign: true,
+            status: 'assigned',
+            version: 8,
+            assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+          }),
+        );
+      }),
+    );
     const { user } = renderApp(path, { user: manager });
     const staff = await within(
       await screen.findByRole('region', { name: 'Atama' }),
@@ -179,6 +197,9 @@ describe('AssignmentSection (spec 0010)', () => {
     expect(alert).toHaveTextContent('Talep bu arada değişti. Güncel hâli gösteriliyor.');
     expect(alert).toHaveFocus();
     await waitFor(() => expect(calls.detail).toBeGreaterThan(readsBefore));
+    await waitFor(() => expect(value('Atanan')).toHaveTextContent('Ayşe Yılmaz'));
+    expect(value('Durum')).toHaveTextContent('Atandı');
+    expect(alert).toBeInTheDocument();
   });
 
   it('AC-5 (G2): a person no longer assignable is refused with the server’s message, and the staff list is read again', async () => {
@@ -280,14 +301,29 @@ describe('AssignmentSection (spec 0010)', () => {
   });
 
   it('AC-10: the staff list loads with a Turkish status, and its error can be retried', async () => {
-    scene({ staff: 'error' });
-    renderApp(path, { user: manager });
+    let down = true;
+    scene();
+    server.use(
+      http.get(assignableStaffUrl, async () => {
+        await delay(20);
+        return down ? new HttpResponse(null, { status: 503 }) : undefined;
+      }),
+    );
+    const { user } = renderApp(path, { user: manager });
 
     const region = await screen.findByRole('region', { name: 'Atama' });
     expect(
+      within(region).getByRole('status', { name: 'Personel listesi yükleniyor' }),
+    ).toBeInTheDocument();
+    expect(
       await within(region).findByText('Personel listesi alınamadı. Sunucuya şu anda ulaşılamıyor.'),
     ).toBeInTheDocument();
-    expect(within(region).getByRole('button', { name: 'Tekrar dene' })).toBeInTheDocument();
+
+    down = false;
+    await user.click(within(region).getByRole('button', { name: 'Tekrar dene' }));
+
+    const staff = await within(region).findByLabelText('Personel');
+    expect(within(staff).getByRole('option', { name: /Bora Kaya/ })).toBeInTheDocument();
   });
 
   it('AC-10: assigning works by keyboard alone', async () => {
