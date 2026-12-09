@@ -1,6 +1,6 @@
 # Spec 0010 — Birim Talepleri ve talep atama
 
-- Status: In progress (approved: Okan Özkan, 2026-12-09)
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0010-plan.md`
 - Self-critique: done (G1–G7, 2026-12-09, Okan Özkan, önerilerin tamamı kabul)
@@ -145,63 +145,63 @@ Netleştirme kararları (S1–S7, 2026-12-08, Okan Özkan, önerilerin tamamı k
 - Split: S1'de bölündü (0010 + 0011).
 
 ## Acceptance criteria
-- [ ] AC-1 — BT Yazılım departmanındaki BT Birim Yöneticisi Birim Talepleri'nde yalnızca BT Yazılım
+- [x] AC-1 — BT Yazılım departmanındaki BT Birim Yöneticisi Birim Talepleri'nde yalnızca BT Yazılım
   taleplerini (her durumda, kendi talepleri dahil) R-3'teki sütunlarla, en yeni üstte ve sayfada
   20 talep olarak görür; 21 talepte 2. sayfada 1 talep vardır. BT Sistem için aynısı geçerlidir.
   Atanmamış talepte Atanan "—"dir.
-- [ ] AC-2 — Departmanı BT birimi olmayan BT Birim Yöneticisi ve Sistem Yöneticisi Birim
+- [x] AC-2 — Departmanı BT birimi olmayan BT Birim Yöneticisi ve Sistem Yöneticisi Birim
   Talepleri'nde "Yönettiğiniz bir BT birimi yok" görür; biriminde talep olmayan yönetici
   "Biriminizde henüz talep yok" görür. `requests.view_unit` izni olmayan roller menüde ekranı
   görmez, adresi açınca yetkisiz sayfasını, doğrudan istekte 403 alır.
-- [ ] AC-3 — Yönetici "Birime İletildi" talepte aktif bir birim personelini seçip atar: talep
+- [x] AC-3 — Yönetici "Birime İletildi" talepte aktif bir birim personelini seçip atar: talep
   "Atandı" olur, detayda atanan personel görünür, "Talep atandı" duyurulur; Birim Talepleri'nde
   Atanan ve Durum güncellenir. Seçim listesinde yalnızca talebin biriminin aktif personeli, ad ve
   e-postasıyla, Türkçe alfabetik sırayla (aynı adlılar e-postaya göre) bulunur (pasif kullanıcı,
   diğer birimin personeli ve personel rolü olmayan yönetici listede yoktur). Birimde aktif personel yoksa "Bu birimde atanabilecek personel yok"
   görünür ve atama yapılamaz.
-- [ ] AC-4 — "Atandı" talep başka bir personele yeniden atanır ve "Atandı" kalır; "İşlemde" talep
+- [x] AC-4 — "Atandı" talep başka bir personele yeniden atanır ve "Atandı" kalır; "İşlemde" talep
   yeniden atanınca "Atandı"ya döner. Şu anki personele yeniden atama reddedilir. Tamamlandı,
   Kapatıldı, Reddedildi, İptal Edildi, Onay Bekliyor ve Ek Bilgi Bekleniyor durumlarındaki talepte
   atama bölümü görünmez; doğrudan istekte atama Türkçe hatayla reddedilir ve talep değişmez.
-- [ ] AC-5 — Doğrudan istekte (formu atlayarak) şu atamalar reddedilir ve talep, geçmiş ve denetim
+- [x] AC-5 — Doğrudan istekte (formu atlayarak) şu atamalar reddedilir ve talep, geçmiş ve denetim
   kaydı değişmez: başka birimin yöneticisi (talebi göremediği için 404; A-2), talebi görüp
   atayamayan talep sahibi ve atanan personel (403), talebi göremeyen kullanıcı (404), Sistem
   Yöneticisi (talebi göremediği için 404), pasif kullanıcıya, diğer birimin personeline, personel
   rolü olmayan kullanıcıya ya da var olmayan kullanıcıya atama (Türkçe doğrulama hatası). Ekran
   açıkken seçilen personel pasifleşir ya da rolü kaldırılırsa atama "Seçilen kişi bu talebe
   atanamaz." ile reddedilir ve personel listesi yenilenir.
-- [ ] AC-6 — Atama ve yeniden atamadan sonra geçmişte "Atandı: <ad>" / "Yeniden atandı: <eski> →
+- [x] AC-6 — Atama ve yeniden atamadan sonra geçmişte "Atandı: <ad>" / "Yeniden atandı: <eski> →
   <yeni>" kaydı, işlemi yapan ve tarihle görünür; denetim kaydında işlemi yapan, eski ve yeni
   personel, eski ve yeni durum yazılıdır. Kayıtlardan biri yazılamazsa atama da uygulanmaz.
-- [ ] AC-7 — Görünürlük: personel yalnızca şu an kendisine atanmış talebin detayını görür;
+- [x] AC-7 — Görünürlük: personel yalnızca şu an kendisine atanmış talebin detayını görür;
   yeniden atamadan sonra eski personel aynı talebe 404 alır. BT Birim Yöneticisi diğer birimin
   talebine 404 alır. Talep sahibinin kendi taleplerini görmesi değişmez; talep sahibi detayda
   atanan personeli ve atama geçmişini görür, atama bölümünü görmez. Taleplerim, BT Birim
   Yöneticisi ve personel için de yalnızca kendi oluşturdukları talepleri listeler.
-- [ ] AC-8 — Eşzamanlılık: iki yönetici aynı talebi aynı anda farklı personele atadığında yalnızca
+- [x] AC-8 — Eşzamanlılık: iki yönetici aynı talebi aynı anda farklı personele atadığında yalnızca
   biri uygulanır; diğeri "Talep bu arada değişti. Güncel hâli gösteriliyor." alır, ekran güncel
   personeli gösterir ve geçmişte tek bir atama kaydı vardır. Detay açıldıktan sonra yeniden
   atanmış bir talebe eski ekrandan yapılan atama da aynı şekilde reddedilir.
-- [ ] AC-9 — Taleplerim ve Birim Talepleri'nde açık sayfa, liste küçüldüğü için boş kalırsa son
+- [x] AC-9 — Taleplerim ve Birim Talepleri'nde açık sayfa, liste küçüldüğü için boş kalırsa son
   dolu sayfa gösterilir; boş tablo ve "Sayfa 2 / 1" görünmez.
-- [ ] AC-10 — Birim Talepleri ve atama bölümünün yükleniyor ve hata durumları Türkçedir, hata
+- [x] AC-10 — Birim Talepleri ve atama bölümünün yükleniyor ve hata durumları Türkçedir, hata
   yeniden denenebilir. Atama gönderilirken düğme bekler ve iki kez gönderilmez. Personel seçiminin
   görünür etiketi vardır; liste, seçim, Ata ve Yeniden ata yalnızca klavyeyle kullanılabilir;
   atama sonucu ekran okuyucuya duyurulur; atama sonrası odak başarıda başarı bilgisine, hatada
   yeniden dene düğmesine gider, sayfa gövdesine düşmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed (`docs/security.md` görünürlük kuralı, `docs/domain.md` birim üyeliği)
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed (`docs/security.md` görünürlük kuralı, `docs/domain.md` birim üyeliği)
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (A-2: AC-5'te başka birimin yöneticisine 404) |
+| Fix rounds | 4 (fix-3 yalnızca doküman, fix-4 yalnızca test) |
+| Review findings: real / noise / deferred | 11 / 0 / 1 (round 1: 6, round 2: 3, round 3: 1 real + 1 defer B-29, VERIFY: 1) |
+| Regressions introduced | 1 (round 2 L-1: fix-1'in L-2 düzeltmesi odağı gövdeye düşürdü; fix-2'de düzeldi) |
+| Bugs escaped to production | 0 (ship anında) |
