@@ -1,6 +1,6 @@
 # Spec 0010 — Birim Talepleri ve talep atama
 
-- Status: Approved (Okan Özkan, 2026-12-09)
+- Status: In progress (approved: Okan Özkan, 2026-12-09)
 - Mode: lite
 - Plan: `specs/plans/0010-plan.md`
 - Self-critique: done (G1–G7, 2026-12-09, Okan Özkan, önerilerin tamamı kabul)
