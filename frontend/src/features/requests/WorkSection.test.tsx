@@ -146,7 +146,7 @@ describe('WorkSection (spec 0011)', () => {
     expect(value('Durum')).toHaveTextContent('İşlemde');
   });
 
-  it('AC-7: without canStartWork or canComplete there is no "İşlem" part; a manager-assignee sees both parts', async () => {
+  it('AC-7: without canStartWork or canComplete there is no "İşlem" part', async () => {
     scene({ detail: { canStartWork: false } });
     renderApp(path, { user: userWith(['Requester'], 'Rana Talep') });
     expect(await screen.findByText('Ayşe Yılmaz', { selector: 'dd' })).toBeInTheDocument();
@@ -160,6 +160,42 @@ describe('WorkSection (spec 0011)', () => {
 
     expect(await screen.findByRole('region', { name: 'Atama' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'İşlem' })).toBeInTheDocument();
+  });
+
+  it('AC-7 (G1): a manager who reassigns their own request to someone else no longer sees the "İşlem" part (review 1 M-1)', async () => {
+    const bora = { id: 'u-bora', fullName: 'Bora Kaya', email: 'bora@example.com' };
+    const { set } = scene({
+      detail: { canAssign: true, assignee: { id: 'u-mert', name: 'Mert Yönetici' } },
+    });
+    server.use(
+      http.get('*/api/requests/:number/assignable-staff', () => HttpResponse.json([bora])),
+      http.post('*/api/requests/:number/assignment', () => {
+        const next = requestDetail({
+          status: 'assigned',
+          version: 9,
+          canAssign: true,
+          assignee: { id: 'u-bora', name: 'Bora Kaya' },
+        });
+        set(next);
+        return HttpResponse.json(next);
+      }),
+    );
+    const { user } = renderApp(path, {
+      user: userWith(['ItUnitManager', 'SoftwareStaff'], 'Mert Yönetici'),
+    });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'İşleme al',
+      }),
+    );
+    await within(section()).findByText('Talep işleme alındı');
+
+    const assignment = screen.getByRole('region', { name: 'Atama' });
+    await user.selectOptions(await within(assignment).findByLabelText('Personel'), 'u-bora');
+    await user.click(within(assignment).getByRole('button', { name: 'Yeniden ata' }));
+
+    await within(assignment).findByText('Talep atandı');
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
   });
 
   it('AC-8: a request changed meanwhile: the message takes the focus and the screen shows the current status', async () => {
@@ -264,6 +300,26 @@ describe('WorkSection (spec 0011)', () => {
 
     await within(section()).findByText('Talep işleme alındı');
     expect(calls.change).toHaveLength(1);
+  });
+
+  it('AC-4 / AC-9: after confirming, "Tamamla" waits as "Tamamlanıyor…" and sends once (review 1 L-2)', async () => {
+    const { calls } = scene({
+      detail: { status: 'inProgress', canStartWork: false, canComplete: true },
+      slow: true,
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'Tamamla',
+      }),
+    );
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tamamla' }),
+    );
+
+    expect(await within(section()).findByRole('button', { name: 'Tamamlanıyor…' })).toBeDisabled();
+    await within(section()).findByText('Talep tamamlandı');
+    expect(calls.change).toEqual([{ status: 'completed', version: 7 }]);
   });
 
   it('AC-9: both steps and the dialog work by keyboard alone; the focus stays inside the dialog', async () => {
