@@ -1,6 +1,6 @@
 # Spec 0011 — Bana Atanan İşler ve İşlemde/Tamamlandı geçişleri
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done (G1–G5, 2026-12-09, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-09)
@@ -156,26 +156,26 @@ Netleştirme kararları (Q1–Q7, 2026-12-09, Okan Özkan, önerilerin tamamı k
   (personelin işini yürütmesi).
 
 ## Acceptance criteria
-- [ ] AC-1 — Personel Bana Atanan İşler'de kendisine şu an atanmış talepleri her durumda görür.
+- [x] AC-1 — Personel Bana Atanan İşler'de kendisine şu an atanmış talepleri her durumda görür.
   - Sütunlar R-1'deki gibidir. Sıra en yeni üstte, sayfada 20 talep.
   - 21 talepte 2. sayfada 1 talep vardır.
   - Başka personele atanmış ya da atanmamış talepler listede yoktur.
   - Yeniden atanan talep eski personelin listesinden çıkar, yenisinin listesinde görünür.
-- [ ] AC-2 — Kendisine atanmış talep olmayan kullanıcı "Size atanmış talep yok" görür. Personel
+- [x] AC-2 — Kendisine atanmış talep olmayan kullanıcı "Size atanmış talep yok" görür. Personel
   rolü olmayan BT Birim Yöneticisi de buna dahildir.
   - `assignments.view_own` izni olmayan roller (Talep Sahibi, Departman Yöneticisi, Sistem
     Yöneticisi) menüde ekranı görmez.
   - Bu roller adresi açınca yetkisiz sayfasını görür; doğrudan istekte 403 alır.
   - Personel rolü kaldırılan kullanıcı eski birimindeki talepleri listede görmez.
-- [ ] AC-3 — Atanan personel "Atandı" talebi İşleme al ile "İşlemde" yapar.
+- [x] AC-3 — Atanan personel "Atandı" talebi İşleme al ile "İşlemde" yapar.
   - Detayda yeni durum görünür ve "Talep işleme alındı" duyurulur.
   - Talep Bana Atanan İşler'de ve Birim Talepleri'nde "İşlemde" görünür.
-- [ ] AC-4 — Atanan personel "İşlemde" talebi Tamamla ile onay penceresini onaylayarak "Tamamlandı"
+- [x] AC-4 — Atanan personel "İşlemde" talebi Tamamla ile onay penceresini onaylayarak "Tamamlandı"
   yapar.
   - "Talep tamamlandı" duyurulur ve talep listede kalır.
   - Pencerede vazgeçilirse ya da Esc'e basılırsa talep değişmez ve odak Tamamla düğmesine döner.
   - Onaylanınca pencere kapanır; gönderiliyor durumu ve sonuç detaydaki bölümde görünür.
-- [ ] AC-5 — Doğrudan istekte (ekranı atlayarak) şu işlemler reddedilir; talep, geçmiş ve denetim
+- [x] AC-5 — Doğrudan istekte (ekranı atlayarak) şu işlemler reddedilir; talep, geçmiş ve denetim
   kaydı değişmez:
   - talep sahibi, birim yöneticisi, aynı birimin başka personeli ve Sistem Yöneticisi (talebi
     görenlere 403, görmeyenlere 404);
@@ -184,12 +184,12 @@ Netleştirme kararları (Q1–Q7, 2026-12-09, Okan Özkan, önerilerin tamamı k
   - izin verilmeyen geçişler: Atandı → Tamamlandı, Tamamlandı → İşlemde, aynı duruma geçiş, Birime
     İletildi ve diğer durumlardan geçiş ("Talep bu durumda bu işlem yapılamaz.").
   - Talebin sahibi aynı zamanda atanan personelse işlemi yapabilir.
-- [ ] AC-6 — Geçmiş ve denetim kaydı:
+- [x] AC-6 — Geçmiş ve denetim kaydı:
   - Her işlemden sonra geçmişte "İşleme alındı" / "Tamamlandı" satırı işlemi yapan ve tarihle
     görünür.
   - Denetim kaydında işlemi yapan, talep, eski ve yeni durum yazılıdır.
   - Kayıtlardan biri yazılamazsa durum da değişmez.
-- [ ] AC-7 — Görünürlük:
+- [x] AC-7 — Görünürlük:
   - İşlem bölümü yalnızca atanan personele ve yalnızca Atandı ya da İşlemde durumunda görünür.
   - Talep sahibi ve birim yöneticisi yeni durumu ve geçmiş satırlarını görür, işlem düğmelerini
     görmez.
@@ -197,13 +197,13 @@ Netleştirme kararları (Q1–Q7, 2026-12-09, Okan Özkan, önerilerin tamamı k
   - Korunan davranış: Tamamlandı talepte atama bölümü görünmez ve doğrudan istekte atama
     reddedilir (0010 AC-4).
   - Taleplerim değişmez: yalnızca kullanıcının oluşturduğu talepleri listeler.
-- [ ] AC-8 — Eşzamanlılık:
+- [x] AC-8 — Eşzamanlılık:
   - Aynı talebe aynı anda gönderilen iki işlemden yalnızca biri uygulanır. Diğeri "Talep bu arada
     değişti. Güncel hâli gösteriliyor." alır, ekran güncel durumu gösterir ve geçmişte tek satır
     vardır.
   - Detay açıldıktan sonra talep yeniden atanırsa eski personelin işlemi reddedilir ve ekran
     "Talep bulunamadı" gösterir.
-- [ ] AC-9 — Bana Atanan İşler ve işlem bölümünün yükleniyor ve hata durumları Türkçedir; hata
+- [x] AC-9 — Bana Atanan İşler ve işlem bölümünün yükleniyor ve hata durumları Türkçedir; hata
   yeniden denenebilir.
   - İşlem gönderilirken düğme bekler ve iki kez gönderilmez.
   - Liste, düğmeler ve onay penceresi yalnızca klavyeyle kullanılabilir. Pencerede odak içeride
@@ -212,17 +212,17 @@ Netleştirme kararları (Q1–Q7, 2026-12-09, Okan Özkan, önerilerin tamamı k
   - Odak başarıda başarı bilgisine, hatada yeniden dene düğmesine gider; sayfa gövdesine düşmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed (`docs/domain.md` uygulanan geçişler, `docs/security.md` durum değişikliği izni)
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed (`docs/domain.md` uygulanan geçişler, `docs/security.md` durum değişikliği izni)
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 2 (fix-1 review r1; fix-2 VERIFY V-1, yalnızca test) |
+| Review findings: real / noise / deferred | 6 / 4 / 1 (round 1: 5 real + 4 noise, round 2: temiz, VERIFY: 1 real + 1 defer B-32) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
