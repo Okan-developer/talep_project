@@ -1,9 +1,9 @@
 # Spec 0011 — Bana Atanan İşler ve İşlemde/Tamamlandı geçişleri
 
-- Status: Approved (approved: Okan Özkan, 2026-12-09)
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
-- Self-critique: done (G1–G5, 2026-12-09, Okan Özkan, önerilerin tamamı kabul)
+- Self-critique: done (G1–G5, 2026-12-09, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-09)
 
 ## Intent
 Bugün BT personeli kendisine atanan talepleri bir listede göremiyor; talebe yalnızca doğrudan
