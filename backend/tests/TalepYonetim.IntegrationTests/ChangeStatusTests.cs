@@ -176,6 +176,21 @@ public sealed class ChangeStatusTests(PostgresFixture postgres) : IClassFixture<
         using var missing = await RequestApi.ChangeStatusAsync(client, scene.Ayse.Token, "TLP-2026-999999", "inProgress", version);
         missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await RequestApi.FootprintAsync(connectionString, number)).ShouldBe(before);
+
+        // nor do they get the actions: in both workable statuses the detail offers them none (AC-7; VERIFY V-1)
+        await NoActionsForAsync(client, number, scene.Requester.Token, scene.Manager.Token);
+        (await RequestApi.ChangeStatusAsync(client, scene.Ayse.Token, number, "inProgress", version)).EnsureSuccessStatusCode();
+        await NoActionsForAsync(client, number, scene.Requester.Token, scene.Manager.Token);
+    }
+
+    private static async Task NoActionsForAsync(HttpClient client, string number, params string[] tokens)
+    {
+        foreach (var token in tokens)
+        {
+            using var detail = await RequestApi.DetailAsync(client, token, number);
+            detail.RootElement.GetProperty("canStartWork").GetBoolean().ShouldBeFalse();
+            detail.RootElement.GetProperty("canComplete").GetBoolean().ShouldBeFalse();
+        }
     }
 
     [Fact]
