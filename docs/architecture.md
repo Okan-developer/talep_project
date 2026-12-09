@@ -59,6 +59,10 @@ kuralı) ve Denetim (yalnızca eklenen `audit.audit_log`; ekranı henüz yok).
   kullanıcı yönetimi işlemlerini (`UserUpdated`, `UserActivationChanged`; spec 0005) ve parola
   değişikliğini (spec 0007) bu yolla Denetim'e bildirir; event'ler `Identity.Contracts` altındadır.
 - Onay verme/reddetme, atama ve durum değişikliği **Talep modülü içinde tek transaction'da** yapılır.
+- Kimlik modülü, BT birimi kavramı (`ItUnit`) için yalnızca `Catalog.Contracts`'a bağlıdır. Birim
+  üyeliği kuralı (rol + departman → birim) Kimlik'tedir (`IItUnitDirectory`). Talep modülü
+  bu arayüzü görünürlük, Birim Talepleri ve atama için okur (spec 0010; plan 0010, Risk 1).
+  Talep modülü atamayı `RequestAssigned` event'iyle Denetim'e bildirir.
 - Raporlama, diğer modüllerin `Contracts` altında yayınladığı salt okuma sorgu arayüzlerini (ya da
   o modülün tanımladığı salt okuma view'larını) kullanır; tablolara doğrudan erişmez.
 - Frontend backend'e yalnızca `src/shared/api` istemcisiyle erişir; bileşenlerde doğrudan `fetch`
