@@ -122,3 +122,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Source: spec 0010, netleştirme S7 (0004'teki sapmayla aynı) — Severity: Info — Recommendation: bildirim modülünü
   ayrı bir spec'le kurmak; ilk olaylar talep oluşturma ve atama — Deferred by: Okan Özkan, 2026-12-09, spec 0010
   kapsamı dışında
+- **B-29** — Entegrasyon testlerinde API host'unun açılıştaki migration hatası yalnızca loglanır (spec 0001,
+  AC-5); bağlantı yavaşlarsa testler gerçek nedeni göstermeden "relation ... does not exist" ile toplu düşer.
+  A-3'teki `Timeout = 60` bugünkü yükte yeterli ama nedeni ortadan kaldırmaz — Source: spec 0010, review
+  round 3, L-1 (backend/tests/TalepYonetim.IntegrationTests/PostgresFixture.cs, AuthTestHost.cs,
+  backend/src/TalepYonetim.Api/Program.cs:59-74) — Severity: Low — Recommendation: `AuthTestHost` açılışta
+  `StartupLog.MigrationFailed` kaydını görürse o istisnayla düşsün (`LogCapture`); gerekirse paralel test sınıfı
+  sayısı sınırlansın — Deferred by: Okan Özkan, 2026-12-09, test altyapısı; spec 0010 kapsamı dışında

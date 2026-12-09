@@ -121,8 +121,8 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   sekmeyle kalıcı alan hatası açar — arama parametresinde yalnızca NUL'u 400 yapın, diğerlerini
   yazıldığı gibi arayın, ekranda NUL'u aramaya katmayın; `char.IsControl` saklanan metin alanları
   içindir — from review 0009 round 2 L-1 (round 3 I-1, A-4).
-- Çok sayıda Testcontainers sınıfı aynı anda konteyner açarken ilk bağlantı Npgsql'in varsayılan 15 sn
-  bağlantı süresini aşabilir. API açılıştaki migration hatasını yalnızca loglar (spec 0001, AC-5), bu
+- Çok sayıda Testcontainers sınıfı aynı anda konteyner açarken API host'unun test veritabanına ilk
+  bağlantısı Npgsql'in varsayılan 15 sn bağlantı süresini aşabilir. API açılıştaki migration hatasını yalnızca loglar (spec 0001, AC-5), bu
   yüzden hata testte "relation ... does not exist" olarak görünür — test bağlantı dizesine daha uzun
   `Timeout` verin (`PostgresFixture`); böyle bir hatada önce açılış logundaki asıl istisnaya bakın —
   from review 0010 round 2 M-1 (A-3).
