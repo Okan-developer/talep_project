@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/unit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUnitRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/{number}": {
         parameters: {
             query?: never;
@@ -276,12 +292,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/{number}/assignable-staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetAssignableStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{number}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AssignRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {unknown} */
         ApiStatus: "up";
+        AssignableStaffView: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            email: string;
+        };
+        AssignRequestInput: {
+            /** Format: uuid */
+            assigneeId: null | string;
+            /** Format: uint32 */
+            version: null | number;
+        };
         AuthSession: {
             accessToken: string;
             /** Format: date-time */
@@ -342,7 +402,7 @@ export interface components {
             name: string;
         };
         /** @enum {unknown} */
-        HistoryKind: "created";
+        HistoryKind: "created" | "assigned" | "reassigned";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -380,6 +440,10 @@ export interface components {
             status: components["schemas"]["RequestStatus"];
             /** Format: date-time */
             createdAt: string;
+            assignee: null | components["schemas"]["RequestPersonView"];
+            /** Format: uint32 */
+            version: number;
+            canAssign: boolean;
             history: components["schemas"]["RequestHistoryView"][];
         };
         RequestHistoryView: {
@@ -388,6 +452,8 @@ export interface components {
             kind: components["schemas"]["HistoryKind"];
             actorName: string;
             status: components["schemas"]["RequestStatus"];
+            assigneeName: null | string;
+            previousAssigneeName: null | string;
         };
         RequestPageView: {
             items: components["schemas"]["RequestSummaryView"][];
@@ -398,6 +464,11 @@ export interface components {
             /** Format: int32 */
             totalCount: number;
             hasAnyRequest: boolean;
+        };
+        RequestPersonView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         /** @enum {unknown} */
         RequestStatus: "pendingApproval" | "forwardedToUnit" | "assigned" | "inProgress" | "awaitingInformation" | "completed" | "closed" | "rejected" | "cancelled";
@@ -419,6 +490,27 @@ export interface components {
             database: components["schemas"]["DatabaseStatus"];
             /** Format: int32 */
             departmentCount: null | number;
+        };
+        UnitRequestPageView: {
+            items: components["schemas"]["UnitRequestSummaryView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            unit: null | components["schemas"]["ItUnit"];
+        };
+        UnitRequestSummaryView: {
+            number: string;
+            title: string;
+            categoryName: string;
+            requesterName: string;
+            priority: components["schemas"]["Priority"];
+            status: components["schemas"]["RequestStatus"];
+            assigneeName: null | string;
+            /** Format: date-time */
+            createdAt: string;
         };
         UpdateUserInput: {
             fullName: null | string;
@@ -964,6 +1056,37 @@ export interface operations {
             };
         };
     };
+    GetUnitRequests: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitRequestPageView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
     GetRequest: {
         parameters: {
             query?: never;
@@ -982,6 +1105,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequestDetailView"];
+                };
+            };
+        };
+    };
+    GetAssignableStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignableStaffView"][];
+                };
+            };
+        };
+    };
+    AssignRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignRequestInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

@@ -100,3 +100,55 @@ describe('RequestDetailPage (spec 0004)', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('RequestDetailPage, assignment (spec 0010)', () => {
+  it('AC-7: the requester sees the assignee and the assignment lines, and no "Atama" part', async () => {
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(
+          requestDetail({
+            status: 'assigned',
+            assignee: { id: 'u-bora', name: 'Bora Kaya' },
+            history: [
+              {
+                occurredAt: '2026-11-30T11:05:00Z',
+                kind: 'created',
+                actorName: 'Rana Talep',
+                status: 'forwardedToUnit',
+                assigneeName: null,
+                previousAssigneeName: null,
+              },
+              {
+                occurredAt: '2026-11-30T12:00:00Z',
+                kind: 'assigned',
+                actorName: 'Mert Yönetici',
+                status: 'assigned',
+                assigneeName: 'Ayşe Yılmaz',
+                previousAssigneeName: null,
+              },
+              {
+                occurredAt: '2026-11-30T13:00:00Z',
+                kind: 'reassigned',
+                actorName: 'Mert Yönetici',
+                status: 'assigned',
+                assigneeName: 'Bora Kaya',
+                previousAssigneeName: 'Ayşe Yılmaz',
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    renderApp(path);
+
+    await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' });
+    expect(screen.getByText('Atanan', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+      'Bora Kaya',
+    );
+    const lines = within(screen.getByRole('region', { name: 'Geçmiş' })).getAllByRole('listitem');
+    expect(lines[1]).toHaveTextContent('Atandı: Ayşe Yılmaz');
+    expect(lines[1]).toHaveTextContent('Mert Yönetici · 30.11.2026 15:00 · Atandı');
+    expect(lines[2]).toHaveTextContent('Yeniden atandı: Ayşe Yılmaz → Bora Kaya');
+    expect(screen.queryByRole('region', { name: 'Atama' })).not.toBeInTheDocument();
+  });
+});

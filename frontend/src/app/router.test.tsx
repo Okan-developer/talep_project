@@ -16,6 +16,8 @@ import {
   sessionFor,
   statusUrl,
   summaries,
+  unitRequestsResponse,
+  unitSummaries,
   userWith,
 } from '@/test/server';
 
@@ -285,4 +287,30 @@ describe('initial password routing (spec 0006, R-6)', () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
+});
+
+describe('Birim Talepleri routing (spec 0010, AC-2)', () => {
+  it('the IT unit manager opens "Birim Talepleri" from the menu', async () => {
+    server.use(unitRequestsResponse(() => unitSummaries(1)));
+    const { user, router } = renderApp('/', { user: userWith(['ItUnitManager'], 'Mert Yönetici') });
+
+    await user.click(screen.getByRole('link', { name: 'Birim Talepleri' }));
+
+    expect(router.state.location.pathname).toBe('/birim-talepleri');
+    expect(screen.getByRole('heading', { level: 1, name: 'Birim Talepleri' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Birim Talepleri' })).toBeInTheDocument();
+    expect(screen.queryByText('Bu ekran hazırlanıyor')).not.toBeInTheDocument();
+  });
+
+  it.each([['Requester'], ['SoftwareStaff']])(
+    'a %s does not see it in the menu, and its address says "yetki yok"',
+    async (role) => {
+      renderApp('/birim-talepleri', { user: userWith([role]) });
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Bu sayfayı görüntüleme yetkiniz yok' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Birim Talepleri' })).not.toBeInTheDocument();
+    },
+  );
 });

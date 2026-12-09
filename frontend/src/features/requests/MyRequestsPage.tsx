@@ -26,7 +26,9 @@ import {
   withFilters,
   type MyRequestsFilters,
 } from './myRequestsFilters';
+import { Pagination } from './Pagination';
 import { PriorityText, StatusText } from './RequestBadges';
+import { lastPageOf, usePageClamp } from './usePageClamp';
 
 const columns = tr.requests.fields;
 
@@ -67,9 +69,10 @@ export function MyRequestsPage() {
   const tableRef = useRef<HTMLTableElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const pageChanged = useRef(false);
-  // "Filtreleri temizle" removes itself with the empty result; the list that replaces it takes the focus
-  // (spec 0008 rule; 0009 ship review).
-  const filtersCleared = useRef(false);
+  // "Filtreleri temizle" removes itself with the empty result, and a page past the end of a shrunk list
+  // shows as loading; the list that replaces them takes the focus (spec 0008 rule; 0009 ship review;
+  // spec 0010, R-9).
+  const focusListWhenLoaded = useRef(false);
   // Set by the page's own address changes, so any other change (the menu, the back button) is told apart.
   const ownNavigation = useRef(false);
   // Which change the list is loading for: the page area says a page is loading (spec 0004, AC-14), the
@@ -118,7 +121,7 @@ export function MyRequestsPage() {
   }, [location.key]);
 
   const clearFilters = () => {
-    filtersCleared.current = true;
+    focusListWhenLoaded.current = true;
     clearTimeout(searchTimer.current);
     setTerm('');
     applyFilters({ status: '', search: '' });
@@ -148,12 +151,19 @@ export function MyRequestsPage() {
   }, [requests.isError]);
 
   useLayoutEffect(() => {
-    if (!filtersCleared.current || requests.isPlaceholderData) return;
-    filtersCleared.current = false;
+    if (!focusListWhenLoaded.current || requests.isPlaceholderData) return;
+    focusListWhenLoaded.current = false;
     if (document.activeElement !== document.body) return;
     if (requests.isError) retryRef.current?.focus();
     else tableRef.current?.focus();
   }, [requests.isError, requests.isPlaceholderData, requests.data]);
+
+  // The list shrank under the open page: back to its last page with rows (spec 0010, R-9).
+  const pastTheEnd = usePageClamp(requests.data, (last) => {
+    focusListWhenLoaded.current = true;
+    setLoadingFor('page');
+    setPaging({ filterKey, page: last });
+  });
 
   const loading = requests.isPlaceholderData;
 
@@ -202,7 +212,7 @@ export function MyRequestsPage() {
         </div>
       </section>
 
-      {requests.isPending ? (
+      {requests.isPending || pastTheEnd ? (
         <div role="status" aria-label={tr.requests.mine.loading} className="flex flex-col gap-2">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
@@ -322,7 +332,7 @@ export function MyRequestsPage() {
               </div>
               <Pagination
                 page={requests.data.page}
-                pageCount={Math.ceil(requests.data.totalCount / requests.data.pageSize)}
+                pageCount={lastPageOf(requests.data)}
                 onChange={changePage}
                 busy={loading}
                 loading={loading && loadingFor === 'page'}
@@ -332,51 +342,5 @@ export function MyRequestsPage() {
         </>
       )}
     </div>
-  );
-}
-
-/**
- * While the next page loads, the previous page stays on screen (keepPreviousData); the loading state is
- * then said here, visibly, and the page buttons wait (spec 0004, AC-14; review 0004 round 2, L-2). The
- * buttons also wait while a filter loads (`busy`), but the result line says that one.
- */
-function Pagination({
-  page,
-  pageCount,
-  onChange,
-  busy,
-  loading,
-}: {
-  page: number;
-  pageCount: number;
-  onChange: (page: number) => void;
-  busy: boolean;
-  loading: boolean;
-}) {
-  if (pageCount <= 1) return null;
-  return (
-    <nav aria-label={tr.requests.mine.pagination} className="flex flex-wrap items-center gap-3">
-      {page > 1 && (
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => onChange(page - 1)}>
-          {tr.requests.mine.previous}
-        </Button>
-      )}
-      <span className="text-sm text-muted-foreground">
-        {tr.requests.mine.pageOf(page, pageCount)}
-      </span>
-      {page < pageCount && (
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => onChange(page + 1)}>
-          {tr.requests.mine.next}
-        </Button>
-      )}
-      <span role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-        {loading && (
-          <>
-            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-            {tr.requests.mine.loading}
-          </>
-        )}
-      </span>
-    </nav>
   );
 }

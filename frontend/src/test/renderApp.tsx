@@ -39,5 +39,6 @@ export function renderApp(
       </ThemeProvider>
     </QueryClientProvider>,
   );
-  return { ...view, user, router };
+  // queryClient: a test can make the app read its data again, as a window focus would (spec 0010, R-9)
+  return { ...view, user, router, queryClient };
 }

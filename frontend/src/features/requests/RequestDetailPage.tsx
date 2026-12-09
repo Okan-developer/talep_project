@@ -8,7 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Skeleton } from '@/shared/ui/skeleton';
+import type { RequestDetail } from '@/shared/api/client';
 import { useRequest } from './api';
+import { AssignmentSection } from './AssignmentSection';
 import type { CreatedState } from './NewRequestPage';
 import { PriorityText, StatusText } from './RequestBadges';
 
@@ -34,7 +36,15 @@ function useCreatedNote(number: string) {
   return created;
 }
 
-/** Spec 0004, R-8 and User experience: Talep detayı. */
+/** A history line's text: an assignment names the person, a reassignment both (spec 0010, R-6). */
+function historyText(line: RequestDetail['history'][number]) {
+  if (line.kind === 'assigned') return tr.requests.assignedTo(line.assigneeName ?? '');
+  if (line.kind === 'reassigned')
+    return tr.requests.reassignedTo(line.previousAssigneeName ?? '', line.assigneeName ?? '');
+  return tr.requests.historyKinds[line.kind];
+}
+
+/** Spec 0004, R-8 and User experience: Talep detayı; spec 0010: the assignee and the "Atama" part. */
 export function RequestDetailPage() {
   const { requestNumber = '' } = useParams();
   const created = useCreatedNote(requestNumber);
@@ -107,6 +117,7 @@ export function RequestDetailPage() {
             <Item label={fields.category} value={detail.categoryName} />
             <Item label={fields.priority} value={<PriorityText priority={detail.priority} />} />
             <Item label={fields.createdAt} value={formatDateTime(detail.createdAt)} />
+            <Item label={fields.assignee} value={detail.assignee?.name ?? tr.requests.unassigned} />
           </dl>
           <div className="mt-5 flex flex-col gap-1">
             <h2 className="text-sm font-medium text-muted-foreground">{fields.description}</h2>
@@ -116,6 +127,8 @@ export function RequestDetailPage() {
         </CardContent>
       </Card>
 
+      {detail.canAssign && <AssignmentSection request={detail} />}
+
       <Card aria-labelledby="request-history-title">
         <CardHeader>
           <CardTitle id="request-history-title">{tr.requests.detail.history}</CardTitle>
@@ -124,7 +137,7 @@ export function RequestDetailPage() {
           <ol className="flex flex-col gap-2 text-sm">
             {detail.history.map((line) => (
               <li key={`${line.occurredAt}-${line.kind}`} className="flex flex-wrap gap-x-2">
-                <span className="font-medium">{tr.requests.historyKinds[line.kind]}</span>
+                <span className="font-medium">{historyText(line)}</span>
                 <span className="text-muted-foreground">
                   {line.actorName} · {formatDateTime(line.occurredAt)} ·{' '}
                   <StatusText status={line.status} />
