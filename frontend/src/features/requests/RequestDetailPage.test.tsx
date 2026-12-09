@@ -151,4 +151,43 @@ describe('RequestDetailPage, assignment (spec 0010)', () => {
     expect(lines[2]).toHaveTextContent('Yeniden atandı: Ayşe Yılmaz → Bora Kaya');
     expect(screen.queryByRole('region', { name: 'Atama' })).not.toBeInTheDocument();
   });
+
+  it('spec 0011, AC-7: the requester sees "İşleme alındı" and "Tamamlandı" lines, and no "İşlem" part', async () => {
+    const line = (
+      kind: 'started' | 'completed',
+      status: 'inProgress' | 'completed',
+      at: string,
+    ) => ({
+      occurredAt: at,
+      kind,
+      actorName: 'Bora Kaya',
+      status,
+      assigneeName: null,
+      previousAssigneeName: null,
+    });
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(
+          requestDetail({
+            status: 'completed',
+            assignee: { id: 'u-bora', name: 'Bora Kaya' },
+            history: [
+              requestDetail().history[0]!,
+              line('started', 'inProgress', '2026-12-01T09:00:00Z'),
+              line('completed', 'completed', '2026-12-01T10:00:00Z'),
+            ],
+          }),
+        ),
+      ),
+    );
+    renderApp(path);
+
+    await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' });
+    const lines = within(screen.getByRole('region', { name: 'Geçmiş' })).getAllByRole('listitem');
+    expect(lines[1]).toHaveTextContent('İşleme alındı');
+    expect(lines[1]).toHaveTextContent('Bora Kaya · 01.12.2026 12:00 · İşlemde');
+    expect(lines[2]).toHaveTextContent('Tamamlandı');
+    expect(lines[2]).toHaveTextContent('Bora Kaya · 01.12.2026 13:00 · Tamamlandı');
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+  });
 });

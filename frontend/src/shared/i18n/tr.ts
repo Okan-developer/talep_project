@@ -217,6 +217,8 @@ export const tr = {
       created: 'Talep oluşturuldu',
       assigned: 'Atandı',
       reassigned: 'Yeniden atandı',
+      started: 'İşleme alındı',
+      completed: 'Tamamlandı',
     },
     /** Spec 0010, R-6: an assignment line names the person, a reassignment both. */
     assignedTo: (name: string) => `Atandı: ${name}`,
@@ -286,6 +288,28 @@ export const tr = {
       assigned: 'Talep atandı',
       failed: 'Talep atanamadı. Sunucuya şu anda ulaşılamıyor.',
       current: 'şu an atanan',
+    },
+    /** Spec 0011, R-1: Bana Atanan İşler. */
+    assigned: {
+      loading: 'Atanan işler yükleniyor',
+      error: 'Atanan işler alınamadı. Sunucuya şu anda ulaşılamıyor.',
+      emptyTitle: 'Size atanmış talep yok',
+      emptyDescription: 'Size atanan talepler burada listelenir.',
+      found: (count: number) => `${count} talep`,
+    },
+    /** Spec 0011, R-2 / R-3: the assignee's part of the detail. */
+    work: {
+      title: 'İşlem',
+      start: 'İşleme al',
+      starting: 'İşleme alınıyor…',
+      complete: 'Tamamla',
+      completing: 'Tamamlanıyor…',
+      started: 'Talep işleme alındı',
+      completed: 'Talep tamamlandı',
+      failed: 'İşlem yapılamadı. Sunucuya şu anda ulaşılamıyor.',
+      confirmTitle: 'Talebi tamamla',
+      confirmDescription: 'Talebi tamamlamak istediğinize emin misiniz? Bu işlem geri alınamaz.',
+      cancel: 'Vazgeç',
     },
     detail: {
       loading: 'Talep yükleniyor',

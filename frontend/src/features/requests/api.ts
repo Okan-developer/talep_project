@@ -3,6 +3,7 @@ import {
   apiClient,
   withTimeout,
   type AssignableStaff,
+  type AssignedRequestPage,
   type Category,
   type CreateRequestInput,
   type RequestDetail,
@@ -207,6 +208,75 @@ export function useAssignRequest(number: string) {
       await queryClient.invalidateQueries({
         queryKey: requestsQueryKey,
         predicate: (query) => outcome.kind !== 'assigned' || query.queryKey[1] !== 'detail',
+      });
+    },
+  });
+}
+
+/** One page of the requests assigned to the user now, newest first (spec 0011, R-1). */
+export function useAssignedToMe(page: number) {
+  return useQuery({
+    queryKey: [...requestsQueryKey, 'assigned-to-me', { page }],
+    queryFn: async ({ signal }): Promise<AssignedRequestPage> => {
+      const { data, response } = await call(signal, (s) =>
+        apiClient.GET('/api/requests/assigned-to-me', { params: { query: { page } }, signal: s }),
+      );
+      if (!response.ok || !data) throw new Error(`Assigned requests failed (${response.status})`);
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The two steps of the assignee's work (spec 0011, R-2 / R-3). */
+export type WorkTarget = 'inProgress' | 'completed';
+
+export type ChangeStatusOutcome =
+  | { kind: 'moved'; request: RequestDetail }
+  /** Refused with a message for the user, or the request changed since the screen read it (R-6). */
+  | { kind: 'refused'; message: string }
+  | { kind: 'failed' };
+
+/**
+ * Moves the request on with the version the screen shows (spec 0011, R-2…R-6). Unless the server could not be
+ * reached, the request and its lists are read again, so the screen shows what is true now: a request the user no
+ * longer sees turns into "Talep bulunamadı".
+ */
+export function useChangeStatus(number: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      status: WorkTarget;
+      version: number;
+    }): Promise<ChangeStatusOutcome> => {
+      try {
+        const timeout = withTimeout(undefined);
+        const { data, error, response } = await timeout
+          .race(
+            apiClient.POST('/api/requests/{number}/status', {
+              params: { path: { number } },
+              body: input,
+              signal: timeout.signal,
+            }),
+          )
+          .finally(() => timeout.dispose());
+        if (response.ok && data) return { kind: 'moved', request: data };
+        const problem = (error ?? {}) as { detail?: string; errors?: unknown };
+        const message = firstError(problem.errors) ?? problem.detail;
+        if ([400, 403, 404, 409].includes(response.status) && message)
+          return { kind: 'refused', message };
+        return { kind: 'failed' };
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    onSuccess: async (outcome) => {
+      if (outcome.kind === 'moved')
+        queryClient.setQueryData([...requestsQueryKey, 'detail', number], outcome.request);
+      if (outcome.kind === 'failed') return;
+      await queryClient.invalidateQueries({
+        queryKey: requestsQueryKey,
+        predicate: (query) => outcome.kind !== 'moved' || query.queryKey[1] !== 'detail',
       });
     },
   });

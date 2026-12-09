@@ -1,0 +1,294 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { delay, http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import type { RequestDetail } from '@/shared/api/client';
+import { renderApp } from '@/test/renderApp';
+import { changeStatusUrl, requestDetail, requestUrl, server, userWith } from '@/test/server';
+
+const path = '/talepler/TLP-2026-000001';
+const ayse = userWith(['SoftwareStaff'], 'Ayşe Yılmaz');
+const assigned: Partial<RequestDetail> = {
+  status: 'assigned',
+  assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+  canStartWork: true,
+};
+
+type Body = { status: 'inProgress' | 'completed'; version: number };
+
+/**
+ * A server holding one request assigned to the user. A status change answers with the request moved on, unless
+ * `answer` says otherwise; every call is counted.
+ */
+function scene(
+  options: {
+    detail?: Partial<RequestDetail>;
+    answer?: (body: Body) => Response | undefined;
+    /** The change answers only after a moment, so a second press can come in meanwhile. */
+    slow?: boolean;
+  } = {},
+) {
+  const calls = { detail: 0, change: [] as Body[] };
+  let current = requestDetail({ ...assigned, ...options.detail });
+  const set = (next: RequestDetail) => {
+    current = next;
+  };
+  server.use(
+    http.get(requestUrl, () => {
+      calls.detail += 1;
+      return HttpResponse.json(current);
+    }),
+    http.post(changeStatusUrl, async ({ request }) => {
+      const body = (await request.json()) as Body;
+      calls.change.push(body);
+      if (options.slow) await delay(50);
+      const custom = options.answer?.(body);
+      if (custom) return custom;
+      current = {
+        ...current,
+        status: body.status,
+        version: current.version + 1,
+        canStartWork: false,
+        canComplete: body.status === 'inProgress',
+        history: [
+          ...current.history,
+          {
+            occurredAt:
+              body.status === 'inProgress' ? '2026-12-01T09:00:00Z' : '2026-12-01T10:00:00Z',
+            kind: body.status === 'inProgress' ? 'started' : 'completed',
+            actorName: 'Ayşe Yılmaz',
+            status: body.status,
+            assigneeName: null,
+            previousAssigneeName: null,
+          },
+        ],
+      };
+      return HttpResponse.json(current);
+    }),
+  );
+  return { calls, set };
+}
+
+const section = () => screen.getByRole('region', { name: 'İşlem' });
+const value = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling;
+const problem = (status: number, body: object) =>
+  HttpResponse.json(body, { status, headers: { 'Content-Type': 'application/problem+json' } });
+
+describe('WorkSection (spec 0011)', () => {
+  it('AC-3: the assignee starts the work; the detail says "İşlemde" and "Talep işleme alındı" takes the focus', async () => {
+    const { calls } = scene();
+    const { user } = renderApp(path, { user: ayse });
+    const start = await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole(
+      'button',
+      { name: 'İşleme al' },
+    );
+
+    await user.click(start);
+
+    const note = await within(section()).findByText('Talep işleme alındı');
+    expect(note).toHaveFocus();
+    expect(note.closest('[role="status"]')).not.toBeNull();
+    expect(value('Durum')).toHaveTextContent('İşlemde');
+    expect(screen.getByText('İşleme alındı')).toBeInTheDocument();
+    expect(calls.change).toEqual([{ status: 'inProgress', version: 7 }]);
+    expect(within(section()).getByRole('button', { name: 'Tamamla' })).toBeInTheDocument();
+    expect(within(section()).queryByRole('button', { name: 'İşleme al' })).not.toBeInTheDocument();
+  });
+
+  it('AC-4: "Tamamla" asks first; on confirmation the dialog closes, the request is "Tamamlandı" and the note takes the focus', async () => {
+    const { calls } = scene({
+      detail: { status: 'inProgress', canStartWork: false, canComplete: true },
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'Tamamla',
+      }),
+    );
+
+    const dialog = await screen.findByRole('alertdialog', { name: 'Talebi tamamla' });
+    expect(dialog).toHaveTextContent(
+      'Talebi tamamlamak istediğinize emin misiniz? Bu işlem geri alınamaz.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Tamamla' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(await within(section()).findByText('Talep tamamlandı')).toHaveFocus();
+    expect(value('Durum')).toHaveTextContent('Tamamlandı');
+    expect(calls.change).toEqual([{ status: 'completed', version: 7 }]);
+    // no further step, the section stays for its note (G2)
+    expect(within(section()).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('AC-4: cancelling or Esc changes nothing and the focus returns to "Tamamla"', async () => {
+    const { calls } = scene({
+      detail: { status: 'inProgress', canStartWork: false, canComplete: true },
+    });
+    const { user } = renderApp(path, { user: ayse });
+    const complete = await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole(
+      'button',
+      { name: 'Tamamla' },
+    );
+
+    await user.click(complete);
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Vazgeç' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(complete).toHaveFocus();
+
+    await user.click(complete);
+    await screen.findByRole('alertdialog');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(complete).toHaveFocus();
+
+    expect(calls.change).toHaveLength(0);
+    expect(value('Durum')).toHaveTextContent('İşlemde');
+  });
+
+  it('AC-7: without canStartWork or canComplete there is no "İşlem" part; a manager-assignee sees both parts', async () => {
+    scene({ detail: { canStartWork: false } });
+    renderApp(path, { user: userWith(['Requester'], 'Rana Talep') });
+    expect(await screen.findByText('Ayşe Yılmaz', { selector: 'dd' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+  });
+
+  it('AC-7 (G1): a manager assigned to the request sees the "Atama" and the "İşlem" parts together', async () => {
+    scene({ detail: { canAssign: true } });
+    server.use(http.get('*/api/requests/:number/assignable-staff', () => HttpResponse.json([])));
+    renderApp(path, { user: userWith(['ItUnitManager', 'SoftwareStaff'], 'Mert Yönetici') });
+
+    expect(await screen.findByRole('region', { name: 'Atama' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'İşlem' })).toBeInTheDocument();
+  });
+
+  it('AC-8: a request changed meanwhile: the message takes the focus and the screen shows the current status', async () => {
+    const { set } = scene({
+      answer: () => {
+        set(
+          requestDetail({
+            ...assigned,
+            status: 'inProgress',
+            canStartWork: false,
+            canComplete: true,
+          }),
+        );
+        return problem(409, {
+          status: 409,
+          title: 'Talep değişti',
+          detail: 'Talep bu arada değişti. Güncel hâli gösteriliyor.',
+          code: 'request_changed',
+        });
+      },
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'İşleme al',
+      }),
+    );
+
+    const message = await within(section()).findByText(
+      'Talep bu arada değişti. Güncel hâli gösteriliyor.',
+    );
+    expect(message).toHaveFocus();
+    expect(message.closest('[role="alert"]')).not.toBeNull();
+    await waitFor(() => expect(value('Durum')).toHaveTextContent('İşlemde'));
+    expect(within(section()).getByRole('button', { name: 'Tamamla' })).toBeInTheDocument();
+  });
+
+  it('AC-8: reassigned meanwhile: the request is read again and "Talep bulunamadı" takes the focus', async () => {
+    let gone = false;
+    scene({
+      answer: () => {
+        gone = true;
+        return problem(404, {
+          status: 404,
+          title: 'Talep bulunamadı',
+          detail: 'Talep bulunamadı.',
+          code: 'request_not_found',
+        });
+      },
+    });
+    server.use(
+      http.get(requestUrl, () =>
+        gone
+          ? problem(404, { status: 404, title: 'Talep bulunamadı', detail: 'Talep bulunamadı.' })
+          : undefined,
+      ),
+    );
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'İşleme al',
+      }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Talep bulunamadı' }),
+    ).toHaveFocus();
+  });
+
+  it('AC-9: unreachable server: a Turkish error whose retry button takes the focus and sends again', async () => {
+    let down = true;
+    const { calls } = scene({ answer: () => (down ? HttpResponse.error() : undefined) });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'İşleme al',
+      }),
+    );
+
+    expect(await within(section()).findByRole('alert')).toHaveTextContent(
+      'İşlem yapılamadı. Sunucuya şu anda ulaşılamıyor.',
+    );
+    const retry = within(section()).getByRole('button', { name: 'Tekrar dene' });
+    expect(retry).toHaveFocus();
+
+    down = false;
+    await user.keyboard('{Enter}');
+    expect(await within(section()).findByText('Talep işleme alındı')).toHaveFocus();
+    expect(calls.change.map((c) => c.status)).toEqual(['inProgress', 'inProgress']);
+  });
+
+  it('AC-9: while sending, the button waits and a second press sends nothing', async () => {
+    const { calls } = scene({ slow: true });
+    const { user } = renderApp(path, { user: ayse });
+    const start = await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole(
+      'button',
+      { name: 'İşleme al' },
+    );
+
+    await user.dblClick(start);
+    expect(within(section()).getByRole('button', { name: 'İşleme alınıyor…' })).toBeDisabled();
+
+    await within(section()).findByText('Talep işleme alındı');
+    expect(calls.change).toHaveLength(1);
+  });
+
+  it('AC-9: both steps and the dialog work by keyboard alone; the focus stays inside the dialog', async () => {
+    const { calls } = scene();
+    const { user } = renderApp(path, { user: ayse });
+    const start = await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole(
+      'button',
+      { name: 'İşleme al' },
+    );
+    start.focus();
+    await user.keyboard('{Enter}');
+    await within(section()).findByText('Talep işleme alındı');
+
+    const complete = within(section()).getByRole('button', { name: 'Tamamla' });
+    complete.focus();
+    await user.keyboard('{Enter}');
+    const dialog = await screen.findByRole('alertdialog');
+    for (let i = 0; i < 4; i++) {
+      await user.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+
+    within(dialog).getByRole('button', { name: 'Tamamla' }).focus();
+    await user.keyboard('{Enter}');
+    expect(await within(section()).findByText('Talep tamamlandı')).toHaveFocus();
+    expect(calls.change.map((c) => c.status)).toEqual(['inProgress', 'completed']);
+  });
+});
