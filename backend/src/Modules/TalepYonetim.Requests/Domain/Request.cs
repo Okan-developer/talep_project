@@ -4,7 +4,8 @@ namespace TalepYonetim.Requests.Domain;
 
 /// <summary>
 /// A request to an IT unit (docs/domain.md: Talep). Its status changes only through its methods, never by
-/// assignment (docs/conventions.md, Data rules): creation (spec 0004) and assignment (spec 0010).
+/// assignment (docs/conventions.md, Data rules): creation (spec 0004), assignment (spec 0010) and the assignee's
+/// work (spec 0011).
 /// </summary>
 public sealed class Request
 {
@@ -51,6 +52,24 @@ public sealed class Request
 
     /// <summary>Whether the status lets the request be assigned or reassigned (spec 0010, R-4 / R-5; BR-2).</summary>
     public bool AcceptsAssignment => Status is RequestStatus.ForwardedToUnit or RequestStatus.Assigned or RequestStatus.InProgress;
+
+    /// <summary>
+    /// Whether <paramref name="actor"/> works on the request (spec 0011, R-4; BR-12): it is assigned to them and they
+    /// are still staff of its unit — the same rule that lets the assignee see it (plan 0010, Risk 4).
+    /// </summary>
+    public bool IsWorkedOnBy(Actor actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return AssigneeId == actor.UserId && actor.StaffUnits.Contains(ItUnit);
+    }
+
+    /// <summary>The status the assignee's next step leads to (spec 0011, R-2 / R-3), or <c>null</c> when there is none.</summary>
+    public RequestStatus? NextWorkStatus => Status switch
+    {
+        RequestStatus.Assigned => RequestStatus.InProgress,
+        RequestStatus.InProgress => RequestStatus.Completed,
+        _ => null,
+    };
 
     /// <summary>
     /// Creates a request in the category's unit. A workflow without steps sends it straight to the unit
@@ -134,6 +153,30 @@ public sealed class Request
             Status,
             assignee.FullName,
             kind == HistoryKind.Reassigned ? previousAssigneeName ?? string.Empty : null));
+        return null;
+    }
+
+    /// <summary>
+    /// Spec 0011, R-2…R-4 (BR-2, BR-12): the assignee moves the request one step on: "Atandı" → "İşlemde", or
+    /// "İşlemde" → "Tamamlandı". Only those two moves exist; any other <paramref name="target"/> is refused.
+    /// </summary>
+    /// <returns><c>null</c> when moved, otherwise why not; a refused call changes nothing.</returns>
+    public WorkStatusRefusal? ChangeWorkStatus(RequestStatus target, Actor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!IsWorkedOnBy(actor))
+        {
+            throw new InvalidOperationException("Only the request's assignee, staff of its unit, moves its work on.");
+        }
+
+        if (NextWorkStatus != target)
+        {
+            return WorkStatusRefusal.TransitionNotAllowed;
+        }
+
+        Status = target;
+        var kind = target == RequestStatus.InProgress ? HistoryKind.Started : HistoryKind.Completed;
+        _history.Add(new RequestHistoryEntry(Guid.CreateVersion7(now), Id, now, actor.UserId, actor.FullName, kind, Status));
         return null;
     }
 }

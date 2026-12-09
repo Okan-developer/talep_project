@@ -11,6 +11,12 @@ public enum HistoryKind
 
     /// <summary>"Yeniden atandı: &lt;eski&gt; → &lt;yeni&gt;" (spec 0010, R-6).</summary>
     Reassigned,
+
+    /// <summary>"İşleme alındı": Atandı → İşlemde (spec 0011, R-2).</summary>
+    Started,
+
+    /// <summary>"Tamamlandı": İşlemde → Tamamlandı (spec 0011, R-3).</summary>
+    Completed,
 }
 
 /// <summary>One line of a request's history, shown to its users (BR-14). Append-only.</summary>

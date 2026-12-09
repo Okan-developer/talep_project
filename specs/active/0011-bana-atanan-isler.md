@@ -1,6 +1,6 @@
 # Spec 0011 — Bana Atanan İşler ve İşlemde/Tamamlandı geçişleri
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done (G1–G5, 2026-12-09, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-09)
