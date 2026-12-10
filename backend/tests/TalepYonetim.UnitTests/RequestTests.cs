@@ -192,6 +192,134 @@ public sealed class RequestTests
         return request.NextWorkStatus;
     }
 
+    // spec 0012: comments, internal notes and the resolution note (R-1…R-8)
+    private static readonly Actor ItManager = SystemManager with { HoldsItRole = true };
+
+    [Fact]
+    public void AddComment_IsWrittenTrimmed_WithItsLine_AndLeavesTheRequestAsItWas()
+    {
+        var request = AssignedToAyse();
+        var status = request.Status;
+        var written = Now.AddHours(1);
+
+        request.AddComment("  Yazıcı hâlâ çalışmıyor.\nKağıt sıkışıyor.  ", false, Requester, written).ShouldBeNull();
+
+        var comment = request.Comments.ShouldHaveSingleItem();
+        comment.Kind.ShouldBe(CommentKind.Comment);
+        comment.Body.ShouldBe("Yazıcı hâlâ çalışmıyor.\nKağıt sıkışıyor.");
+        comment.AuthorUserId.ShouldBe(Requester.UserId);
+        comment.AuthorName.ShouldBe("Talep Sahibi");
+        comment.CreatedAt.ShouldBe(written);
+        var line = request.History[^1];
+        line.Kind.ShouldBe(HistoryKind.CommentAdded);
+        line.Status.ShouldBe(status);
+        line.ActorName.ShouldBe("Talep Sahibi");
+        line.OccurredAt.ShouldBe(written);
+        request.Status.ShouldBe(status);
+    }
+
+    [Fact]
+    public void AddComment_AsAnInternalNote_NeedsAnItRole()
+    {
+        var request = AssignedToAyse();
+        var lines = request.History.Count;
+
+        request.AddComment("Dış servis yanıtı bekleniyor.", true, Requester, Now).ShouldBe(CommentRefusal.InternalNoteNotAllowed);
+        request.AddComment("Dış servis yanıtı bekleniyor.", true, SystemManager, Now).ShouldBe(CommentRefusal.InternalNoteNotAllowed);
+        request.Comments.ShouldBeEmpty();
+        request.History.Count.ShouldBe(lines);
+
+        request.AddComment("Dış servis yanıtı bekleniyor.", true, ItManager, Now).ShouldBeNull();
+        request.Comments.ShouldHaveSingleItem().Kind.ShouldBe(CommentKind.InternalNote);
+        request.History[^1].Kind.ShouldBe(HistoryKind.InternalNoteAdded);
+    }
+
+    [Fact]
+    public void AcceptsComments_InEveryStatusButClosedRejectedAndCancelled() =>
+        Enum.GetValues<RequestStatus>().Where(s => !CommentsIn(s)).ShouldBe(
+            [RequestStatus.Closed, RequestStatus.Rejected, RequestStatus.Cancelled]);
+
+    private static bool CommentsIn(RequestStatus status)
+    {
+        var request = NewRequest();
+        typeof(Request).GetProperty(nameof(Request.Status))!.SetValue(request, status);
+        return request.AcceptsComments;
+    }
+
+    [Theory]
+    [InlineData(RequestStatus.Closed)]
+    [InlineData(RequestStatus.Rejected)]
+    [InlineData(RequestStatus.Cancelled)]
+    public void AddComment_ToAClosedRequest_IsRefused_AndChangesNothing(RequestStatus status)
+    {
+        var request = NewRequest();
+        typeof(Request).GetProperty(nameof(Request.Status))!.SetValue(request, status);
+        var lines = request.History.Count;
+
+        request.AddComment("Sorun devam ediyor.", false, Requester, Now).ShouldBe(CommentRefusal.StatusClosed);
+        request.AddComment("Not.", true, ItManager, Now).ShouldBe(CommentRefusal.StatusClosed);
+
+        request.Comments.ShouldBeEmpty();
+        request.History.Count.ShouldBe(lines);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("a\u0000b")]
+    public void AddComment_WithTextTheCallerShouldHaveRefused_Throws(string body) =>
+        Should.Throw<ArgumentException>(() => NewRequest().AddComment(body, false, Requester, Now));
+
+    [Fact]
+    public void Completing_WithAResolutionNote_WritesTheNote_AfterTheCompletedLine()
+    {
+        var request = AssignedToAyse();
+        request.ChangeWorkStatus(RequestStatus.InProgress, AyseAtWork, Now).ShouldBeNull();
+        var done = Now.AddHours(2);
+
+        request.ChangeWorkStatus(RequestStatus.Completed, AyseAtWork, done, "  Toner değiştirildi.  ").ShouldBeNull();
+
+        request.Status.ShouldBe(RequestStatus.Completed);
+        var note = request.Comments.ShouldHaveSingleItem();
+        note.Kind.ShouldBe(CommentKind.ResolutionNote);
+        note.Body.ShouldBe("Toner değiştirildi.");
+        note.AuthorName.ShouldBe("Ayşe Yılmaz");
+        request.History[^2].Kind.ShouldBe(HistoryKind.Completed);
+        request.History[^1].Kind.ShouldBe(HistoryKind.CommentAdded);
+        request.History[^1].Status.ShouldBe(RequestStatus.Completed);
+        request.History[^1].OccurredAt.ShouldBeGreaterThan(request.History[^2].OccurredAt);
+        request.History[^1].OccurredAt.ShouldBeLessThan(done.AddSeconds(1));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  \n ")]
+    public void Completing_WithABlankResolutionNote_WritesNoComment(string? note)
+    {
+        var request = AssignedToAyse();
+        request.ChangeWorkStatus(RequestStatus.InProgress, AyseAtWork, Now).ShouldBeNull();
+
+        request.ChangeWorkStatus(RequestStatus.Completed, AyseAtWork, Now, note).ShouldBeNull();
+
+        request.Status.ShouldBe(RequestStatus.Completed);
+        request.Comments.ShouldBeEmpty();
+        request.History[^1].Kind.ShouldBe(HistoryKind.Completed);
+    }
+
+    [Fact]
+    public void AResolutionNote_WhenStartingTheWork_OrTooLong_Throws()
+    {
+        var request = AssignedToAyse();
+        Should.Throw<InvalidOperationException>(() => request.ChangeWorkStatus(RequestStatus.InProgress, AyseAtWork, Now, "Not"));
+        request.Status.ShouldBe(RequestStatus.Assigned);
+
+        request.ChangeWorkStatus(RequestStatus.InProgress, AyseAtWork, Now).ShouldBeNull();
+        Should.Throw<InvalidOperationException>(() => request.ChangeWorkStatus(RequestStatus.Completed, AyseAtWork, Now, new string('a', 2001)));
+        request.Status.ShouldBe(RequestStatus.InProgress);
+        request.Comments.ShouldBeEmpty();
+    }
+
     private static Request AssignedToAyse()
     {
         var request = NewRequest();

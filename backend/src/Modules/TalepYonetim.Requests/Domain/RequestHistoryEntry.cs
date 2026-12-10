@@ -17,6 +17,12 @@ public enum HistoryKind
 
     /// <summary>"Tamamlandı": İşlemde → Tamamlandı (spec 0011, R-3).</summary>
     Completed,
+
+    /// <summary>"Yorum eklendi": a comment or a resolution note; the text is not repeated (spec 0012, R-8).</summary>
+    CommentAdded,
+
+    /// <summary>"Dahili not eklendi": shown to IT roles only, like the note itself (spec 0012, R-4 / R-8).</summary>
+    InternalNoteAdded,
 }
 
 /// <summary>One line of a request's history, shown to its users (BR-14). Append-only.</summary>
