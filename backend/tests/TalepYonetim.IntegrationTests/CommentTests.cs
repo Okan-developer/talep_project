@@ -308,11 +308,12 @@ public sealed class CommentTests(PostgresFixture postgres) : IClassFixture<Postg
         using var client = host.CreateHttpsClient();
         var scene = await UnitScene.CreateAsync(host, client);
         var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
+        // Deferred to the commit, so it fails after both inserts whatever order EF sends them in.
         await RequestApi.ScalarAsync<object>(connectionString, """
             CREATE FUNCTION requests.refuse_comment_line() RETURNS trigger AS $$
             BEGIN RAISE EXCEPTION 'test failure on the history line'; END $$ LANGUAGE plpgsql;
-            CREATE TRIGGER refuse_comment_line BEFORE INSERT ON requests.request_history
-            FOR EACH ROW WHEN (NEW.kind = 'CommentAdded') EXECUTE FUNCTION requests.refuse_comment_line();
+            CREATE CONSTRAINT TRIGGER refuse_comment_line AFTER INSERT ON requests.request_history
+            DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.kind = 'CommentAdded') EXECUTE FUNCTION requests.refuse_comment_line();
             SELECT 1;
             """);
         var before = await RequestApi.FootprintAsync(connectionString, number);

@@ -36,6 +36,8 @@ public sealed class ResolutionNoteTests(PostgresFixture postgres) : IClassFixtur
             note.GetProperty("kind").GetString().ShouldBe("resolutionNote");
             note.GetProperty("body").GetString().ShouldBe("Toner değiştirildi.\nTest sayfası basıldı.");
             note.GetProperty("authorName").GetString().ShouldBe(UnitScene.AyseName);
+            var kinds = detail.RootElement.GetProperty("history").EnumerateArray().Select(h => h.GetProperty("kind").GetString()).ToArray();
+            kinds[^2..].ShouldBe(["completed", "commentAdded"]); // read back from the database, not the tracked objects
         }
 
         (await RequestApi.ScalarAsync<long>(connectionString, "SELECT count(*) FROM audit.audit_log WHERE action = 'RequestStatusChanged' AND details LIKE '%→ completed'")).ShouldBe(1);

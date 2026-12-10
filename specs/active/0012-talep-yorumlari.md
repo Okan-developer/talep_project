@@ -1,6 +1,6 @@
 # Spec 0012 — Talep yorumları, dahili notlar ve çözüm notu
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
 - Self-critique: done (G1–G7, 2026-12-10, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-10)
