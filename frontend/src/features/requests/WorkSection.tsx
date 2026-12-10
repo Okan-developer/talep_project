@@ -5,7 +5,11 @@ import { tr } from '@/shared/i18n/tr';
 import { AlertDialog, AlertDialogCancel } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Field } from '@/shared/ui/Field';
+import { Textarea } from '@/shared/ui/textarea';
 import { useChangeStatus, type WorkTarget } from './api';
+import { CharacterCount } from './CharacterCount';
+import { commentProblem } from './commentText';
 
 const text = tr.requests.work;
 
@@ -13,13 +17,17 @@ const text = tr.requests.work;
 type Note =
   | { kind: 'done'; target: WorkTarget }
   | { kind: 'refused'; message: string }
-  | { kind: 'failed'; target: WorkTarget };
+  | { kind: 'failed'; target: WorkTarget; resolutionNote?: string };
+
+const noteId = 'request-resolution-note';
+const noteCountId = `${noteId}-count`;
 
 /**
  * Spec 0011, R-2…R-4 / R-6 and User experience: the assignee's part of the request detail — "İşleme al" while the
  * request is "Atandı", "Tamamla" (after a confirmation) while it is "İşlemde". The server decides who may move it
  * and where to (`canStartWork`, `canComplete`); once the last step is done the section stays for its note, with
- * no button (G2).
+ * no button (G2). Spec 0012, R-7: the dialog takes an optional resolution note; one over 2000 characters keeps the
+ * dialog open with its error, and nothing is sent (G2 of spec 0012).
  */
 export function WorkSection({ request }: { request: RequestDetail }) {
   const change = useChangeStatus(request.number);
@@ -30,6 +38,9 @@ export function WorkSection({ request }: { request: RequestDetail }) {
   const sending = useRef(false);
   // Set when the dialog closes by confirming: its result, not the "Tamamla" button, then takes the focus.
   const confirmed = useRef(false);
+  const [resolutionNote, setResolutionNote] = useState('');
+  const [resolutionError, setResolutionError] = useState<string | undefined>();
+  const resolutionRef = useRef<HTMLTextAreaElement>(null);
 
   // The result replaces the button the user pressed: the focus goes to it — the success or the refusal, or the
   // retry button when the server could not be reached (spec 0008 rule).
@@ -39,13 +50,20 @@ export function WorkSection({ request }: { request: RequestDetail }) {
   }, [note]);
 
   // The previous note stays until the new result replaces it, so a retry keeps the focus on its button.
-  const send = async (target: WorkTarget) => {
+  const send = async (target: WorkTarget, note?: string) => {
     if (sending.current) return; // a second press sends nothing
     sending.current = true;
     try {
-      const outcome = await change.mutateAsync({ status: target, version: request.version });
-      if (outcome.kind === 'moved') setNote({ kind: 'done', target });
-      else if (outcome.kind === 'failed') setNote({ kind: 'failed', target });
+      const outcome = await change.mutateAsync({
+        status: target,
+        version: request.version,
+        ...(note ? { resolutionNote: note } : {}),
+      });
+      if (outcome.kind === 'moved') {
+        setNote({ kind: 'done', target });
+        setResolutionNote('');
+      } else if (outcome.kind === 'failed')
+        setNote({ kind: 'failed', target, resolutionNote: note });
       // refused, or the request changed meanwhile: it is read again (R-6)
       else setNote({ kind: 'refused', message: outcome.message });
     } finally {
@@ -55,9 +73,17 @@ export function WorkSection({ request }: { request: RequestDetail }) {
 
   // G2: the dialog closes at once; the sending state and the result are shown here
   const confirm = () => {
+    if (commentProblem(resolutionNote) === 'tooLong') {
+      // spec 0012, G2: the dialog stays open with the error, nothing is sent
+      setResolutionError(tr.requests.work.noteTooLong);
+      resolutionRef.current?.focus();
+      return;
+    }
+
     confirmed.current = true;
     setConfirming(false);
-    void send('completed');
+    // blank is no note (spec 0012, G3)
+    void send('completed', commentProblem(resolutionNote) === 'empty' ? undefined : resolutionNote);
   };
 
   const busy = change.isPending;
@@ -90,6 +116,30 @@ export function WorkSection({ request }: { request: RequestDetail }) {
               </Button>
             }
           >
+            <div className="mb-4">
+              <Field
+                id={noteId}
+                label={text.noteLabel}
+                error={resolutionError}
+                hint={<CharacterCount id={noteCountId} text={resolutionNote} />}
+              >
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    ref={resolutionRef}
+                    aria-describedby={[control['aria-describedby'], noteCountId]
+                      .filter(Boolean)
+                      .join(' ')}
+                    className="min-h-24"
+                    value={resolutionNote}
+                    onChange={(event) => {
+                      setResolutionNote(event.target.value);
+                      if (resolutionError) setResolutionError(undefined);
+                    }}
+                  />
+                )}
+              </Field>
+            </div>
             <div className="flex flex-wrap justify-end gap-2">
               <AlertDialogCancel asChild>
                 <Button type="button" variant="outline">
@@ -136,7 +186,7 @@ export function WorkSection({ request }: { request: RequestDetail }) {
               variant="outline"
               size="sm"
               disabled={busy}
-              onClick={() => void send(note.target)}
+              onClick={() => void send(note.target, note.resolutionNote)}
             >
               <RefreshCw aria-hidden="true" />
               {tr.systemStatus.retry}

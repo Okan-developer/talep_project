@@ -98,6 +98,19 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
 - **BR-17** Kullanıcı yalnızca görme yetkisi olduğu talepleri görür (`docs/security.md`, AuthZ).
   Liste, detay, dashboard, rapor ve Excel çıktısı aynı görünürlük kuralına tabidir.
 
+### Yorumlar, dahili notlar ve çözüm notu (spec 0012)
+- Talebi görebilen herkes (BR-17) yorum yazar ve okur. Yorum düz metindir, kırpıldıktan sonra 1–2000 karakterdir
+  (harf sayısı); satır sonları korunur. Yorumlar yalnızca eklenir: düzenlenmez, silinmez; yazanın o anki adıyla kalır.
+- Dahili notu, talebi görebilen ve BT rolü olan kullanıcı (SoftwareStaff, SystemStaff, ItUnitManager, Admin) yazar ve
+  okur. Kural role bağlıdır: BT rolü olan talep sahibi kendi talebindeki dahili notları görür. BT rolü her istekte
+  veritabanından okunur.
+- Kapatıldı, Reddedildi ve İptal Edildi taleplere yorum yazılamaz; diğer bütün durumlarda (Tamamlandı dahil) yazılır.
+- Çözüm notu, atanan personelin talebi tamamlarken yazdığı isteğe bağlı, herkese açık yorumdur; tamamlamayla aynı
+  transaction'da yazılır. Boş not yok sayılır.
+- Her yorum geçmişe "Yorum eklendi", her dahili not "Dahili not eklendi" satırıyla yazılır (metin tekrarlanmaz);
+  dahili notun satırı da yalnızca BT rollerine görünür. Yorumlar denetim kaydına yazılmaz. Yorum talebin sürümünü
+  değiştirmez: açık ekrandaki atama ve durum işlemleri yorum yüzünden "Talep bu arada değişti" almaz.
+
 ### Talep durum geçişleri (taslak — ilk onay/iş akışı spec'i kesinleştirir)
 Uygulanan geçişler: oluşturma (spec 0004); atama, yeniden atama (spec 0010); Atandı → İşlemde ve
 İşlemde → Tamamlandı (spec 0011). Aynı kişiye yeniden atama reddedilir; atanan personel sonradan

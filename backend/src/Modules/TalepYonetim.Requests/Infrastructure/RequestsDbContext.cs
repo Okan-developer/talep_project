@@ -21,6 +21,8 @@ public sealed class RequestsDbContext(DbContextOptions<RequestsDbContext> option
 
     public DbSet<RequestHistoryEntry> History => Set<RequestHistoryEntry>();
 
+    public DbSet<RequestComment> Comments => Set<RequestComment>();
+
     public DbSet<RequestNumberCounter> NumberCounters => Set<RequestNumberCounter>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -47,6 +49,21 @@ public sealed class RequestsDbContext(DbContextOptions<RequestsDbContext> option
             request.Property(r => r.Version).HasColumnName(RowVersionColumn).IsRowVersion();
             request.HasMany(r => r.History).WithOne().HasForeignKey(h => h.RequestId).OnDelete(DeleteBehavior.Cascade);
             request.Navigation(r => r.History).HasField("_history").UsePropertyAccessMode(PropertyAccessMode.Field);
+            request.HasMany(r => r.Comments).WithOne().HasForeignKey(c => c.RequestId).OnDelete(DeleteBehavior.Cascade);
+            request.Navigation(r => r.Comments).HasField("_comments").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        // spec 0012: comments, internal notes and resolution notes; their own table, so writing one leaves the
+        // request's row and its version as they are (G1; plan 0012, Risk 2)
+        modelBuilder.Entity<RequestComment>(comment =>
+        {
+            comment.ToTable("request_comment");
+            comment.HasKey(c => c.Id);
+            comment.Property(c => c.Id).ValueGeneratedNever();
+            comment.Property(c => c.AuthorName).HasMaxLength(200).IsRequired();
+            comment.Property(c => c.Kind).HasConversion<string>().HasMaxLength(30);
+            comment.Property(c => c.Body).HasMaxLength(2000).IsRequired(); // varchar(n) counts characters, as R-2 does
+            comment.HasIndex(c => new { c.RequestId, c.CreatedAt });
         });
 
         modelBuilder.Entity<RequestHistoryEntry>(entry =>

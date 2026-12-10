@@ -866,10 +866,81 @@
           }
         }
       }
+    },
+    "/api/requests/{number}/comments": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "AddRequestComment",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCommentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AddCommentInput": {
+        "required": [
+          "body",
+          "internal"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "internal": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "ApiStatus": {
         "enum": [
           "up"
@@ -1070,8 +1141,21 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "resolutionNote": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
+      },
+      "CommentKind": {
+        "enum": [
+          "comment",
+          "internalNote",
+          "resolutionNote"
+        ]
       },
       "CreatedUserView": {
         "required": [
@@ -1269,7 +1353,9 @@
           "assigned",
           "reassigned",
           "started",
-          "completed"
+          "completed",
+          "commentAdded",
+          "internalNoteAdded"
         ]
       },
       "HttpValidationProblemDetails": {
@@ -1392,6 +1478,30 @@
           }
         }
       },
+      "RequestCommentView": {
+        "required": [
+          "createdAt",
+          "authorName",
+          "kind",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommentKind"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
       "RequestDetailView": {
         "required": [
           "number",
@@ -1407,7 +1517,10 @@
           "canAssign",
           "canStartWork",
           "canComplete",
-          "history"
+          "canComment",
+          "canWriteInternalNote",
+          "history",
+          "comments"
         ],
         "type": "object",
         "properties": {
@@ -1459,10 +1572,22 @@
           "canComplete": {
             "type": "boolean"
           },
+          "canComment": {
+            "type": "boolean"
+          },
+          "canWriteInternalNote": {
+            "type": "boolean"
+          },
           "history": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequestHistoryView"
+            }
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequestCommentView"
             }
           }
         }

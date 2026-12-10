@@ -87,6 +87,12 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     birim yöneticisi) 403 alır. Bana Atanan İşler `assignments.view_own` iznine bağlıdır ve
     aynı görünürlük filtresinden geçer.
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
+    Bugünkü durum (spec 0012): BT rolü erişim token'ından değil, her istekte veritabanından okunur
+    (`ItUnitStanding.HoldsItRole`); rolü kaldırılan kullanıcı dahili notları bir sonraki istekten itibaren
+    görmez. Dahili notlar ve "Dahili not eklendi" geçmiş satırları, talep detayının kurulduğu tek yerde
+    (`RequestDetailQuery.ToView`) süzülür; detay, atama, durum değişikliği ve yorum yanıtlarının hepsi oradan
+    geçer. BT rolü olmayan kullanıcının doğrudan istekle gönderdiği dahili not 403 alır. Talebi göremeyen
+    yorum ve dahili not yazamaz (404).
   - Bir kaydın varlığı, görme yetkisi olmayana 404 ile gizlenir; görebilen ama işlem yetkisi
     olmayana 403 döner.
   - Frontend'de menü ve butonların gizlenmesi yalnızca kullanıcı deneyimi içindir, güvenlik

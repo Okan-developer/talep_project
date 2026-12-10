@@ -32,6 +32,12 @@ public sealed record RequestHistoryView(
     string? AssigneeName,
     string? PreviousAssigneeName);
 
+/// <summary>
+/// A comment of the request detail (spec 0012, R-3): who wrote it (their name then), when, what kind and its text.
+/// Internal notes reach only viewers with an IT role (R-4).
+/// </summary>
+public sealed record RequestCommentView(DateTimeOffset CreatedAt, string AuthorName, CommentKind Kind, string Body);
+
 /// <summary>A user named on a request (spec 0010): their id and current name.</summary>
 public sealed record RequestPersonView(Guid Id, string Name);
 
@@ -40,6 +46,9 @@ public sealed record RequestPersonView(Guid Id, string Name);
 /// sends back, so a request changed in the meantime is not overwritten; <see cref="CanAssign"/> says whether the
 /// viewer may assign it now (its unit's manager, in an assignable status). <see cref="CanStartWork"/> and
 /// <see cref="CanComplete"/> say whether the viewer, its assignee, may take the next step now (spec 0011, R-4).
+/// <see cref="CanComment"/> and <see cref="CanWriteInternalNote"/> say whether the viewer may write a comment or an
+/// internal note now (spec 0012, R-4 / R-5). <see cref="Comments"/> and <see cref="History"/> hold no internal note,
+/// nor its line, for a viewer without an IT role (R-4).
 /// </summary>
 public sealed record RequestDetailView(
     string Number,
@@ -55,7 +64,10 @@ public sealed record RequestDetailView(
     bool CanAssign,
     bool CanStartWork,
     bool CanComplete,
-    RequestHistoryView[] History);
+    bool CanComment,
+    bool CanWriteInternalNote,
+    RequestHistoryView[] History,
+    RequestCommentView[] Comments);
 
 /// <summary>A row of "Birim Talepleri" (spec 0010, R-3). <see cref="AssigneeName"/> is <c>null</c> when unassigned.</summary>
 public sealed record UnitRequestSummaryView(

@@ -129,9 +129,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   backend/src/TalepYonetim.Api/Program.cs:59-74) — Severity: Low — Recommendation: `AuthTestHost` açılışta
   `StartupLog.MigrationFailed` kaydını görürse o istisnayla düşsün (`LogCapture`); gerekirse paralel test sınıfı
   sayısı sınırlansın — Deferred by: Okan Özkan, 2026-12-09, test altyapısı; spec 0010 kapsamı dışında
-- **B-30** — Talep yorumları ve çözüm notu yok; personel talebi tamamlarken ne yapıldığını yazamıyor — Source:
-  spec 0011, netleştirme Q3 — Severity: Info — Recommendation: yorumlar ve dahili notlar spec'inde tamamlamaya
-  isteğe bağlı çözüm notu eklemek — Deferred by: Okan Özkan, 2026-12-09, spec 0011 kapsamı dışında
 - **B-31** — Bana Atanan İşler'de durum filtresi yok; tamamlanan işler zamanla listeyi uzatır — Source: spec 0011,
   netleştirme Q1, self-critique G5 — Severity: Info — Recommendation: Taleplerim'deki (0009) durum filtresi ve
   aramayı bu listeye taşımak — Deferred by: Okan Özkan, 2026-12-09, spec 0011 kapsamı dışında

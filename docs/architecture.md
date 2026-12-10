@@ -61,7 +61,8 @@ kuralı) ve Denetim (yalnızca eklenen `audit.audit_log`; ekranı henüz yok).
 - Onay verme/reddetme, atama ve durum değişikliği **Talep modülü içinde tek transaction'da** yapılır.
 - Kimlik modülü, BT birimi kavramı (`ItUnit`) için yalnızca `Catalog.Contracts`'a bağlıdır. Birim
   üyeliği kuralı (rol + departman → birim) Kimlik'tedir (`IItUnitDirectory`). Talep modülü
-  bu arayüzü görünürlük, Birim Talepleri ve atama için okur (spec 0010; plan 0010, Risk 1).
+  bu arayüzü görünürlük, Birim Talepleri ve atama için okur (spec 0010; plan 0010, Risk 1). Aynı arayüz,
+  kullanıcının BT rolü olup olmadığını da (`HoldsItRole`) dahili notlar için verir (spec 0012).
   Talep modülü atamayı `RequestAssigned`, personelin durum değişikliğini `RequestStatusChanged`
   event'iyle Denetim'e bildirir (spec 0011).
 - Raporlama, diğer modüllerin `Contracts` altında yayınladığı salt okuma sorgu arayüzlerini (ya da

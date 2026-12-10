@@ -13,7 +13,7 @@ const assigned: Partial<RequestDetail> = {
   canStartWork: true,
 };
 
-type Body = { status: 'inProgress' | 'completed'; version: number };
+type Body = { status: 'inProgress' | 'completed'; version: number; resolutionNote?: string };
 
 /**
  * A server holding one request assigned to the user. A status change answers with the request moved on, unless
@@ -346,5 +346,111 @@ describe('WorkSection (spec 0011)', () => {
     await user.keyboard('{Enter}');
     expect(await within(section()).findByText('Talep tamamlandı')).toHaveFocus();
     expect(calls.change.map((c) => c.status)).toEqual(['inProgress', 'completed']);
+  });
+
+  describe('resolution note (spec 0012, AC-7)', () => {
+    const inProgress = { status: 'inProgress' as const, canStartWork: false, canComplete: true };
+    const openDialog = async (user: ReturnType<typeof renderApp>['user']) => {
+      await user.click(
+        await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+          name: 'Tamamla',
+        }),
+      );
+      return screen.findByRole('alertdialog', { name: 'Talebi tamamla' });
+    };
+
+    it('a note written in the dialog goes with the completion and shows as "Çözüm notu"', async () => {
+      const { calls } = scene({
+        detail: inProgress,
+        answer: (body) =>
+          HttpResponse.json(
+            requestDetail({
+              ...assigned,
+              status: 'completed',
+              version: 8,
+              comments: [
+                {
+                  createdAt: '2026-12-01T10:00:00Z',
+                  authorName: 'Ayşe Yılmaz',
+                  kind: 'resolutionNote',
+                  body: body.resolutionNote?.trim() ?? '',
+                },
+              ],
+            }),
+          ),
+      });
+      const { user } = renderApp(path, { user: ayse });
+      const dialog = await openDialog(user);
+      const note = within(dialog).getByLabelText('Çözüm notu (isteğe bağlı)');
+      expect(within(dialog).getByText('0 / 2000')).toBeInTheDocument();
+
+      await user.type(note, 'Toner değiştirildi.');
+      expect(within(dialog).getByText('19 / 2000')).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Tamamla' }));
+
+      expect(await within(section()).findByText('Talep tamamlandı')).toHaveFocus();
+      expect(calls.change).toEqual([
+        { status: 'completed', version: 7, resolutionNote: 'Toner değiştirildi.' },
+      ]);
+      const comments = screen.getByRole('region', { name: 'Yorumlar' });
+      expect(within(comments).getByRole('listitem')).toHaveTextContent('Çözüm notu');
+      expect(within(comments).getByRole('listitem')).toHaveTextContent('Toner değiştirildi.');
+    });
+
+    it('a blank note is no note: the completion goes without one', async () => {
+      const { calls } = scene({ detail: inProgress });
+      const { user } = renderApp(path, { user: ayse });
+      const dialog = await openDialog(user);
+      await user.type(within(dialog).getByLabelText('Çözüm notu (isteğe bağlı)'), '   ');
+      await user.click(within(dialog).getByRole('button', { name: 'Tamamla' }));
+
+      await within(section()).findByText('Talep tamamlandı');
+      expect(calls.change).toEqual([{ status: 'completed', version: 7 }]);
+    });
+
+    it('over 2000 characters the dialog stays open with the error, sends nothing, and goes once shortened', async () => {
+      const { calls } = scene({ detail: inProgress });
+      const { user } = renderApp(path, { user: ayse });
+      const dialog = await openDialog(user);
+      const note = within(dialog).getByLabelText('Çözüm notu (isteğe bağlı)');
+      await user.click(note);
+      await user.paste('a'.repeat(2001));
+      await user.click(within(dialog).getByRole('button', { name: 'Tamamla' }));
+
+      const error = within(dialog).getByText('Çözüm notu en fazla 2000 karakter olabilir.');
+      expect(error.closest('[role="alert"]')).not.toBeNull();
+      expect(note).toHaveFocus();
+      expect(note).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      expect(calls.change).toHaveLength(0);
+
+      await user.keyboard('{Backspace}');
+      expect(
+        within(dialog).queryByText('Çözüm notu en fazla 2000 karakter olabilir.'),
+      ).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Tamamla' }));
+      await within(section()).findByText('Talep tamamlandı');
+      expect(calls.change).toEqual([
+        { status: 'completed', version: 7, resolutionNote: 'a'.repeat(2000) },
+      ]);
+    });
+
+    it('unreachable server: the retry sends the note again', async () => {
+      let down = true;
+      const { calls } = scene({
+        detail: inProgress,
+        answer: () => (down ? HttpResponse.error() : undefined),
+      });
+      const { user } = renderApp(path, { user: ayse });
+      const dialog = await openDialog(user);
+      await user.type(within(dialog).getByLabelText('Çözüm notu (isteğe bağlı)'), 'Not');
+      await user.click(within(dialog).getByRole('button', { name: 'Tamamla' }));
+
+      const retry = await within(section()).findByRole('button', { name: 'Tekrar dene' });
+      down = false;
+      await user.click(retry);
+      await within(section()).findByText('Talep tamamlandı');
+      expect(calls.change.map((c) => c.resolutionNote)).toEqual(['Not', 'Not']);
+    });
   });
 });

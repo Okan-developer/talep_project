@@ -10,6 +10,7 @@ namespace TalepYonetim.Requests.Domain;
 public sealed class Request
 {
     private readonly List<RequestHistoryEntry> _history = [];
+    private readonly List<RequestComment> _comments = [];
 
 #pragma warning disable CS8618 // EF Core materialises through this constructor
     private Request()
@@ -49,6 +50,22 @@ public sealed class Request
     public uint Version { get; private set; }
 
     public IReadOnlyList<RequestHistoryEntry> History => _history;
+
+    /// <summary>Its comments, internal notes and resolution notes (spec 0012), in the order written.</summary>
+    public IReadOnlyList<RequestComment> Comments => _comments;
+
+    /// <summary>Whether comments can still be written: not "Kapatıldı", "Reddedildi" or "İptal Edildi" (spec 0012, R-5).</summary>
+    public bool AcceptsComments => Status is not (RequestStatus.Closed or RequestStatus.Rejected or RequestStatus.Cancelled);
+
+    /// <summary>
+    /// Whether <paramref name="actor"/> reads and writes internal notes: an IT role, by role, whoever's request it is
+    /// (spec 0012, R-4 / Q3). Whether they see the request at all is the visibility filter's question (BR-17).
+    /// </summary>
+    public static bool SeesInternalNotes(Actor actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return actor.HoldsItRole;
+    }
 
     /// <summary>Whether the status lets the request be assigned or reassigned (spec 0010, R-4 / R-5; BR-2).</summary>
     public bool AcceptsAssignment => Status is RequestStatus.ForwardedToUnit or RequestStatus.Assigned or RequestStatus.InProgress;
@@ -160,8 +177,12 @@ public sealed class Request
     /// Spec 0011, R-2…R-4 (BR-2, BR-12): the assignee moves the request one step on: "Atandı" → "İşlemde", or
     /// "İşlemde" → "Tamamlandı". Only those two moves exist; any other <paramref name="target"/> is refused.
     /// </summary>
+    /// <param name="resolutionNote">
+    /// Spec 0012, R-7: an optional note written with the completion, as a "Çözüm notu" comment; blank means none (G3).
+    /// The caller has checked its text (<see cref="CommentText"/>) and that the target is "Tamamlandı".
+    /// </param>
     /// <returns><c>null</c> when moved, otherwise why not; a refused call changes nothing.</returns>
-    public WorkStatusRefusal? ChangeWorkStatus(RequestStatus target, Actor actor, DateTimeOffset now)
+    public WorkStatusRefusal? ChangeWorkStatus(RequestStatus target, Actor actor, DateTimeOffset now, string? resolutionNote = null)
     {
         ArgumentNullException.ThrowIfNull(actor);
         if (!IsWorkedOnBy(actor))
@@ -174,9 +195,64 @@ public sealed class Request
             return WorkStatusRefusal.TransitionNotAllowed;
         }
 
+        var hasNote = !CommentText.IsBlank(resolutionNote);
+        if (hasNote && (target != RequestStatus.Completed || CommentText.Check(resolutionNote) is not null))
+        {
+            throw new InvalidOperationException("A resolution note is written only on completion, and within the comment rules.");
+        }
+
         Status = target;
         var kind = target == RequestStatus.InProgress ? HistoryKind.Started : HistoryKind.Completed;
         _history.Add(new RequestHistoryEntry(Guid.CreateVersion7(now), Id, now, actor.UserId, actor.FullName, kind, Status));
+        if (hasNote)
+        {
+            // "Tamamlandı", then "Yorum eklendi": every comment has its line (R-8; plan 0012, Risk 4). History is read
+            // by time, then id, and two version-7 ids of one millisecond have no order: a microsecond later (the
+            // database's precision) keeps the two lines in this order; the minute shown does not change.
+            Write(CommentKind.ResolutionNote, resolutionNote!, actor, now.AddMicroseconds(1));
+        }
+
         return null;
+    }
+
+    /// <summary>
+    /// Spec 0012, R-1…R-5 / R-8: adds a comment, or an internal note, with its history line. Who may see the request
+    /// the caller has checked (the visibility filter); the status and the internal-note right are checked here.
+    /// The request's own row does not change, so its version stays (G1).
+    /// </summary>
+    /// <returns><c>null</c> when written, otherwise why not; a refused call changes nothing.</returns>
+    public CommentRefusal? AddComment(string body, bool isInternal, Actor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (CommentText.Check(body) is not null)
+        {
+            throw new ArgumentException("The caller checks the comment's text first.", nameof(body));
+        }
+
+        if (isInternal && !SeesInternalNotes(actor))
+        {
+            return CommentRefusal.InternalNoteNotAllowed;
+        }
+
+        if (!AcceptsComments)
+        {
+            return CommentRefusal.StatusClosed;
+        }
+
+        Write(isInternal ? CommentKind.InternalNote : CommentKind.Comment, body, actor, now);
+        return null;
+    }
+
+    private void Write(CommentKind kind, string body, Actor actor, DateTimeOffset now)
+    {
+        _comments.Add(new RequestComment(Guid.CreateVersion7(now), Id, now, actor.UserId, actor.FullName, kind, body.Trim()));
+        _history.Add(new RequestHistoryEntry(
+            Guid.CreateVersion7(now),
+            Id,
+            now,
+            actor.UserId,
+            actor.FullName,
+            kind == CommentKind.InternalNote ? HistoryKind.InternalNoteAdded : HistoryKind.CommentAdded,
+            Status));
     }
 }

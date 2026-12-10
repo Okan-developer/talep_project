@@ -356,10 +356,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/{number}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddRequestComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddCommentInput: {
+            body: null | string;
+            internal: null | boolean;
+        };
         /** @enum {unknown} */
         ApiStatus: "up";
         AssignableStaffView: {
@@ -414,7 +434,10 @@ export interface components {
             status: null | string;
             /** Format: uint32 */
             version: null | number;
+            resolutionNote?: null | string;
         };
+        /** @enum {unknown} */
+        CommentKind: "comment" | "internalNote" | "resolutionNote";
         CreatedUserView: {
             /** Format: uuid */
             id: string;
@@ -458,7 +481,7 @@ export interface components {
             name: string;
         };
         /** @enum {unknown} */
-        HistoryKind: "created" | "assigned" | "reassigned" | "started" | "completed";
+        HistoryKind: "created" | "assigned" | "reassigned" | "started" | "completed" | "commentAdded" | "internalNoteAdded";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -486,6 +509,13 @@ export interface components {
             department: string;
             roles: string[];
         };
+        RequestCommentView: {
+            /** Format: date-time */
+            createdAt: string;
+            authorName: string;
+            kind: components["schemas"]["CommentKind"];
+            body: string;
+        };
         RequestDetailView: {
             number: string;
             title: string;
@@ -502,7 +532,10 @@ export interface components {
             canAssign: boolean;
             canStartWork: boolean;
             canComplete: boolean;
+            canComment: boolean;
+            canWriteInternalNote: boolean;
             history: components["schemas"]["RequestHistoryView"][];
+            comments: components["schemas"]["RequestCommentView"][];
         };
         RequestHistoryView: {
             /** Format: date-time */
@@ -1267,6 +1300,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChangeStatusInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    AddRequestComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCommentInput"];
             };
         };
         responses: {

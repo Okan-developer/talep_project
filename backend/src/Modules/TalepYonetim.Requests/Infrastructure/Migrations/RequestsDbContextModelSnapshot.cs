@@ -105,6 +105,49 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
                     b.ToTable("request", "requests");
                 });
 
+            modelBuilder.Entity("TalepYonetim.Requests.Domain.RequestComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("author_name");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_user_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "CreatedAt");
+
+                    b.ToTable("request_comment", "requests");
+                });
+
             modelBuilder.Entity("TalepYonetim.Requests.Domain.RequestHistoryEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -173,6 +216,15 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
                     b.ToTable("request_number_counter", "requests");
                 });
 
+            modelBuilder.Entity("TalepYonetim.Requests.Domain.RequestComment", b =>
+                {
+                    b.HasOne("TalepYonetim.Requests.Domain.Request", null)
+                        .WithMany("Comments")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TalepYonetim.Requests.Domain.RequestHistoryEntry", b =>
                 {
                     b.HasOne("TalepYonetim.Requests.Domain.Request", null)
@@ -184,6 +236,8 @@ namespace TalepYonetim.Requests.Infrastructure.Migrations
 
             modelBuilder.Entity("TalepYonetim.Requests.Domain.Request", b =>
                 {
+                    b.Navigation("Comments");
+
                     b.Navigation("History");
                 });
 #pragma warning restore 612, 618

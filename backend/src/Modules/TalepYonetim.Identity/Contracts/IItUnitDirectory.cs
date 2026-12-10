@@ -3,12 +3,13 @@ using TalepYonetim.Catalog.Contracts;
 namespace TalepYonetim.Identity.Contracts;
 
 /// <summary>
-/// A user's place in the IT units (spec 0010, R-1): the unit they manage, if any, and the units they work in.
-/// A deactivated or missing user has neither.
+/// A user's place in the IT units (spec 0010, R-1): the unit they manage, if any, and the units they work in; and
+/// whether they hold an IT role at all (SoftwareStaff, SystemStaff, ItUnitManager or Admin), which lets them read and
+/// write internal notes (spec 0012, R-4). A deactivated or missing user has none of these.
 /// </summary>
-public sealed record ItUnitStanding(ItUnit? ManagedUnit, IReadOnlyCollection<ItUnit> StaffUnits)
+public sealed record ItUnitStanding(ItUnit? ManagedUnit, IReadOnlyCollection<ItUnit> StaffUnits, bool HoldsItRole = false)
 {
-    public static readonly ItUnitStanding None = new(null, []);
+    public static readonly ItUnitStanding None = new(null, [], false);
 }
 
 /// <summary>A user a request can be assigned to (spec 0010, R-4).</summary>
