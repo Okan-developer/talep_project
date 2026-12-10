@@ -12,6 +12,9 @@ namespace TalepYonetim.Identity.Infrastructure;
 /// </summary>
 internal sealed class ItUnitDirectory(IdentityDbContext db) : IItUnitDirectory
 {
+    /// <summary>The IT roles (docs/domain.md, Dahili Not; docs/security.md): they read and write internal notes (spec 0012, R-4).</summary>
+    private static readonly HashSet<string> ItRoles = new([Roles.SoftwareStaff, Roles.SystemStaff, Roles.ItUnitManager, Roles.Admin], StringComparer.Ordinal);
+
     public async Task<ItUnitStanding> StandingOfAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await db.Users.AsNoTracking()
@@ -40,7 +43,7 @@ internal sealed class ItUnitDirectory(IdentityDbContext db) : IItUnitDirectory
             staff.Add(ItUnit.System);
         }
 
-        return new ItUnitStanding(managed, staff);
+        return new ItUnitStanding(managed, staff, roles.Any(ItRoles.Contains));
     }
 
     public async Task<IReadOnlyList<StaffMember>> ListStaffAsync(ItUnit unit, CancellationToken cancellationToken) =>
