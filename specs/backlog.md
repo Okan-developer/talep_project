@@ -132,6 +132,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
 - **B-30** — Talep yorumları ve çözüm notu yok; personel talebi tamamlarken ne yapıldığını yazamıyor — Source:
   spec 0011, netleştirme Q3 — Severity: Info — Recommendation: yorumlar ve dahili notlar spec'inde tamamlamaya
   isteğe bağlı çözüm notu eklemek — Deferred by: Okan Özkan, 2026-12-09, spec 0011 kapsamı dışında
+  — Spec 0012 olarak ele alınıyor (2026-12-10); spec 0012 ship edilince kayıt silinir
 - **B-31** — Bana Atanan İşler'de durum filtresi yok; tamamlanan işler zamanla listeyi uzatır — Source: spec 0011,
   netleştirme Q1, self-critique G5 — Severity: Info — Recommendation: Taleplerim'deki (0009) durum filtresi ve
   aramayı bu listeye taşımak — Deferred by: Okan Özkan, 2026-12-09, spec 0011 kapsamı dışında
