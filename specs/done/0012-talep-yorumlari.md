@@ -1,6 +1,6 @@
 # Spec 0012 — Talep yorumları, dahili notlar ve çözüm notu
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
 - Self-critique: done (G1–G7, 2026-12-10, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-10)
@@ -159,7 +159,7 @@ Self-critique kararları (G1–G7, 2026-12-10, Okan Özkan, önerilerin tamamı 
   anındaki kullanımıdır.
 
 ## Acceptance criteria
-- [ ] AC-1 — Talep sahibi, talebin biriminin yöneticisi ve atanan personel talebin detayında yorum
+- [x] AC-1 — Talep sahibi, talebin biriminin yöneticisi ve atanan personel talebin detayında yorum
   yazar.
   - Yorum bölümün sonunda yazanın adı ve tarihle görünür; "Yorum eklendi" duyurulur, metin alanı
     boşalır.
@@ -168,7 +168,7 @@ Self-critique kararları (G1–G7, 2026-12-10, Okan Özkan, önerilerin tamamı 
   - Yorum yoksa "Henüz yorum yok" görünür.
   - Sistem Yöneticisi kendi talebine yorum yazar.
   - Yazan sonradan pasifleşse de yorumda adı görünür.
-- [ ] AC-2 — Metin kuralları:
+- [x] AC-2 — Metin kuralları:
   - boş ve yalnızca boşluktan oluşan yorum "Yorum boş olamaz." ile reddedilir;
   - 2000 karakterlik yorum kabul edilir, 2001 karakterlik yorum "Yorum en fazla 2000 karakter
     olabilir." ile reddedilir;
@@ -176,24 +176,24 @@ Self-critique kararları (G1–G7, 2026-12-10, Okan Özkan, önerilerin tamamı 
   - ekranda "x / 2000" sayacı görünür; 2000'i aşan metinde gönderim alan hatasıyla durur ve istek
     gitmez.
   - Reddedilen yorumda yorum ve geçmiş satırı yazılmaz.
-- [ ] AC-3 — BT rolü olan ve talebi gören kullanıcı (birim yöneticisi, atanan personel) yorumu
+- [x] AC-3 — BT rolü olan ve talebi gören kullanıcı (birim yöneticisi, atanan personel) yorumu
   "Dahili not" olarak gönderir.
   - Not "Dahili not" etiketiyle görünür; geçmişte "Dahili not eklendi" satırı vardır.
   - Dahili not seçeneği BT rolü olmayan kullanıcıya görünmez.
-- [ ] AC-4 — Dahili not gizliliği:
+- [x] AC-4 — Dahili not gizliliği:
   - BT rolü olmayan talep sahibi detayda dahili notu ve "Dahili not eklendi" satırını görmez;
     yanıtta dahili nota ait hiçbir bilgi yoktur.
   - BT rolü olmayan kullanıcının doğrudan istekle gönderdiği dahili not 403 ile reddedilir;
     hiçbir şey yazılmaz.
   - BT rolü olan talep sahibi kendi talebindeki dahili notları görür.
-- [ ] AC-5 — Talebi göremeyen kullanıcı (aynı birimin başka personeli, yeniden atamadan sonra eski
+- [x] AC-5 — Talebi göremeyen kullanıcı (aynı birimin başka personeli, yeniden atamadan sonra eski
   personel, başka birimin yöneticisi, Sistem Yöneticisi) doğrudan istekte yorum ve dahili not
   yazamaz; 404 alır ve hiçbir şey yazılmaz.
-- [ ] AC-6 — Durum:
+- [x] AC-6 — Durum:
   - Birime İletildi, Atandı, İşlemde ve Tamamlandı taleplere yorum yazılır.
   - Kapatıldı, Reddedildi ve İptal Edildi talepte doğrudan istek "Bu talebe yorum yazılamaz." ile
     reddedilir; detayda yazma alanı görünmez, önceki yorumlar görünür.
-- [ ] AC-7 — Çözüm notu:
+- [x] AC-7 — Çözüm notu:
   - Tamamla penceresinde not yazılıp onaylanınca talep "Tamamlandı" olur ve not Yorumlar
     bölümünde "Çözüm notu" etiketiyle görünür; talep sahibi de görür.
   - Not boş bırakılırsa ya da yalnızca boşluktan oluşursa talep tamamlanır, yorum eklenmez.
@@ -203,12 +203,12 @@ Self-critique kararları (G1–G7, 2026-12-10, Okan Özkan, önerilerin tamamı 
   - 0011'in tamamlama kuralları korunur: atanan olmayan 403/404 alır, İşlemde dışındaki durumda
     reddedilir, eski sürümle gönderilen tamamlama "Talep bu arada değişti." alır; hiçbirinde not
     yazılmaz.
-- [ ] AC-8 — Bütünlük ve eşzamanlılık:
+- [x] AC-8 — Bütünlük ve eşzamanlılık:
   - Yorum ile geçmiş satırı, çözüm notu ile tamamlama (durum, geçmiş, denetim) aynı işlemde
     yazılır. Biri yazılamazsa hiçbiri yazılmaz.
   - Detay açıldıktan sonra eklenen bir yorum, aynı ekrandan yapılan atamayı ya da durum işlemini
     "Talep bu arada değişti" ile reddettirmez.
-- [ ] AC-9 — Yorumlar bölümünün durumları Türkçedir:
+- [x] AC-9 — Yorumlar bölümünün durumları Türkçedir:
   - Gönderilirken düğme bekler ve iki kez gönderilmez.
   - Sunucuya ulaşılamazsa Türkçe hata ve yeniden dene; yazılan metin kaybolmaz.
   - Talep artık görülemiyorsa ekran "Talep bulunamadı" gösterir.
@@ -218,17 +218,17 @@ Self-critique kararları (G1–G7, 2026-12-10, Okan Özkan, önerilerin tamamı 
     gider; sayfa gövdesine düşmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed (`docs/domain.md` yorum ve dahili not kuralları, `docs/security.md` dahili not görünürlüğü)
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed (`docs/domain.md` yorum ve dahili not kuralları, `docs/security.md` dahili not görünürlüğü)
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 2 (fix-1 review r1, yalnızca test ve doküman; fix-2 VERIFY V-1/V-2, yalnızca test ve doküman) |
+| Review findings: real / noise / deferred | 8 / 2 / 0 (round 1: 5 real, round 2: temiz, VERIFY: 2 real + 2 noise, round 3: 1 real) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
