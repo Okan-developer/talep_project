@@ -222,9 +222,20 @@ public sealed class CommentTests(PostgresFixture postgres) : IClassFixture<Postg
         var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
         (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, number, scene.Ayse.Id)).EnsureSuccessStatusCode();
         (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, number, scene.Bora.Id)).EnsureSuccessStatusCode();
+        var neverHers = await RequestApi.CreateAsync(client, scene.Requester.Token);
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, neverHers, scene.Bora.Id)).EnsureSuccessStatusCode();
         var before = await RequestApi.FootprintAsync(connectionString, number);
+        var neverHersBefore = await RequestApi.FootprintAsync(connectionString, neverHers);
 
-        // the former assignee, the other unit's manager, the admin (another staff member: Ayşe, now not assigned)
+        // another staff member of the same unit who was never assigned to it (VERIFY V-1)
+        foreach (var isInternal in new[] { false, true })
+        {
+            using var hidden = await RequestApi.CommentAsync(client, scene.Ayse.Token, neverHers, "Yorum", isInternal);
+            hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await UserAdminApi.CodeOf(hidden)).ShouldBe("request_not_found");
+        }
+
+        // the former assignee, the other unit's manager, the admin
         foreach (var token in new[] { scene.Ayse.Token, scene.SystemManager.Token, admin })
         {
             foreach (var isInternal in new[] { false, true })
@@ -238,6 +249,7 @@ public sealed class CommentTests(PostgresFixture postgres) : IClassFixture<Postg
         using var missing = await RequestApi.CommentAsync(client, scene.Requester.Token, "TLP-2026-999999", "Yorum");
         missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await RequestApi.FootprintAsync(connectionString, number)).ShouldBe(before);
+        (await RequestApi.FootprintAsync(connectionString, neverHers)).ShouldBe(neverHersBefore);
     }
 
     [Fact]
