@@ -11,6 +11,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import type { RequestDetail } from '@/shared/api/client';
 import { useRequest } from './api';
 import { AssignmentSection } from './AssignmentSection';
+import { CommentsSection } from './CommentsSection';
 import type { CreatedState } from './NewRequestPage';
 import { PriorityText, StatusText } from './RequestBadges';
 import { WorkSection } from './WorkSection';
@@ -47,7 +48,7 @@ function historyText(line: RequestDetail['history'][number]) {
 
 /**
  * Spec 0004, R-8 and User experience: Talep detayı; spec 0010: the assignee and the "Atama" part; spec 0011:
- * the assignee's "İşlem" part.
+ * the assignee's "İşlem" part; spec 0012: the "Yorumlar" part.
  */
 export function RequestDetailPage() {
   const { requestNumber = '' } = useParams();
@@ -125,6 +126,7 @@ export function RequestDetailPage() {
 
       {detail.canAssign && <AssignmentSection request={detail} />}
       {showWork && <WorkSection request={detail} />}
+      <CommentsSection request={detail} />
 
       <Card aria-labelledby="request-history-title">
         <CardHeader>
@@ -132,8 +134,11 @@ export function RequestDetailPage() {
         </CardHeader>
         <CardContent>
           <ol className="flex flex-col gap-2 text-sm">
-            {detail.history.map((line) => (
-              <li key={`${line.occurredAt}-${line.kind}`} className="flex flex-wrap gap-x-2">
+            {detail.history.map((line, index) => (
+              <li
+                key={`${index}-${line.occurredAt}-${line.kind}`}
+                className="flex flex-wrap gap-x-2"
+              >
                 <span className="font-medium">{historyText(line)}</span>
                 <span className="text-muted-foreground">
                   {line.actorName} · {formatDateTime(line.occurredAt)} ·{' '}

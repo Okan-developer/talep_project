@@ -248,6 +248,8 @@ export function useChangeStatus(number: string) {
     mutationFn: async (input: {
       status: WorkTarget;
       version: number;
+      /** Spec 0012, R-7: with a completion only; blank means none. */
+      resolutionNote?: string;
     }): Promise<ChangeStatusOutcome> => {
       try {
         const timeout = withTimeout(undefined);
@@ -277,6 +279,58 @@ export function useChangeStatus(number: string) {
       await queryClient.invalidateQueries({
         queryKey: requestsQueryKey,
         predicate: (query) => outcome.kind !== 'moved' || query.queryKey[1] !== 'detail',
+      });
+    },
+  });
+}
+
+export type AddCommentOutcome =
+  | { kind: 'added'; request: RequestDetail }
+  /** The server refused the text: its message belongs to the field (spec 0012, R-2). */
+  | { kind: 'invalid'; message: string }
+  /** Refused with a message for the user: no internal-note right, a closed request, or one no longer seen. */
+  | { kind: 'refused'; message: string }
+  | { kind: 'failed' };
+
+/**
+ * Writes a comment or an internal note (spec 0012, R-1…R-6). No version is sent: a comment does not change the
+ * request (G1). Unless the server could not be reached, the request and its lists are read again, so a request the
+ * user no longer sees turns into "Talep bulunamadı".
+ */
+export function useAddComment(number: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { body: string; internal: boolean }): Promise<AddCommentOutcome> => {
+      try {
+        const timeout = withTimeout(undefined);
+        const { data, error, response } = await timeout
+          .race(
+            apiClient.POST('/api/requests/{number}/comments', {
+              params: { path: { number } },
+              body: input,
+              signal: timeout.signal,
+            }),
+          )
+          .finally(() => timeout.dispose());
+        if (response.ok && data) return { kind: 'added', request: data };
+        const problem = (error ?? {}) as { detail?: string; errors?: unknown };
+        const fieldMessage = firstError(problem.errors);
+        if (response.status === 400 && fieldMessage)
+          return { kind: 'invalid', message: fieldMessage };
+        if ([400, 403, 404].includes(response.status) && problem.detail)
+          return { kind: 'refused', message: problem.detail };
+        return { kind: 'failed' };
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    onSuccess: async (outcome) => {
+      if (outcome.kind === 'added')
+        queryClient.setQueryData([...requestsQueryKey, 'detail', number], outcome.request);
+      if (outcome.kind === 'failed' || outcome.kind === 'invalid') return;
+      await queryClient.invalidateQueries({
+        queryKey: requestsQueryKey,
+        predicate: (query) => outcome.kind !== 'added' || query.queryKey[1] !== 'detail',
       });
     },
   });

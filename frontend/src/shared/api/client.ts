@@ -34,6 +34,7 @@ export type RequestStatus = components['schemas']['RequestStatus'];
 export type RequestSummary = components['schemas']['RequestSummaryView'];
 export type RequestPage = components['schemas']['RequestPageView'];
 export type RequestDetail = components['schemas']['RequestDetailView'];
+export type RequestComment = components['schemas']['RequestCommentView']; // spec 0012
 export type CreateRequestInput = components['schemas']['CreateRequestInput'];
 // spec 0010
 export type UnitRequestSummary = components['schemas']['UnitRequestSummaryView'];

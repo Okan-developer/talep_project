@@ -190,4 +190,36 @@ describe('RequestDetailPage, assignment (spec 0010)', () => {
     expect(lines[2]).toHaveTextContent('Bora Kaya · 01.12.2026 13:00 · Tamamlandı');
     expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
   });
+
+  it('spec 0012, AC-1 / AC-3: comment lines read "Yorum eklendi" and "Dahili not eklendi", without the text', async () => {
+    const line = (kind: 'commentAdded' | 'internalNoteAdded', actorName: string) => ({
+      occurredAt: '2026-12-01T09:00:00Z',
+      kind,
+      actorName,
+      status: 'assigned' as const,
+      assigneeName: null,
+      previousAssigneeName: null,
+    });
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(
+          requestDetail({
+            status: 'assigned',
+            history: [
+              requestDetail().history[0]!,
+              line('commentAdded', 'Rana Talep'),
+              line('internalNoteAdded', 'Mert Yönetici'),
+            ],
+          }),
+        ),
+      ),
+    );
+    renderApp(path);
+
+    await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' });
+    const lines = within(screen.getByRole('region', { name: 'Geçmiş' })).getAllByRole('listitem');
+    expect(lines[1]).toHaveTextContent('Yorum eklendi');
+    expect(lines[1]).toHaveTextContent('Rana Talep · 01.12.2026 12:00 · Atandı');
+    expect(lines[2]).toHaveTextContent('Dahili not eklendi');
+  });
 });

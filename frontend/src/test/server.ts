@@ -51,6 +51,7 @@ export const assignmentUrl = '*/api/requests/:number/assignment';
 // spec 0011
 export const assignedToMeUrl = '*/api/requests/assigned-to-me';
 export const changeStatusUrl = '*/api/requests/:number/status';
+export const commentsUrl = '*/api/requests/:number/comments'; // spec 0012
 
 // spec 0005
 export const usersUrl = '*/api/admin/users';
@@ -154,6 +155,9 @@ export function requestDetail(overrides: Partial<RequestDetail> = {}): RequestDe
     canAssign: false,
     canStartWork: false,
     canComplete: false,
+    canComment: true,
+    canWriteInternalNote: false,
+    comments: [],
     history: [
       {
         occurredAt: '2026-11-30T11:05:00Z',

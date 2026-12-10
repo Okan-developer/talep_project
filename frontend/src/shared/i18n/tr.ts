@@ -219,6 +219,8 @@ export const tr = {
       reassigned: 'Yeniden atandı',
       started: 'İşleme alındı',
       completed: 'Tamamlandı',
+      commentAdded: 'Yorum eklendi',
+      internalNoteAdded: 'Dahili not eklendi',
     },
     /** Spec 0010, R-6: an assignment line names the person, a reassignment both. */
     assignedTo: (name: string) => `Atandı: ${name}`,
@@ -310,6 +312,28 @@ export const tr = {
       confirmTitle: 'Talebi tamamla',
       confirmDescription: 'Talebi tamamlamak istediğinize emin misiniz? Bu işlem geri alınamaz.',
       cancel: 'Vazgeç',
+      /** Spec 0012, R-7: the optional resolution note in the "Tamamla" dialog. */
+      noteLabel: 'Çözüm notu (isteğe bağlı)',
+      noteTooLong: 'Çözüm notu en fazla 2000 karakter olabilir.',
+    },
+    /** Spec 0012: comments, internal notes and resolution notes on the detail. */
+    comments: {
+      title: 'Yorumlar',
+      empty: 'Henüz yorum yok',
+      label: 'Yorumunuz',
+      internal: 'Dahili not (yalnızca BT rolleri görür)',
+      send: 'Gönder',
+      sending: 'Gönderiliyor…',
+      added: 'Yorum eklendi',
+      failed: 'Yorum gönderilemedi. Sunucuya şu anda ulaşılamıyor.',
+      required: 'Yorum boş olamaz.',
+      tooLong: 'Yorum en fazla 2000 karakter olabilir.',
+      /** R-2 / G4: the counter under the text. */
+      count: (length: number, maximum: number) => `${length} / ${maximum}`,
+      kinds: {
+        internalNote: 'Dahili not',
+        resolutionNote: 'Çözüm notu',
+      },
     },
     detail: {
       loading: 'Talep yükleniyor',
