@@ -45,6 +45,7 @@ public static class RequestEndpoints
         requests.MapPost("/{number}/assignment", AssignAsync).WithName("AssignRequest");
         requests.MapGet("/assigned-to-me", AssignedToMeAsync).WithName("GetAssignedToMe").RequirePermission(Permissions.AssignmentsViewOwn);
         requests.MapPost("/{number}/status", ChangeStatusAsync).WithName("ChangeRequestStatus");
+        requests.MapPost("/{number}/comments", AddCommentAsync).WithName("AddRequestComment");
         return app;
     }
 
@@ -200,6 +201,31 @@ public static class RequestEndpoints
 
         return outcome.NotFound ? NotFound()
             : outcome.Failure == RequestErrors.Changed ? Problem(StatusCodes.Status409Conflict, RequestErrors.ChangedTitle, RequestErrors.Changed)
+            : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, outcome.Failure!);
+    }
+
+    /// <summary>Spec 0012, R-1…R-6: writes a comment or an internal note.</summary>
+    private static async Task<Results<Ok<RequestDetailView>, ValidationProblem, ProblemHttpResult>> AddCommentAsync(
+        string number,
+        AddCommentInput input,
+        AddCommentHandler handler,
+        ActorResolver actors,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await handler.HandleAsync(number, input, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
+        if (outcome.Added is { } added)
+        {
+            return TypedResults.Ok(added);
+        }
+
+        if (outcome.Errors is { } errors)
+        {
+            return Invalid(errors);
+        }
+
+        return outcome.NotFound ? NotFound()
+            : outcome.Failure == RequestErrors.CommentsClosed ? Problem(StatusCodes.Status400BadRequest, RequestErrors.CommentsClosedTitle, RequestErrors.CommentsClosed)
             : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, outcome.Failure!);
     }
 

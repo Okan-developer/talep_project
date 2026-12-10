@@ -9,16 +9,18 @@ namespace TalepYonetim.Requests.Application;
 
 /// <summary>
 /// The body of a status change (spec 0011, R-2 / R-3 / R-6): the status to move to, as its contract name
-/// (<c>inProgress</c> or <c>completed</c>), and the request's <c>version</c> from the detail the screen shows.
+/// (<c>inProgress</c> or <c>completed</c>), and the request's <c>version</c> from the detail the screen shows. A
+/// completion may carry a resolution note (spec 0012, R-7); blank means none.
 /// </summary>
-public sealed record ChangeStatusInput(string? Status, uint? Version);
+public sealed record ChangeStatusInput(string? Status, uint? Version, string? ResolutionNote = null);
 
 /// <summary>Either the changed request, the field errors that stopped it, or a business error.</summary>
 public sealed record ChangeStatusOutcome(RequestDetailView? Changed, IDictionary<string, string[]>? Errors, Error? Failure, bool NotFound);
 
 /// <summary>
 /// Spec 0011, R-2…R-6: the assignee moves the request "Atandı" → "İşlemde" → "Tamamlandı". The status change, the
-/// history line and the audit entry are written in one transaction, all or none (BR-14). A request changed since
+/// history line and the audit entry — and a resolution note with its line (spec 0012, R-7 / R-8) — are written in one
+/// transaction, all or none (BR-14). A request changed since
 /// the screen read it — before or while this runs — is refused, never overwritten (plan 0011, Risk 3).
 /// </summary>
 public sealed class ChangeStatusHandler(
@@ -44,6 +46,8 @@ public sealed class ChangeStatusHandler(
         var request = await db.Requests
             .VisibleTo(actor)
             .Include(r => r.History)
+            .Include(r => r.Comments) // the answer is the detail, comments included (spec 0012)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Number == key, cancellationToken);
         if (request is null)
         {
@@ -65,6 +69,11 @@ public sealed class ChangeStatusHandler(
         {
             errors["status"] = [ValidationMessages.InvalidChoice];
         }
+        else if (RequestErrors.ResolutionNoteProblem(input.ResolutionNote, target == RequestStatus.Completed) is { } noteProblem)
+        {
+            // a field error, before the version: a refused note writes nothing (spec 0012, AC-7; plan 0012, Risk 5)
+            errors["resolutionNote"] = [noteProblem];
+        }
 
         if (input.Version is null)
         {
@@ -83,7 +92,7 @@ public sealed class ChangeStatusHandler(
 
         var previousStatus = request.Status;
         var now = timeProvider.GetUtcNow();
-        if (request.ChangeWorkStatus(target, actor, now) is not null)
+        if (request.ChangeWorkStatus(target, actor, now, input.ResolutionNote) is not null)
         {
             return Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["status"] = [RequestErrors.TransitionNotAllowed] });
         }

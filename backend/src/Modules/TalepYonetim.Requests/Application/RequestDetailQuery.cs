@@ -24,6 +24,8 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
         var request = await db.Requests.AsNoTracking()
             .VisibleTo(actor)
             .Include(r => r.History)
+            .Include(r => r.Comments)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Number == key, cancellationToken);
         if (request is null)
         {
@@ -48,7 +50,15 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
     }
 
     /// <param name="assigneeName">The assignee's current name; ignored when the request is not assigned.</param>
-    internal static RequestDetailView ToView(Request request, string categoryName, string? assigneeName, Actor actor) => new(
+    /// <remarks>
+    /// The one place a detail is built — the detail itself, and the answer to an assignment, a status change and a
+    /// comment — so the one place internal notes and their lines are left out for a viewer without an IT role
+    /// (spec 0012, R-4; plan 0012, Risk 3).
+    /// </remarks>
+    internal static RequestDetailView ToView(Request request, string categoryName, string? assigneeName, Actor actor)
+    {
+        var internalNotes = Request.SeesInternalNotes(actor);
+        return new(
         request.Number,
         request.Title,
         request.Description,
@@ -62,9 +72,19 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
         actor.Manages(request.ItUnit) && request.AcceptsAssignment,
         request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.InProgress,
         request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.Completed,
+        request.AcceptsComments,
+        request.AcceptsComments && internalNotes,
         request.History
+            .Where(h => internalNotes || h.Kind != HistoryKind.InternalNoteAdded)
             .OrderBy(h => h.OccurredAt)
             .ThenBy(h => h.Id)
             .Select(h => new RequestHistoryView(h.OccurredAt, h.Kind, h.ActorName, h.Status, h.AssigneeName, h.PreviousAssigneeName))
+            .ToArray(),
+        request.Comments
+            .Where(c => internalNotes || c.Kind != CommentKind.InternalNote)
+            .OrderBy(c => c.CreatedAt)
+            .ThenBy(c => c.Id)
+            .Select(c => new RequestCommentView(c.CreatedAt, c.AuthorName, c.Kind, c.Body))
             .ToArray());
+    }
 }

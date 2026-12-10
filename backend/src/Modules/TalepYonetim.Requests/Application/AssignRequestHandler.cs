@@ -45,6 +45,8 @@ public sealed class AssignRequestHandler(
         var request = await db.Requests
             .VisibleTo(actor)
             .Include(r => r.History)
+            .Include(r => r.Comments) // the answer is the detail, comments included (spec 0012)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Number == key, cancellationToken);
         if (request is null)
         {

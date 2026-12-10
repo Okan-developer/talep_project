@@ -168,6 +168,22 @@ public static class RequestApi
     public static async Task<HttpResponseMessage> ChangeStatusFreshAsync(HttpClient client, string token, string number, string status) =>
         await ChangeStatusAsync(client, token, number, status, await VersionOfAsync(client, token, number));
 
+    /// <summary>POSTs a status change with a resolution note (spec 0012, R-7), reading the current version first.</summary>
+    public static async Task<HttpResponseMessage> ChangeStatusFreshAsync(HttpClient client, string token, string number, string status, string? resolutionNote) =>
+        await UserAdminApi.SendAsync(
+            client, HttpMethod.Post, $"{RequestsPath}/{number}/status", token, new { status, version = await VersionOfAsync(client, token, number), resolutionNote });
+
+    /// <summary>POSTs a comment, or an internal note (spec 0012).</summary>
+    public static Task<HttpResponseMessage> CommentAsync(HttpClient client, string token, string number, string? body, bool? isInternal = null) =>
+        UserAdminApi.SendAsync(client, HttpMethod.Post, $"{RequestsPath}/{number}/comments", token, new { body, @internal = isInternal });
+
+    /// <summary>POSTs a comment and expects it written.</summary>
+    public static async Task CommentOkAsync(HttpClient client, string token, string number, string body, bool isInternal = false)
+    {
+        using var response = await CommentAsync(client, token, number, body, isInternal);
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Waits until <paramref name="count"/> sessions of this database wait on a lock.</summary>
     public static async Task WaitForLockWaitersAsync(string connectionString, int count, CancellationToken ct)
     {
@@ -191,13 +207,14 @@ public static class RequestApi
     public static string[] NumbersOf(JsonDocument page) =>
         page.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("number").GetString()!).ToArray();
 
-    /// <summary>Everything that an assignment writes, to show a refused one wrote nothing.</summary>
+    /// <summary>Everything that an assignment, a status change or a comment writes, to show a refused one wrote nothing.</summary>
     public static async Task<string> FootprintAsync(string connectionString, string number) =>
         await ScalarAsync<string>(
             connectionString,
             $"SELECT r.status || '/' || coalesce(r.assignee_id::text, '-') || '/' || r.xmin::text "
             + $"|| '/' || (SELECT count(*) FROM requests.request_history h WHERE h.request_id = r.id) "
             + $"|| '/' || (SELECT count(*) FROM audit.audit_log a WHERE a.subject_id = r.id) "
+            + $"|| '/' || (SELECT count(*) FROM requests.request_comment c WHERE c.request_id = r.id) "
             + $"FROM requests.request r WHERE r.number = '{number}'");
 }
 

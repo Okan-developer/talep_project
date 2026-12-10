@@ -35,6 +35,7 @@ public static class RequestsModule
         services.AddScoped<AssignRequestHandler>();
         services.AddScoped<AssignedToMeQuery>(); // spec 0011
         services.AddScoped<ChangeStatusHandler>();
+        services.AddScoped<AddCommentHandler>(); // spec 0012
         return services;
     }
 
