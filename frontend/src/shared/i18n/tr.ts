@@ -300,7 +300,6 @@ export const tr = {
       error: 'Atanan işler alınamadı. Sunucuya şu anda ulaşılamıyor.',
       emptyTitle: 'Size atanmış talep yok',
       emptyDescription: 'Size atanan talepler burada listelenir.',
-      found: (count: number) => `${count} talep`,
     },
     /** Spec 0011, R-2 / R-3: the assignee's part of the detail. */
     work: {

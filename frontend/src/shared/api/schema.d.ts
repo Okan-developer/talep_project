@@ -396,6 +396,7 @@ export interface components {
             pageSize: number;
             /** Format: int32 */
             totalCount: number;
+            hasAnyAssigned: boolean;
         };
         AssignedRequestSummaryView: {
             number: string;
@@ -1261,6 +1262,8 @@ export interface operations {
         parameters: {
             query?: {
                 page?: number;
+                status?: string;
+                search?: string;
             };
             header?: never;
             path?: never;
