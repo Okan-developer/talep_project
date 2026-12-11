@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import type { RequestSummary } from '@/shared/api/client';
-import { SEARCH_DELAY_MS } from './myRequestsFilters';
+import { SEARCH_DELAY_MS } from './listFilters';
 import { renderApp } from '@/test/renderApp';
 import {
   filterMyRequests,

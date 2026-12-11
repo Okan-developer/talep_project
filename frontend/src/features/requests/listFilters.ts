@@ -2,7 +2,7 @@ import type { RequestSummary } from '@/shared/api/client';
 
 export type RequestStatus = RequestSummary['status'];
 
-/** Spec 0009, R-1: the 9 statuses in dictionary order (docs/domain.md, Talep Durumu). */
+/** Spec 0009, R-1: Taleplerim offers the 9 statuses in dictionary order (docs/domain.md, Talep Durumu). */
 export const statusOptions: readonly RequestStatus[] = [
   'pendingApproval',
   'forwardedToUnit',
@@ -15,6 +15,18 @@ export const statusOptions: readonly RequestStatus[] = [
   'cancelled',
 ];
 
+/**
+ * Spec 0013, R-1: Bana Atanan İşler offers only the statuses an assigned request can be in, in dictionary
+ * order; the others could never match.
+ */
+export const assignedStatusOptions: readonly RequestStatus[] = [
+  'assigned',
+  'inProgress',
+  'awaitingInformation',
+  'completed',
+  'closed',
+];
+
 /** Spec 0009, R-2: the longest search term, in characters (code points, as the server counts). */
 export const SEARCH_MAX = 100;
 
@@ -25,7 +37,7 @@ export const SEARCH_DELAY_MS = 300;
 export const STATUS_PARAM = 'durum';
 export const SEARCH_PARAM = 'ara';
 
-export interface MyRequestsFilters {
+export interface ListFilters {
   /** `''` is "Tümü". */
   status: RequestStatus | '';
   /** Trimmed, at most {@link SEARCH_MAX} characters; `''` is no search. */
@@ -41,18 +53,20 @@ export function normalizeSearch(value: string): string {
   return Array.from(term).slice(0, SEARCH_MAX).join('').trim();
 }
 
-function isStatus(value: string | null): value is RequestStatus {
-  return value !== null && (statusOptions as readonly string[]).includes(value);
-}
-
 /**
- * The filters an address holds. An unknown status is "Tümü" and a longer search is cut to its first 100
- * characters, without an error (spec 0009, R-5).
+ * The filters an address holds. A status the list does not offer is "Tümü" and a longer search is cut to its
+ * first 100 characters, without an error (spec 0009, R-5; spec 0013, R-5).
  */
-export function readFilters(params: URLSearchParams): MyRequestsFilters {
+export function readFilters(
+  params: URLSearchParams,
+  options: readonly RequestStatus[] = statusOptions,
+): ListFilters {
   const status = params.get(STATUS_PARAM);
   return {
-    status: isStatus(status) ? status : '',
+    status:
+      status !== null && (options as readonly string[]).includes(status)
+        ? (status as RequestStatus)
+        : '',
     search: normalizeSearch(params.get(SEARCH_PARAM) ?? ''),
   };
 }
@@ -60,7 +74,7 @@ export function readFilters(params: URLSearchParams): MyRequestsFilters {
 /** `current` with `changes` applied; an empty value leaves the address. */
 export function withFilters(
   current: URLSearchParams,
-  changes: Partial<MyRequestsFilters>,
+  changes: Partial<ListFilters>,
 ): URLSearchParams {
   const next = new URLSearchParams(current);
   const set = (key: string, value: string) => {

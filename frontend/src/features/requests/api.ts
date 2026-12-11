@@ -10,7 +10,7 @@ import {
   type RequestPage,
   type UnitRequestPage,
 } from '@/shared/api/client';
-import type { MyRequestsFilters } from './myRequestsFilters';
+import type { ListFilters } from './listFilters';
 
 export const requestsQueryKey = ['requests'] as const;
 
@@ -46,7 +46,7 @@ export function useCategories() {
  * The key holds the filters: only the latest filters' answer is shown, and an older request still on its
  * way is cancelled, so a late answer never replaces the newer one (R-4; plan 0009, Risk 7).
  */
-export function useMyRequests({ status, search, page }: MyRequestsFilters & { page: number }) {
+export function useMyRequests({ status, search, page }: ListFilters & { page: number }) {
   return useQuery({
     queryKey: [...requestsQueryKey, 'mine', { status, search, page }],
     queryFn: async ({ signal }): Promise<RequestPage> => {

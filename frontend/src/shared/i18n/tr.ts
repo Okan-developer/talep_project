@@ -258,6 +258,9 @@ export const tr = {
       next: 'Sonraki sayfa',
       pageOf: (page: number, pages: number) => `Sayfa ${page} / ${pages}`,
       pagination: 'Sayfalar',
+    },
+    /** Spec 0009 and spec 0013: a request list's status filter and search (Taleplerim, Bana Atanan İşler). */
+    filters: {
       filters: 'Filtreler',
       search: 'Ara',
       searchHint: 'Talep No ya da başlık',
