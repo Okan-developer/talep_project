@@ -97,4 +97,4 @@ public sealed record AssignedRequestSummaryView(
     DateTimeOffset CreatedAt);
 
 /// <summary>One page of "Bana Atanan İşler", newest first, 20 a page (spec 0011, R-1).</summary>
-public sealed record AssignedRequestPageView(AssignedRequestSummaryView[] Items, int Page, int PageSize, int TotalCount);
+public sealed record AssignedRequestPageView(AssignedRequestSummaryView[] Items, int Page, int PageSize, int TotalCount, bool HasAnyAssigned);

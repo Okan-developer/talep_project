@@ -22,8 +22,6 @@ public sealed record RequestListFilter(RequestStatus? Status, string? Search)
 
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
-    public static RequestListFilter None { get; } = new(null, null);
-
     public bool IsEmpty => Status is null && string.IsNullOrEmpty(Search);
 
     /// <summary>
