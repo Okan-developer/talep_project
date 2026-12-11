@@ -24,8 +24,8 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using var command = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection);
         await command.ExecuteNonQueryAsync();
         // Timeout: the API host's first connection to the test database can take longer than Npgsql's 15 s while
-        // about 35 test classes start their containers at once; the API's startup migration then failed and was
-        // only logged, and the test met "relation does not exist" (plan 0010, A-3; review round 2 M-1).
+        // about 35 test classes start their containers at once; the API's startup migration then failed (plan 0010,
+        // A-3; review round 2 M-1). Such a failure now fails the host's start with the cause (StartupFailureGuard, spec 0014).
         return new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = name, Timeout = 60 }.ConnectionString;
     }
 }
