@@ -77,6 +77,22 @@ public static class RequestEndpoints
             errors["page"] = [InvalidPage];
         }
 
+        var filter = ReadFilter(status, search, errors);
+        if (errors.Count > 0)
+        {
+            return Invalid(errors);
+        }
+
+        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorResolver.Basic(principal), cancellationToken));
+    }
+
+    /// <summary>
+    /// Spec 0009, R-7 and spec 0013, R-7: a list's status and search as the client sent them. An unknown status,
+    /// a term over 100 characters or a NUL in it adds a field error to <paramref name="errors"/>; every status the
+    /// API names is known, also one the list cannot hold (an empty result, spec 0013, R-7).
+    /// </summary>
+    private static RequestListFilter ReadFilter(string? status, string? search, Dictionary<string, string[]> errors)
+    {
         RequestStatus? statusFilter = null;
         if (!string.IsNullOrEmpty(status))
         {
@@ -91,9 +107,9 @@ public static class RequestEndpoints
         }
 
         var term = search?.Trim();
-        if (TextLength.Of(term) > MyRequestsQuery.SearchMax)
+        if (TextLength.Of(term) > RequestListFilter.SearchMax)
         {
-            errors["search"] = [ValidationMessages.TooLong(MyRequestsQuery.SearchMax)];
+            errors["search"] = [ValidationMessages.TooLong(RequestListFilter.SearchMax)];
         }
         else if (term is not null && term.Contains('\0', StringComparison.Ordinal))
         {
@@ -102,13 +118,7 @@ public static class RequestEndpoints
             errors["search"] = [ValidationMessages.InvalidCharacter];
         }
 
-        if (errors.Count > 0)
-        {
-            return Invalid(errors);
-        }
-
-        var filter = new MyRequestsFilter(statusFilter, string.IsNullOrEmpty(term) ? null : term);
-        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorResolver.Basic(principal), cancellationToken));
+        return new RequestListFilter(statusFilter, string.IsNullOrEmpty(term) ? null : term);
     }
 
     /// <summary>Spec 0010, R-3: one page of the requests of the unit the user manages.</summary>
