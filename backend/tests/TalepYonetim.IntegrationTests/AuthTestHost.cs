@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using TalepYonetim.Identity.Contracts;
@@ -21,12 +22,20 @@ namespace TalepYonetim.IntegrationTests;
 /// body-bound endpoint, a permission-guarded endpoint). They are mapped in a second routing branch
 /// that runs after the product pipeline found no endpoint, so the product's exception handler,
 /// status-code pages and fallback authorization still apply to them. An optional fake clock drives
-/// token lifetimes and lockout.
+/// token lifetimes and lockout. A failed startup migration or demo seed fails the host's start
+/// (<see cref="StartupFailureGuard"/>, spec 0014) unless <paramref name="allowStartupDatabaseFailure"/> says the
+/// test starts without a database on purpose.
 /// </summary>
 public sealed class AuthTestHost(
-    string connectionString, string environment = "Testing", FakeTimeProvider? time = null, Action<IServiceCollection>? testServices = null)
+    string connectionString,
+    string environment = "Testing",
+    FakeTimeProvider? time = null,
+    Action<IServiceCollection>? testServices = null,
+    bool allowStartupDatabaseFailure = false)
     : WebApplicationFactory<Program>
 {
+    private readonly StartupFailureGuard _startup = new();
+
     /// <summary>The department <see cref="SeedUserAsync"/> puts users in (Muhasebe).</summary>
     public static readonly Guid SeedDepartmentId = Guid.Parse("019aa000-0000-7000-8000-000000000002");
 
@@ -38,6 +47,12 @@ public sealed class AuthTestHost(
     public const string Password = "Test.Parola1!";
 
     public sealed record BodyInput(string Name);
+
+    /// <summary>The startup failures the API logged; only a host that allows them starts with any (spec 0014, R-2).</summary>
+    public IReadOnlyCollection<Exception> StartupFailures => _startup.Failures;
+
+    protected override IHost CreateHost(IHostBuilder builder) =>
+        _startup.Start(builder, base.CreateHost, allowStartupDatabaseFailure);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
