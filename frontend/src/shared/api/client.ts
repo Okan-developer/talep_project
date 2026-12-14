@@ -52,6 +52,11 @@ export type CreateUserInput = components['schemas']['CreateUserInput'];
 export type CreatedUser = components['schemas']['CreatedUserView'];
 export type Profile = components['schemas']['ProfileView'];
 export type ChangePasswordInput = components['schemas']['ChangePasswordInput'];
+// spec 0015
+export type Notification = components['schemas']['NotificationView'];
+export type NotificationKind = components['schemas']['NotificationKind'];
+export type NotificationPage = components['schemas']['NotificationPageView'];
+export type UnreadCount = components['schemas']['UnreadCountView'];
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 

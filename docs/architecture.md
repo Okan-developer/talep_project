@@ -39,6 +39,10 @@ Spec 0004 ile ilk dilimleri gelenler: Katalog (7 demo kategori, adımsız akış
 Talep No, geçmiş, kendi taleplerini listeleme ve detay; görünürlük filtresinde yalnızca Talep Sahibi
 kuralı) ve Denetim (yalnızca eklenen `audit.audit_log`; ekranı henüz yok).
 
+Spec 0015 ile Bildirim'in ilk dilimi geldi: şema `notifications`, tablo `notifications` (alıcı başına bir satır,
+okunma zamanı). Tek kanal uygulama içidir (`InAppNotificationChannel`); alıcıyı saf bir kural
+(`NotificationRecipients`) seçer, pasif kullanıcıyı `IItUnitDirectory.ActiveAmongAsync` eler.
+
 ### Frontend
 | Bölüm | Sorumluluk |
 |---|---|
@@ -65,6 +69,11 @@ kuralı) ve Denetim (yalnızca eklenen `audit.audit_log`; ekranı henüz yok).
   kullanıcının BT rolü olup olmadığını da (`HoldsItRole`) dahili notlar için verir (spec 0012).
   Talep modülü atamayı `RequestAssigned`, personelin durum değişikliğini `RequestStatusChanged`
   event'iyle Denetim'e bildirir (spec 0011).
+- Bildirim, `RequestCreated`, `RequestAssigned` ve `RequestStatusChanged` event'lerini Denetim'le aynı
+  transaction'da dinler (spec 0015). Alıcı seçimi için gereken bilgiyi (başlık, talep sahibi, oluşturmada birim)
+  event'in kendisi taşır; Bildirim, Talep modülüne geri sorgu yapmaz (plan 0015, Risk 2). Birimin aktif
+  yöneticilerini ve kullanıcıların aktifliğini `IItUnitDirectory`'den okur. Bildirim yazılamazsa işlem de geri
+  alınır.
 - Raporlama, diğer modüllerin `Contracts` altında yayınladığı salt okuma sorgu arayüzlerini (ya da
   o modülün tanımladığı salt okuma view'larını) kullanır; tablolara doğrudan erişmez.
 - Frontend backend'e yalnızca `src/shared/api` istemcisiyle erişir; bileşenlerde doğrudan `fetch`

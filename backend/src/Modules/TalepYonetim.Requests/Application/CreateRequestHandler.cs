@@ -68,7 +68,15 @@ public sealed class CreateRequestHandler(
             await db.SaveChangesAsync(cancellationToken);
 
             await events.PublishAsync(
-                new RequestCreated(request.Id, request.Number, actor.UserId, ContractNames.Of(request.Status), now),
+                new RequestCreated(
+                    request.Id,
+                    request.Number,
+                    actor.UserId,
+                    ContractNames.Of(request.Status),
+                    now,
+                    request.Title,
+                    request.RequesterId,
+                    request.ItUnit),
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 

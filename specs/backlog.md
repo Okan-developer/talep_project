@@ -118,10 +118,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/users/UsersPage.test.tsx, frontend/src/features/requests/MyRequestsPage.test.tsx) —
   Severity: Info — Recommendation: yardımcıyı `src/test/` altına taşıyıp iki dosyadan çağırmak — Deferred by:
   Okan Özkan, 2026-12-08, ayrı temizlik işi; bug-fix yalnız kök nedenle ilgili dosyalara dokunur
-- **B-28** — Bildirim modülü yok; BR-15'in saydığı olaylar (talep oluşturma, personel atama; spec 0011 ile durum değişikliği ve tamamlanma) bildirim üretmiyor —
-  Source: spec 0010, netleştirme S7 (0004'teki sapmayla aynı) — Severity: Info — Recommendation: bildirim modülünü
-  ayrı bir spec'le kurmak; ilk olaylar talep oluşturma ve atama — Deferred by: Okan Özkan, 2026-12-09, spec 0010
-  kapsamı dışında
 - **B-31** — Bana Atanan İşler'de durum filtresi yok; tamamlanan işler zamanla listeyi uzatır — Source: spec 0011,
   netleştirme Q1, self-critique G5 — Severity: Info — Recommendation: Taleplerim'deki (0009) durum filtresi ve
   aramayı bu listeye taşımak — Deferred by: Okan Özkan, 2026-12-09, spec 0011 kapsamı dışında
@@ -129,3 +125,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   gidiyor; sonuç gelince odak nota ya da "Tekrar dene"ye geçer — Source: spec 0011, review r1 I-5, VERIFY V-2 —
   Severity: Low — Recommendation: Atama (0010) ve İşlem (0011) bölümlerinde birlikte, `aria-disabled` ya da istek
   sürerken bölümün durum alanına odak — Deferred by: Okan Özkan, 2026-12-09, spec 0011 VERIFY triage
+- **B-34** — Bildirimler hiç silinmiyor; kullanıcı ve olay sayısı arttıkça bildirim kayıtları sınırsız büyür —
+  Source: spec 0015, netleştirme S5 — Severity: Info — Recommendation: okunmuş ve belirli bir süreden eski
+  bildirimleri silen periyodik temizlik; süre KVKK (B-2) ve saklama kararıyla birlikte belirlenir — Deferred by:
+  Okan Özkan, 2026-12-14, spec 0015 kapsamı dışında

@@ -9,6 +9,8 @@ import type {
   CurrentUser,
   DemoUser,
   Department,
+  Notification,
+  NotificationPage,
   Profile,
   RequestDetail,
   RequestPage,
@@ -52,6 +54,78 @@ export const assignmentUrl = '*/api/requests/:number/assignment';
 export const assignedToMeUrl = '*/api/requests/assigned-to-me';
 export const changeStatusUrl = '*/api/requests/:number/status';
 export const commentsUrl = '*/api/requests/:number/comments'; // spec 0012
+// spec 0015
+export const notificationsUrl = '*/api/notifications';
+export const unreadCountUrl = '*/api/notifications/unread-count';
+export const markReadUrl = '*/api/notifications/:id/read';
+export const readAllUrl = '*/api/notifications/read-all';
+
+/**
+ * `count` notifications, newest first: "Bildirim 1" is the newest. The first `unread` of them are unread. Kinds
+ * go round the six of R-2.
+ */
+export function notifications(count: number, unread = count): Notification[] {
+  const kinds = [
+    'assignedToYou',
+    'yourRequestAssigned',
+    'newRequestInUnit',
+    'reassignedAway',
+    'yourRequestInProgress',
+    'yourRequestCompleted',
+  ] as const;
+  return Array.from({ length: count }, (_, i) => ({
+    id: `n-${i + 1}`,
+    kind: kinds[i % kinds.length]!,
+    requestNumber: `TLP-2026-${String(i + 1).padStart(6, '0')}`,
+    requestTitle: `Bildirim ${i + 1}`,
+    actorName: 'Mert Yönetici',
+    occurredAt: new Date(Date.UTC(2026, 11, 14, 9, 0) - i * 60_000).toISOString(),
+    isRead: i >= unread,
+  }));
+}
+
+/**
+ * A notifications server over `rows` (a getter, so a test can change them): pages them by `pageSize`, counts the
+ * unread ones, and marks read on POST. `asked` collects the list queries.
+ */
+export function notificationsServer(rows: () => Notification[], asked: URLSearchParams[] = []) {
+  return [
+    http.get(unreadCountUrl, () =>
+      HttpResponse.json({ count: rows().filter((n) => !n.isRead).length }),
+    ),
+    http.get(notificationsUrl, ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      asked.push(query);
+      const page = Number(query.get('page') ?? '1');
+      const pageSize = Number(query.get('pageSize') ?? '20');
+      const all = rows();
+      const body: NotificationPage = {
+        items: all.slice((page - 1) * pageSize, page * pageSize),
+        page,
+        pageSize,
+        totalCount: all.length,
+      };
+      return HttpResponse.json(body);
+    }),
+    http.post(markReadUrl, ({ params }) => {
+      const found = rows().find((n) => n.id === params['id']);
+      if (!found) return HttpResponse.json(notificationNotFoundProblem, { status: 404 });
+      found.isRead = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(readAllUrl, () => {
+      for (const n of rows()) n.isRead = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  ];
+}
+
+export const notificationNotFoundProblem = {
+  status: 404,
+  title: 'Bildirim bulunamadı',
+  detail: 'Bildirim bulunamadı.',
+  code: 'notification_not_found',
+};
 
 // spec 0005
 export const usersUrl = '*/api/admin/users';
@@ -438,4 +512,6 @@ export const server = setupServer(
   http.get(departmentsUrl, () => HttpResponse.json(departments)),
   usersResponse([]),
   http.get(profileUrl, () => HttpResponse.json(requesterProfile)),
+  // spec 0015: the bell asks on every screen; by default the user has no notification
+  ...notificationsServer(() => []),
 );

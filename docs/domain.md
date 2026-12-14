@@ -94,6 +94,11 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
 - **BR-15** Bildirim oluşturan olaylar: talep oluşturulması, yeni onay beklenmesi (sıradaki
   onaycıya), onay, ret, personel ataması, ek bilgi istenmesi, durum değişikliği, tamamlanma.
   Bildirim, okunma durumuyla birlikte alıcı başına tutulur.
+  Bugünkü durum (spec 0015): uygulama içi bildirim dört olayda oluşur — 0 adımlı akışla birime iletilen talep
+  (birimin aktif BT Birim Yöneticilerine), atama ve yeniden atama (atanan personele, talep sahibine, yeniden
+  atamada önceki personele), İşlemde ve Tamamlandı (talep sahibine). İşlemi yapan kendi işlemi için, pasif
+  kullanıcı hiç bildirim almaz; birden çok satıra uyan kişi tek bildirim alır. Okundu işareti geri alınmaz,
+  bildirimler silinmez (temizlik: B-34). Onay, ret, ek bilgi ve yorum bildirimleri kendi spec'leriyle eklenir.
 - **BR-16** Geciken Talep tanımı yukarıdaki sözlüktedir. SLA süreleri Sistem Ayarları'ndan okunur.
 - **BR-17** Kullanıcı yalnızca görme yetkisi olduğu talepleri görür (`docs/security.md`, AuthZ).
   Liste, detay, dashboard, rapor ve Excel çıktısı aynı görünürlük kuralına tabidir.
