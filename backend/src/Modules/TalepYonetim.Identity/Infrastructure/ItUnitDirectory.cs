@@ -73,6 +73,38 @@ internal sealed class ItUnitDirectory(IdentityDbContext db) : IItUnitDirectory
             .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<Guid>> ListManagersAsync(ItUnit unit, CancellationToken cancellationToken)
+    {
+        var departmentId = DepartmentOf(unit);
+        return await db.Users.AsNoTracking()
+            .Where(u => u.IsActive && u.DepartmentId == departmentId)
+            .Where(u => db.UserRoles.Any(ur => ur.UserId == u.Id
+                && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.ItUnitManager)))
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<Guid>> ActiveAmongAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(userIds);
+        if (userIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await db.Users.AsNoTracking()
+            .Where(u => u.IsActive && userIds.Contains(u.Id))
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static Guid DepartmentOf(ItUnit unit) => unit switch
+    {
+        ItUnit.Software => DemoDepartments.ItSoftwareId,
+        ItUnit.System => DemoDepartments.ItSystemId,
+        _ => throw new ArgumentOutOfRangeException(nameof(unit), unit, "Unknown IT unit."),
+    };
+
     private static ItUnit? UnitOfDepartment(Guid departmentId) =>
         departmentId == DemoDepartments.ItSoftwareId ? ItUnit.Software
         : departmentId == DemoDepartments.ItSystemId ? ItUnit.System
