@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { NOTIFICATIONS_PATH } from '@/features/notifications/api';
+import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
 import { ForcedPasswordChangePage } from '@/features/profile/ForcedPasswordChangePage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
@@ -61,6 +63,8 @@ export const routes: RouteObject[] = [
             })),
           // spec 0004: the detail of one's own request; the server decides what is visible (R-8)
           { path: '/talepler/:requestNumber', element: <RequestDetailPage /> },
+          // spec 0015, R-7: every signed-in user's own notifications; reached from the bell, not the menu
+          { path: NOTIFICATIONS_PATH, element: <NotificationsPage /> },
           // spec 0006: creating a user, under the same permission as the list (R-1)
           {
             path: '/yonetim/kullanicilar/yeni',
