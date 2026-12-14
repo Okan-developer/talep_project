@@ -1,6 +1,6 @@
 # Spec 0014 — Test host'unda açılış migration hatası net hatayla düşer
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
 - Self-critique: done (G1–G3, 2026-12-11, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-11)
@@ -61,30 +61,30 @@ none — no user interface. (Kullanıcısı geliştirici ve CI: görünen tek ş
 - Split: değerlendirildi, gerekmedi — tek yetenek, 5 kabul kriteri.
 
 ## Acceptance criteria
-- [ ] AC-1 — Test veritabanına bağlanan bir test host'unda açılış migration'ı başarısız olursa test, host
+- [x] AC-1 — Test veritabanına bağlanan bir test host'unda açılış migration'ı başarısız olursa test, host
   açılırken düşer; hata çıktısında asıl hatanın türü ve mesajı görünür, "relation ... does not exist"
   görünmez.
-- [ ] AC-2 — Development ortamında açılan bir test host'unda demo kullanıcı tohumu başarısız olursa AC-1'deki
+- [x] AC-2 — Development ortamında açılan bir test host'unda demo kullanıcı tohumu başarısız olursa AC-1'deki
   gibi asıl nedenle düşer.
-- [ ] AC-3 — Ortak test host'undan türemeyen özel bir test host'u (ör. farklı imza anahtarlı host) da AC-1'e
+- [x] AC-3 — Ortak test host'undan türemeyen özel bir test host'u (ör. farklı imza anahtarlı host) da AC-1'e
   uyar.
-- [ ] AC-4 — Veritabanına ulaşılamayan sistem durumu testi kuralı açıkça kapatır ve geçer; API'nin
+- [x] AC-4 — Veritabanına ulaşılamayan sistem durumu testi kuralı açıkça kapatır ve geçer; API'nin
   veritabanı olmadan açıldığını ve hatayı logladığını kanıtlayan mevcut testler (0001 AC-5) değişmeden geçer.
-- [ ] AC-5 — Başarılı açılışta bütün entegrasyon testleri `scripts/check` içinde yeşildir; hiçbir test
+- [x] AC-5 — Başarılı açılışta bütün entegrasyon testleri `scripts/check` içinde yeşildir; hiçbir test
   atlanmamış, silinmemiş ya da assert'i zayıflatılmamıştır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed (`docs/conventions.md` Known traps: `StartupFailureGuard`)
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 0 / 0 (round 1 tek geçiş: temiz, VERIFY tablosu 5/5 PASS) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
