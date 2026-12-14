@@ -1,6 +1,6 @@
 # Spec 0015 — Uygulama içi bildirimler (oluşturma, atama, işleme alma, tamamlama)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0015-plan.md`
 - Self-critique: done (G1–G4, 2026-12-14, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-14)
@@ -55,7 +55,7 @@ kabul edilir (Constraints); işlemi yapanın adı olay anındaki adıdır (R-3).
   taşır. Talebin açıklaması, yorumları, dahili notları ve başka hiçbir alanı bildirimde yer almaz. İşlemi
   yapanın adı olay anındaki adıdır; sonradan değişse de bildirim değişmez (yorumlardaki gibi; G4).
 - R-4 **Görünürlük (BR-17).**
-  - Bildirim yalnızca olay anında talebi görme yetkisi olan alıcıya oluşur.
+  - Bildirim yalnızca olaydan hemen önce ya da hemen sonra talebi görme yetkisi olan alıcıya oluşur.
   - Kullanıcı yalnızca kendi bildirimlerini görür, sayar ve okundu işaretler. Başka bir kullanıcının
     bildirimine yapılan her istek, var olmayan bir bildirime yapılanla aynı sonucu verir.
   - Bildirimden talebe gidiş, talep detayının bugünkü görünürlük kuralına tabidir. Erişimi sonradan kalkan
