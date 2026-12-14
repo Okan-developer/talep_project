@@ -129,3 +129,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   gidiyor; sonuç gelince odak nota ya da "Tekrar dene"ye geçer — Source: spec 0011, review r1 I-5, VERIFY V-2 —
   Severity: Low — Recommendation: Atama (0010) ve İşlem (0011) bölümlerinde birlikte, `aria-disabled` ya da istek
   sürerken bölümün durum alanına odak — Deferred by: Okan Özkan, 2026-12-09, spec 0011 VERIFY triage
+- **B-34** — Bildirimler hiç silinmiyor; kullanıcı ve olay sayısı arttıkça bildirim kayıtları sınırsız büyür —
+  Source: spec 0015, netleştirme S5 — Severity: Info — Recommendation: okunmuş ve belirli bir süreden eski
+  bildirimleri silen periyodik temizlik; süre KVKK (B-2) ve saklama kararıyla birlikte belirlenir — Deferred by:
+  Okan Özkan, 2026-12-14, spec 0015 kapsamı dışında
