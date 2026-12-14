@@ -106,6 +106,27 @@ public sealed class NotificationEventTests(PostgresFixture postgres) : IClassFix
     }
 
     [Fact]
+    public async Task ReassigningAwayFromStaffWhoLeftTheUnit_DoesNotNotifyThem()
+    {
+        // R-4 (review r1 M-1): Ayşe lost the unit's staff role but stays active; she could not see the request just
+        // before the reassignment, so she is not told about it
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, number, scene.Ayse.Id)).EnsureSuccessStatusCode();
+        await RequestApi.RemoveRoleAsync(host, scene.Ayse.Id, "SoftwareStaff");
+        var before = (await NotificationApi.OfRequestAsync(connectionString, number)).Count;
+
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, number, scene.Bora.Id)).EnsureSuccessStatusCode();
+
+        (await NotificationApi.OfRequestAsync(connectionString, number)).Skip(before)
+            .Select(n => (n.RecipientId, n.Kind)).OrderBy(n => n.Kind, StringComparer.Ordinal).ThenBy(n => n.RecipientId).ToArray()
+            .ShouldBe(Sorted((scene.Bora.Id, AssignedToYou), (scene.Requester.Id, YourRequestAssigned)));
+    }
+
+    [Fact]
     public async Task AssigningTheRequestOfAPassiveRequester_NotifiesOnlyTheAssignee()
     {
         var connectionString = await postgres.CreateDatabaseAsync();

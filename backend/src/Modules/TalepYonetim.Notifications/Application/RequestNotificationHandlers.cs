@@ -1,3 +1,4 @@
+using TalepYonetim.Catalog.Contracts;
 using TalepYonetim.Identity.Contracts;
 using TalepYonetim.Notifications.Contracts;
 using TalepYonetim.Notifications.Domain;
@@ -33,11 +34,18 @@ internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotif
             cancellationToken);
     }
 
-    public Task HandleAsync(RequestAssigned domainEvent, CancellationToken cancellationToken)
+    public async Task HandleAsync(RequestAssigned domainEvent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
-        return DeliverAsync(
-            NotificationRecipients.ForAssigned(domainEvent.AssigneeId, domainEvent.RequesterId, domainEvent.PreviousAssigneeId, domainEvent.ActorUserId),
+
+        // R-4: the previous assignee is told only if they could see the request just before the reassignment — still
+        // staff (or manager) of its unit. One who left the unit saw it no more (review r1 M-1).
+        Guid? previous = domainEvent.PreviousAssigneeId is { } previousId
+            && await CouldSeeAsync(previousId, domainEvent.ItUnit, cancellationToken)
+            ? previousId
+            : null;
+        await DeliverAsync(
+            NotificationRecipients.ForAssigned(domainEvent.AssigneeId, domainEvent.RequesterId, previous, domainEvent.ActorUserId),
             domainEvent.RequestId,
             domainEvent.RequestNumber,
             domainEvent.Title,
@@ -57,6 +65,13 @@ internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotif
             domainEvent.ActorUserId,
             domainEvent.OccurredAt,
             cancellationToken);
+    }
+
+    /// <summary>The unit side of the request visibility rule (BR-17): its staff and its manager; nobody inactive.</summary>
+    private async Task<bool> CouldSeeAsync(Guid userId, ItUnit unit, CancellationToken cancellationToken)
+    {
+        var standing = await units.StandingOfAsync(userId, cancellationToken);
+        return standing.ManagedUnit == unit || standing.StaffUnits.Contains(unit);
     }
 
     private async Task DeliverAsync(

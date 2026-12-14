@@ -6,9 +6,10 @@ public sealed record Recipient(Guid UserId, NotificationKind Kind);
 /// <summary>
 /// Spec 0015, R-2: who is notified of a request event, and with what. Pure: the candidates come in the order of the
 /// spec's table; the actor is left out, and a person who matches more than one row keeps the first (G1). Every
-/// candidate can see the request just before or just after the event (R-4): the unit's managers, the requester, the
-/// new assignee (staff of the unit, checked by the assignment) and the previous assignee (who saw it until now).
-/// Whether a candidate is active is the caller's to check.
+/// candidate must see the request just before or just after the event (R-4): the unit's managers, the requester and
+/// the new assignee (staff of the unit, checked by the assignment) do; the previous assignee is passed in only when
+/// they still could just before (the caller checks, review r1 M-1). Whether a candidate is active is the caller's
+/// to check too.
 /// </summary>
 public static class NotificationRecipients
 {
