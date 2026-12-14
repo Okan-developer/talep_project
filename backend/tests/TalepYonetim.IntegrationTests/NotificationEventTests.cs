@@ -247,6 +247,43 @@ public sealed class NotificationEventTests(PostgresFixture postgres) : IClassFix
         (await RequestApi.FootprintAsync(connectionString, toProgress)).ShouldBe(progressBefore);
     }
 
+    [Fact]
+    public async Task AnOperationRolledBackAfterItsNotificationsWereWritten_LeavesNoNotification()
+    {
+        // R-9 / AC-10 (review r1 M-2): the real in-app channel writes, then a later handler of the same event fails;
+        // the operation rolls back and its notifications with it
+        var connectionString = await postgres.CreateDatabaseAsync();
+        var fault = new ChannelFault();
+        await using var host = new AuthTestHost(connectionString, testServices: services =>
+        {
+            services.AddSingleton(fault);
+            services.AddScoped<IDomainEventSubscriber<RequestCreated>, FailingAfterNotifications>();
+            services.AddScoped<IDomainEventSubscriber<RequestAssigned>, FailingAfterNotifications>();
+            services.AddScoped<IDomainEventSubscriber<RequestStatusChanged>, FailingAfterNotifications>();
+        });
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var toAssign = await RequestApi.CreateAsync(client, scene.Requester.Token, "Atanacak");
+        var toProgress = await RequestApi.CreateAsync(client, scene.Requester.Token, "İşleme alınacak");
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, toProgress, scene.Ayse.Id)).EnsureSuccessStatusCode();
+        var before = await NotificationApi.CountAllAsync(connectionString);
+        before.ShouldBeGreaterThan(0); // the path writes while nothing fails
+        var assignBefore = await RequestApi.FootprintAsync(connectionString, toAssign);
+        var progressBefore = await RequestApi.FootprintAsync(connectionString, toProgress);
+        fault.On = true;
+
+        using var create = await RequestApi.PostAsync(client, scene.Requester.Token, RequestApi.ValidBody("Geri alınacak"));
+        using var assign = await RequestApi.AssignFreshAsync(client, scene.Manager.Token, toAssign, scene.Ayse.Id);
+        using var change = await RequestApi.ChangeStatusFreshAsync(client, scene.Ayse.Token, toProgress, "inProgress");
+
+        create.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        assign.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        change.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        (await NotificationApi.CountAllAsync(connectionString)).ShouldBe(before);
+        (await RequestApi.FootprintAsync(connectionString, toAssign)).ShouldBe(assignBefore);
+        (await RequestApi.FootprintAsync(connectionString, toProgress)).ShouldBe(progressBefore);
+    }
+
     private static (Guid, string)[] Sorted(params (Guid RecipientId, string Kind)[] pairs) =>
         pairs.OrderBy(p => p.Kind, StringComparer.Ordinal).ThenBy(p => p.RecipientId).ToArray();
 
@@ -266,10 +303,26 @@ public sealed class NotificationEventTests(PostgresFixture postgres) : IClassFix
         }
     }
 
-    /// <summary>Switches <see cref="FailingChannel"/> from writing nothing to failing.</summary>
+    /// <summary>Switches <see cref="FailingChannel"/> and <see cref="FailingAfterNotifications"/> on.</summary>
     private sealed class ChannelFault
     {
         public bool On { get; set; }
+    }
+
+    /// <summary>
+    /// Registered after the module handlers, so it runs after the notifications were written; fails once
+    /// <see cref="ChannelFault.On"/> is set (review r1 M-2).
+    /// </summary>
+    private sealed class FailingAfterNotifications(ChannelFault fault)
+        : IDomainEventSubscriber<RequestCreated>, IDomainEventSubscriber<RequestAssigned>, IDomainEventSubscriber<RequestStatusChanged>
+    {
+        public Task HandleAsync(RequestCreated domainEvent, CancellationToken cancellationToken) => Fail();
+
+        public Task HandleAsync(RequestAssigned domainEvent, CancellationToken cancellationToken) => Fail();
+
+        public Task HandleAsync(RequestStatusChanged domainEvent, CancellationToken cancellationToken) => Fail();
+
+        private Task Fail() => fault.On ? throw new InvalidOperationException("Sonraki adım başarısız.") : Task.CompletedTask;
     }
 
     /// <summary>A channel that cannot write once <see cref="ChannelFault.On"/> is set (R-9).</summary>
