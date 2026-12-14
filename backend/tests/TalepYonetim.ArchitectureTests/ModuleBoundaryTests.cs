@@ -5,6 +5,7 @@ using Shouldly;
 using TalepYonetim.Audit;
 using TalepYonetim.Catalog;
 using TalepYonetim.Identity;
+using TalepYonetim.Notifications;
 using TalepYonetim.Reporting;
 using TalepYonetim.Requests;
 
@@ -22,6 +23,7 @@ public sealed class ModuleBoundaryTests
         new("Catalog", typeof(CatalogModule).Assembly, "TalepYonetim.Catalog", "catalog"), // spec 0004
         new("Requests", typeof(RequestsModule).Assembly, "TalepYonetim.Requests", "requests"), // spec 0004
         new("Audit", typeof(AuditModule).Assembly, "TalepYonetim.Audit", "audit"), // spec 0004
+        new("Notifications", typeof(NotificationsModule).Assembly, "TalepYonetim.Notifications", "notifications"), // spec 0015
     ];
 
     public static TheoryData<string, string> ModulePairs()

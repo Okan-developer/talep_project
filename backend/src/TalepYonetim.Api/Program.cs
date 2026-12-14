@@ -6,6 +6,7 @@ using TalepYonetim.Api.OpenApiTransformers;
 using TalepYonetim.Audit;
 using TalepYonetim.Catalog;
 using TalepYonetim.Identity;
+using TalepYonetim.Notifications;
 using TalepYonetim.Reporting;
 using TalepYonetim.Reporting.Endpoints;
 using TalepYonetim.Requests;
@@ -32,6 +33,7 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddCatalogModule(builder.Configuration); // spec 0004
 builder.Services.AddRequestsModule(builder.Configuration); // spec 0004
 builder.Services.AddAuditModule(builder.Configuration); // spec 0004
+builder.Services.AddNotificationsModule(builder.Configuration); // spec 0015
 builder.Services.AddReportingModule();
 
 var app = builder.Build();
@@ -53,6 +55,7 @@ app.MapIdentityEndpoints(app.Environment.IsDevelopment());
 app.MapSystemStatusEndpoints();
 app.MapCatalogEndpoints();
 app.MapRequestsEndpoints();
+app.MapNotificationsEndpoints(); // spec 0015
 
 if (!isOpenApiGeneration)
 {
@@ -62,6 +65,7 @@ if (!isOpenApiGeneration)
         await app.Services.MigrateCatalogModuleAsync(CancellationToken.None);
         await app.Services.MigrateRequestsModuleAsync(CancellationToken.None);
         await app.Services.MigrateAuditModuleAsync(CancellationToken.None);
+        await app.Services.MigrateNotificationsModuleAsync(CancellationToken.None);
         if (app.Environment.IsDevelopment())
         {
             await app.Services.SeedIdentityDemoUsersAsync(CancellationToken.None); // spec 0002, R-2

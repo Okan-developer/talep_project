@@ -426,6 +426,7 @@
           "TalepYonetim.Audit": "[1.0.0, )",
           "TalepYonetim.Catalog": "[1.0.0, )",
           "TalepYonetim.Identity": "[1.0.0, )",
+          "TalepYonetim.Notifications": "[1.0.0, )",
           "TalepYonetim.Reporting": "[1.0.0, )",
           "TalepYonetim.Requests": "[1.0.0, )",
           "TalepYonetim.SharedKernel": "[1.0.0, )"
@@ -458,6 +459,16 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
           "TalepYonetim.Catalog": "[1.0.0, )",
+          "TalepYonetim.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "talepyonetim.notifications": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "TalepYonetim.Identity": "[1.0.0, )",
+          "TalepYonetim.Requests": "[1.0.0, )",
           "TalepYonetim.SharedKernel": "[1.0.0, )"
         }
       },
