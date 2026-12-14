@@ -95,8 +95,22 @@ public sealed partial class DefaultDenyTests(PostgresFixture postgres) : IClassF
     [GeneratedRegex(@"\{[^}]+\}")]
     private static partial Regex RouteParameter();
 
+    /// <summary>Spec 0014, AC-3: the host that does not derive from <see cref="AuthTestHost"/> fails at start with the cause too.</summary>
+    [Fact]
+    public async Task OtherKeyHost_UnreachableDatabase_FailsHostStartWithTheCause()
+    {
+        await using var host = new OtherKeyHost(StartupFailureGuardTests.UnreachableDatabase);
+
+        var failure = Should.Throw<StartupDatabaseFailureException>(() => host.CreateClient());
+
+        StartupFailureGuardTests.AssertCarriesTheCause<Npgsql.NpgsqlException>(failure);
+    }
+
     private sealed class OtherKeyHost(string connectionString) : Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>
     {
+        protected override Microsoft.Extensions.Hosting.IHost CreateHost(Microsoft.Extensions.Hosting.IHostBuilder builder) =>
+            new StartupFailureGuard().Start(builder, base.CreateHost); // spec 0014, R-3
+
         protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");

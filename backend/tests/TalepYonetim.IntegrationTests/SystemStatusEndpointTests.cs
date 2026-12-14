@@ -59,7 +59,8 @@ public sealed class SystemStatusEndpointTests(PostgresFixture postgres) : IClass
     public async Task Status_WhenDatabaseUnreachable_ReportsUnavailableWithoutInternalDetail()
     {
         const string unreachable = "Host=127.0.0.1;Port=1;Database=nowhere;Username=nobody;Password=secret-pw;Timeout=2";
-        await using var host = new AuthTestHost(unreachable);
+        // Spec 0014, R-2: this test starts without a database on purpose, so the host may start after a failed migration.
+        await using var host = new AuthTestHost(unreachable, allowStartupDatabaseFailure: true);
         using var client = host.CreateHttpsClient();
 
         using var response = await AuthClient.GetWithTokenAsync(client, StatusPath, host.CreateAccessToken("Requester"));
@@ -69,6 +70,8 @@ public sealed class SystemStatusEndpointTests(PostgresFixture postgres) : IClass
         AssertUnavailableWithoutDetail(raw);
         raw.ShouldNotContain("127.0.0.1");
         raw.ShouldNotContain("secret-pw");
+        // Spec 0014, AC-4: the API started and logged the failed migration (spec 0001, AC-5).
+        host.StartupFailures.ShouldHaveSingleItem().ShouldBeAssignableTo<NpgsqlException>();
     }
 
     [Fact]
