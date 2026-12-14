@@ -91,6 +91,7 @@ export function NotificationsPage() {
             onChange={changePage}
             busy={loading}
             loading={loading}
+            loadingLabel={texts.loading}
           />
         </>
       )}

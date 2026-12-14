@@ -47,6 +47,36 @@ describe('NotificationsPage (spec 0015)', () => {
     expect(screen.queryByRole('button', { name: 'Sonraki sayfa' })).not.toBeInTheDocument();
   });
 
+  it('AC-8: while the next page loads the page says "Bildirimler yükleniyor", not the requests text (review r1 L-2)', async () => {
+    const rows = notifications(21);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      // first: MSW takes the first handler that matches
+      http.get(notificationsUrl, async ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page'));
+        if (page === 2) await held;
+        return HttpResponse.json({
+          items: rows.slice((page - 1) * 20, page * 20),
+          page,
+          pageSize: 20,
+          totalCount: rows.length,
+        });
+      }),
+      ...notificationsServer(() => rows),
+    );
+    const { user } = renderApp('/bildirimler', { user: requester });
+    await screen.findByText('21 bildirim');
+
+    await user.click(screen.getByRole('button', { name: 'Sonraki sayfa' }));
+
+    const pages = screen.getByRole('navigation', { name: 'Sayfalar' });
+    expect(within(pages).getByRole('status')).toHaveTextContent('Bildirimler yükleniyor');
+    expect(screen.queryByText('Talepler yükleniyor')).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText('Sayfa 2 / 2')).toBeInTheDocument();
+  });
+
   it('AC-8: exactly 20 notifications have no next page', async () => {
     serve(notifications(20));
     renderApp('/bildirimler', { user: requester });

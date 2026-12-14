@@ -14,12 +14,15 @@ export function Pagination({
   onChange,
   busy,
   loading,
+  loadingLabel = tr.requests.mine.loading,
 }: {
   page: number;
   pageCount: number;
   onChange: (page: number) => void;
   busy: boolean;
   loading: boolean;
+  /** What is loading, said while the next page comes (review 0015 r1 L-2); the request lists keep their text. */
+  loadingLabel?: string;
 }) {
   if (pageCount <= 1) return null;
   return (
@@ -41,7 +44,7 @@ export function Pagination({
         {loading && (
           <>
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-            {tr.requests.mine.loading}
+            {loadingLabel}
           </>
         )}
       </span>
