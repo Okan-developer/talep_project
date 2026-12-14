@@ -105,8 +105,8 @@ kabul edilir (Constraints); işlemi yapanın adı olay anındaki adıdır (R-3).
   - Odak görünürdür; kontrast spec 0001'deki kurala uyar.
 
 ## Constraints & out of scope
-- Sensitive area: Yetkilendirme (`docs/domain.md`) — kayıt bazlı görünürlük (BR-17): bildirim yalnızca olay
-  anında talebi görebilen alıcıya oluşur, kullanıcı başkasının bildirimini göremez ve işaretleyemez, bildirim
+- Sensitive area: Yetkilendirme (`docs/domain.md`) — kayıt bazlı görünürlük (BR-17): bildirim yalnızca olaydan
+  hemen önce ya da hemen sonra talebi görebilen alıcıya oluşur, kullanıcı başkasının bildirimini göremez ve işaretleyemez, bildirim
   talebin görünmeyen alanlarını taşımaz.
 - Mimari `docs/architecture.md`'deki Bildirim modülü tanımına uyar; yeni kanal bu spec'te eklenmez.
 - Önceki spec'lerdeki bilinçli sapmalar (0004 oluşturma, 0010 atama, 0011 durum değişikliği ve tamamlanma) bu
