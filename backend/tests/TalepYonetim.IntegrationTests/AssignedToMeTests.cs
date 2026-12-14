@@ -372,6 +372,57 @@ public sealed class AssignedToMeTests(PostgresFixture postgres) : IClassFixture<
     }
 
     [Fact]
+    public async Task AUserWhoSeesMore_StillFindsOnlyTheirOwnAssigned_InEveryCombination()
+    {
+        // spec 0013, AC-8 (R-6): the filter narrows what is assigned to the user, not what they may see — a staff
+        // member's own request assigned to another, and a unit manager who is also staff, see more than they find here
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var requesterStaff = await RequestApi.SignedInNamedAsync(
+            host, client, "Deniz Talep", "deniz@test.local", UserAdminApi.Accounting, "Requester", "SoftwareStaff");
+        var managerStaff = await RequestApi.SignedInNamedAsync(
+            host, client, "Kaan Yönetici", "kaan@test.local", RequestApi.ItSoftware, "ItUnitManager", "SoftwareStaff");
+
+        var hidden = new List<string>();
+        foreach (var (_, stored) in AllStatusNames)
+        {
+            // Deniz opened it (so Deniz sees it), it is BT Yazılım (so Kaan sees it), and it is Bora's
+            var number = await RequestApi.CreateAsync(client, requesterStaff.Token, "Zeta Bora'ya atanan");
+            await RequestApi.SetAssigneeAsync(connectionString, number, scene.Bora.Id);
+            await RequestApi.SetStatusAsync(connectionString, number, stored);
+            hidden.Add(number);
+        }
+
+        foreach (var user in new[] { requesterStaff, managerStaff })
+        {
+            var own = await AssignedAsync(client, connectionString, scene, user.UserId, "Zeta kendi işi", "InProgress");
+            using (var found = await PageAsync(client, user.Token, Query("inProgress", "Zeta")))
+            {
+                RequestApi.NumbersOf(found).ShouldBe([own]); // the filter works for this user at all
+            }
+
+            string?[] searches = [null, "Zeta", "Bora'ya", hidden[0], "tlp"];
+            foreach (var status in AllStatusNames.Select(s => (string?)s.Api).Prepend(null))
+            {
+                foreach (var search in searches)
+                {
+                    using var page = await PageAsync(client, user.Token, Query(status, search));
+                    RequestApi.NumbersOf(page).ShouldNotContain(n => hidden.Contains(n), $"{user.UserId}: status={status}, search={search}");
+                    page.RootElement.GetProperty("totalCount").GetInt32()
+                        .ShouldBe(RequestApi.NumbersOf(page).Count(n => n == own), $"{user.UserId}: status={status}, search={search}");
+                }
+            }
+
+            (await RawPageAsync(client, user.Token, Query(search: "Bora'ya")))
+                .ShouldBe(await RawPageAsync(client, user.Token, Query(search: "Qwxyz bulunmaz")));
+            (await RawPageAsync(client, user.Token, Query(status: "completed", search: hidden[5])))
+                .ShouldBe(await RawPageAsync(client, user.Token, Query(status: "completed", search: "Qwxyz bulunmaz")));
+        }
+    }
+
+    [Fact]
     public async Task WithoutViewOwn_AFilteredRequest_Is403()
     {
         // spec 0013, AC-8: the screen's permission is unchanged; a filter does not open it
