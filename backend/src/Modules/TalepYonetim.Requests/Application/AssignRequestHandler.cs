@@ -133,7 +133,10 @@ public sealed class AssignRequestHandler(
                     staff.FullName,
                     ContractNames.Of(previousStatus),
                     ContractNames.Of(request.Status),
-                    now),
+                    now,
+                    request.Title,
+                    request.RequesterId,
+                    request.ItUnit),
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

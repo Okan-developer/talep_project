@@ -295,6 +295,16 @@
           "TalepYonetim.SharedKernel": "[1.0.0, )"
         }
       },
+      "talepyonetim.notifications": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "TalepYonetim.Identity": "[1.0.0, )",
+          "TalepYonetim.Requests": "[1.0.0, )",
+          "TalepYonetim.SharedKernel": "[1.0.0, )"
+        }
+      },
       "talepyonetim.reporting": {
         "type": "Project",
         "dependencies": {

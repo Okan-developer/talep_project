@@ -20,6 +20,7 @@ import {
   summaries,
   unitRequestsResponse,
   unitSummaries,
+  unreadCountUrl,
   userWith,
 } from '@/test/server';
 
@@ -265,6 +266,21 @@ describe('initial password routing (spec 0006, R-6)', () => {
       expect(screen.queryByRole('link', { name: 'Kullanıcı Yönetimi' })).not.toBeInTheDocument();
     },
   );
+
+  it('spec 0015, AC-6: the password screen has no notification bell, and the count is not asked', async () => {
+    let asked = 0;
+    server.use(
+      http.get(unreadCountUrl, () => {
+        asked++;
+        return HttpResponse.json({ count: 3 });
+      }),
+    );
+    renderApp('/parola-degistir', { user: pendingAdmin });
+
+    await screen.findByRole('heading', { level: 1, name: 'Parolanızı değiştirin' });
+    expect(screen.queryByRole('button', { name: /^Bildirimler/ })).not.toBeInTheDocument();
+    expect(asked).toBe(0);
+  });
 
   it('AC-6: signing in with the initial password goes to the screen, whatever the return address', async () => {
     server.use(http.post(loginUrl, () => HttpResponse.json(sessionFor(pendingAdmin))));

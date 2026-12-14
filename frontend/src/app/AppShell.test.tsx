@@ -5,7 +5,7 @@ import { renderApp } from '@/test/renderApp';
 import { server, statusUrl } from '@/test/server';
 
 describe('keyboard access (spec 0001 AC-10)', () => {
-  it('Tab walks sidebar → top bar → content, reaching every menu item, the theme control, "Çıkış" and "Tekrar dene"', async () => {
+  it('Tab walks sidebar → top bar → content, reaching every menu item, the bell, the theme control, "Çıkış" and "Tekrar dene"', async () => {
     server.use(http.get(statusUrl, () => HttpResponse.error()));
     const { user } = renderApp('/');
     await screen.findByRole('alert');
@@ -14,6 +14,7 @@ describe('keyboard access (spec 0001 AC-10)', () => {
     const expectedOrder = [
       ...menu,
       screen.getByRole('button', { name: 'Menüyü daralt' }),
+      screen.getByRole('button', { name: 'Bildirimler' }), // spec 0015, R-5: the bell leads the top bar
       screen.getByRole('radio', { name: 'Sistem' }),
       within(screen.getByRole('banner')).getByRole('link', { name: /Ayşe Yılmaz/ }), // spec 0007, R-2
       screen.getByRole('button', { name: 'Çıkış' }), // spec 0002, R-7: the top bar gained "Çıkış"

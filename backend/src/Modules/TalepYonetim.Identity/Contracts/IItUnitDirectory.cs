@@ -35,4 +35,13 @@ public interface IItUnitDirectory
 
     /// <summary>The current full names of the users that exist; missing ids are left out.</summary>
     Task<IReadOnlyDictionary<Guid, string>> NamesOfAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The ids of the unit's active IT unit managers: the ItUnitManager role and the unit's department, the same match
+    /// as <see cref="ItUnitStanding.ManagedUnit"/> (spec 0015, R-2).
+    /// </summary>
+    Task<IReadOnlyCollection<Guid>> ListManagersAsync(ItUnit unit, CancellationToken cancellationToken);
+
+    /// <summary>The given users that exist and are active; the others are left out (spec 0015, R-2).</summary>
+    Task<IReadOnlyCollection<Guid>> ActiveAmongAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }

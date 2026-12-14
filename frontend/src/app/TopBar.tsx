@@ -1,5 +1,6 @@
 import { LogOut, UserRound } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { LOGIN_PATH } from '@/shared/auth/returnTo';
 import { useAuth } from '@/shared/auth/useAuth';
 import { tr } from '@/shared/i18n/tr';
@@ -9,7 +10,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 /**
  * The right side of the top bar: theme, the signed-in user's name — a link to the profile (spec 0007,
- * R-2) — and "Çıkış" (spec 0002, R-7).
+ * R-2) — and "Çıkış" (spec 0002, R-7). The notification bell comes first (spec 0015, R-5).
  */
 export function TopBar() {
   const { user, logout } = useAuth();
@@ -22,6 +23,7 @@ export function TopBar() {
 
   return (
     <div className="ml-auto flex min-w-0 items-center gap-2">
+      {user && <NotificationBell />}
       <ThemeToggle />
       {user && (
         // spec 0007, R-2: the name opens the profile

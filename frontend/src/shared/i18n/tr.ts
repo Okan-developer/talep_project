@@ -347,4 +347,30 @@ export const tr = {
       backToList: 'Taleplerim’e dön',
     },
   },
+  /** Spec 0015: the bell, its panel and the Bildirimler page. */
+  notifications: {
+    title: 'Bildirimler',
+    /** R-5 / AC-6: the bell's accessible name holds the unread count. */
+    bell: (unread: number) => (unread > 0 ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler'),
+    badge: (unread: number) => (unread > 99 ? '99+' : String(unread)),
+    seeAll: 'Tümünü gör',
+    markAllRead: 'Tümünü okundu işaretle',
+    emptyTitle: 'Bildiriminiz yok',
+    emptyDescription: 'Talepleriniz ve işleriniz değiştiğinde bildirimleri burada görürsünüz.',
+    unread: 'Okunmadı',
+    loading: 'Bildirimler yükleniyor',
+    error: 'Bildirimler alınamadı. Sunucuya şu anda ulaşılamıyor.',
+    markFailed: 'Bildirim okundu işaretlenemedi. Lütfen tekrar deneyin.',
+    markAllFailed: 'Bildirimler okundu işaretlenemedi. Lütfen tekrar deneyin.',
+    found: (count: number) => `${count} bildirim`,
+    /** R-2: the event texts. */
+    kinds: {
+      newRequestInUnit: 'Biriminize yeni talep geldi',
+      assignedToYou: 'Size talep atandı',
+      yourRequestAssigned: 'Talebiniz atandı',
+      reassignedAway: 'Talep başka personele atandı',
+      yourRequestInProgress: 'Talebiniz işleme alındı',
+      yourRequestCompleted: 'Talebiniz tamamlandı',
+    },
+  },
 } as const;

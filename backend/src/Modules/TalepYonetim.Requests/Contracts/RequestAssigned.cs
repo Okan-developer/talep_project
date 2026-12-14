@@ -1,3 +1,4 @@
+using TalepYonetim.Catalog.Contracts;
 using TalepYonetim.SharedKernel;
 
 namespace TalepYonetim.Requests.Contracts;
@@ -9,6 +10,9 @@ namespace TalepYonetim.Requests.Contracts;
 /// <param name="PreviousAssigneeId">The assignee before; <c>null</c> on a first assignment.</param>
 /// <param name="PreviousStatus">The status before, as its contract name (e.g. <c>forwardedToUnit</c>).</param>
 /// <param name="Status">The status after, as its contract name (always <c>assigned</c>).</param>
+/// <param name="Title">The request's title, for notifications (spec 0015).</param>
+/// <param name="RequesterId">Who opened the request, for notifications (spec 0015).</param>
+/// <param name="ItUnit">The request's unit: whether the previous assignee could see it (spec 0015, R-4; review r1 M-1).</param>
 public sealed record RequestAssigned(
     Guid RequestId,
     string RequestNumber,
@@ -19,4 +23,7 @@ public sealed record RequestAssigned(
     string AssigneeName,
     string PreviousStatus,
     string Status,
-    DateTimeOffset OccurredAt) : IDomainEvent;
+    DateTimeOffset OccurredAt,
+    string Title,
+    Guid RequesterId,
+    ItUnit ItUnit) : IDomainEvent;

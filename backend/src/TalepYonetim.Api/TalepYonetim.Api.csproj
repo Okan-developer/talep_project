@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TalepYonetim.SharedKernel\TalepYonetim.SharedKernel.csproj" />
     <ProjectReference Include="..\Modules\TalepYonetim.Audit\TalepYonetim.Audit.csproj" />
+    <ProjectReference Include="..\Modules\TalepYonetim.Notifications\TalepYonetim.Notifications.csproj" />
     <ProjectReference Include="..\Modules\TalepYonetim.Catalog\TalepYonetim.Catalog.csproj" />
     <ProjectReference Include="..\Modules\TalepYonetim.Identity\TalepYonetim.Identity.csproj" />
     <ProjectReference Include="..\Modules\TalepYonetim.Reporting\TalepYonetim.Reporting.csproj" />

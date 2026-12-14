@@ -118,7 +118,9 @@ public sealed class ChangeStatusHandler(
                     actor.UserId,
                     ContractNames.Of(previousStatus),
                     ContractNames.Of(request.Status),
-                    now),
+                    now,
+                    request.Title,
+                    request.RequesterId),
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

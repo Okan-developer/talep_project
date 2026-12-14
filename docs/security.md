@@ -96,6 +96,13 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     (`RequestDetailQuery.ToView`) süzülür; detay, atama, durum değişikliği ve yorum yanıtlarının hepsi oradan
     geçer. BT rolü olmayan kullanıcının doğrudan istekle gönderdiği dahili not 403 alır. Talebi göremeyen
     yorum ve dahili not yazamaz (404).
+  - Bildirimler (spec 0015): bildirim yalnızca olaydan hemen önce ya da hemen sonra talebi görebilen alıcıya
+    oluşur (birimin yöneticileri, talep sahibi, yeni ve önceki atanan) ve talebin açıklamasını, yorumlarını, dahili
+    notlarını taşımaz; yalnızca olay türü, Talep No, başlık, işlemi yapanın adı ve zaman. Her bildirim sorgusu
+    oturumdaki kullanıcının kimliğiyle (`RecipientId`) süzülür: kullanıcı yalnızca kendi bildirimlerini listeler,
+    sayar ve okundu işaretler. Başka kullanıcının bildirimi, var olmayan bir bildirimle aynı 404'ü alır ve okunmamış
+    kalır. Bildirimden talebe gidiş talep detayının görünürlük filtresinden geçer; erişimi kalkan kullanıcı 404
+    ("Talep bulunamadı") görür.
   - Bir kaydın varlığı, görme yetkisi olmayana 404 ile gizlenir; görebilen ama işlem yetkisi
     olmayana 403 döner.
   - Frontend'de menü ve butonların gizlenmesi yalnızca kullanıcı deneyimi içindir, güvenlik
