@@ -192,7 +192,7 @@ export function summaries(count: number): RequestSummary[] {
  * The rows of `rows` that match a status and a search, as the server filters (spec 0009, R-1 / R-2; spec 0013,
  * R-1 / R-2).
  */
-export function filterMyRequests<Row extends { status: string; number: string; title: string }>(
+export function filterRequestRows<Row extends { status: string; number: string; title: string }>(
   rows: Row[],
   status: string | null,
   search: string | null,
@@ -217,7 +217,7 @@ export function myRequestsResponse(rows: RequestSummary[], asked: URLSearchParam
     const params = new URL(request.url).searchParams;
     asked.push(params);
     const page = Number(params.get('page') ?? '1');
-    const matching = filterMyRequests(rows, params.get('status'), params.get('search'));
+    const matching = filterRequestRows(rows, params.get('status'), params.get('search'));
     const body: RequestPage = {
       items: matching.slice((page - 1) * 20, page * 20),
       page,
@@ -295,7 +295,7 @@ export function assignedToMeResponse(
     asked.push(params);
     const page = Number(params.get('page') ?? '1');
     const all = rows();
-    const matching = filterMyRequests(all, params.get('status'), params.get('search'));
+    const matching = filterRequestRows(all, params.get('status'), params.get('search'));
     const body: AssignedRequestPage = {
       items: matching.slice((page - 1) * 20, page * 20),
       page,

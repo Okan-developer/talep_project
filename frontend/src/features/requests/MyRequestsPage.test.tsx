@@ -6,7 +6,7 @@ import type { RequestSummary } from '@/shared/api/client';
 import { SEARCH_DELAY_MS } from './listFilters';
 import { renderApp } from '@/test/renderApp';
 import {
-  filterMyRequests,
+  filterRequestRows,
   loginUrl,
   myRequestsResponse,
   myRequestsUrl,
@@ -424,7 +424,7 @@ function heldResponse(
     if (held === 'fail') return HttpResponse.error();
     if (held) await held;
     const page = Number(query.get('page') ?? '1');
-    const matching = filterMyRequests(rows, query.get('status'), query.get('search'));
+    const matching = filterRequestRows(rows, query.get('status'), query.get('search'));
     return HttpResponse.json({
       items: matching.slice((page - 1) * 20, page * 20),
       page,
