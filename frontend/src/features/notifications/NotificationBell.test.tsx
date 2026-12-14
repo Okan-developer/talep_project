@@ -223,6 +223,21 @@ describe('NotificationBell (spec 0015)', () => {
     expect(within(panel()).queryByText('Okunmadı')).not.toBeInTheDocument();
   });
 
+  it('AC-9: a notification that came after the last count enables "Tümünü okundu işaretle" when the panel opens (review r1 L-1)', async () => {
+    const rows = serve([]);
+    const { user } = renderApp('/', { user: requester });
+    await screen.findByRole('button', { name: 'Bildirimler' });
+    rows.push(...notifications(1));
+
+    await user.click(bell());
+
+    expect(await within(panel()).findByText('Okunmadı')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Bildirimler, 1 okunmamış' }),
+    ).toBeInTheDocument();
+    expect(within(panel()).getByRole('button', { name: 'Tümünü okundu işaretle' })).toBeEnabled();
+  });
+
   it('AC-9: when "Tümünü okundu işaretle" fails the error shows and the count stays', async () => {
     serve(notifications(3));
     server.use(http.post(readAllUrl, () => HttpResponse.error()));

@@ -26,12 +26,21 @@ const texts = tr.notifications;
  */
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
   const unread = useUnreadCount();
   const count = unread.data ?? 0;
   useRefreshOnPageChange();
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        // the panel's list is read fresh; so is the count, or "Tümünü okundu işaretle" could stay off for a
+        // notification that came after the last count (review r1 L-1)
+        if (next) void queryClient.invalidateQueries({ queryKey: unreadCountQueryKey });
+      }}
+    >
       <Popover.Trigger asChild>
         <Button variant="ghost" size="icon" className="relative" aria-label={texts.bell(count)}>
           <Bell aria-hidden="true" />
