@@ -129,9 +129,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   backend/src/TalepYonetim.Api/Program.cs:59-74) — Severity: Low — Recommendation: `AuthTestHost` açılışta
   `StartupLog.MigrationFailed` kaydını görürse o istisnayla düşsün (`LogCapture`); gerekirse paralel test sınıfı
   sayısı sınırlansın — Deferred by: Okan Özkan, 2026-12-09, test altyapısı; spec 0010 kapsamı dışında
-- **B-31** — Bana Atanan İşler'de durum filtresi yok; tamamlanan işler zamanla listeyi uzatır — Source: spec 0011,
-  netleştirme Q1, self-critique G5 — Severity: Info — Recommendation: Taleplerim'deki (0009) durum filtresi ve
-  aramayı bu listeye taşımak — Deferred by: Okan Özkan, 2026-12-09, spec 0011 kapsamı dışında
 - **B-32** — İstek sürerken odak sayfa gövdesine düşüyor: devre dışı kalan düğme odağı kaybediyor, Tab menünün başına
   gidiyor; sonuç gelince odak nota ya da "Tekrar dene"ye geçer — Source: spec 0011, review r1 I-5, VERIFY V-2 —
   Severity: Low — Recommendation: Atama (0010) ve İşlem (0011) bölümlerinde birlikte, `aria-disabled` ya da istek
