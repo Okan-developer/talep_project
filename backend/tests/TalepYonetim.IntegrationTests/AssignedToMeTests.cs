@@ -408,10 +408,14 @@ public sealed class AssignedToMeTests(PostgresFixture postgres) : IClassFixture<
             {
                 foreach (var search in searches)
                 {
+                    // their own request shows exactly where its status and its title or number match, nothing else ever
+                    var ownMatches = (status is null or "inProgress") && (search is null or "Zeta" or "tlp");
+                    string[] expected = ownMatches ? [own] : [];
+                    var because = $"{user.UserId}: status={status}, search={search}";
                     using var page = await PageAsync(client, user.Token, Query(status, search));
-                    RequestApi.NumbersOf(page).ShouldNotContain(n => hidden.Contains(n), $"{user.UserId}: status={status}, search={search}");
-                    page.RootElement.GetProperty("totalCount").GetInt32()
-                        .ShouldBe(RequestApi.NumbersOf(page).Count(n => n == own), $"{user.UserId}: status={status}, search={search}");
+                    RequestApi.NumbersOf(page).ShouldNotContain(n => hidden.Contains(n), because);
+                    RequestApi.NumbersOf(page).ShouldBe(expected, because);
+                    page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(expected.Length, because);
                 }
             }
 
