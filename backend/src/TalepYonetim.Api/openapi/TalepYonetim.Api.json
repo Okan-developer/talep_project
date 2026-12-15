@@ -791,6 +791,20 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1076,7 +1090,8 @@
           "items",
           "page",
           "pageSize",
-          "totalCount"
+          "totalCount",
+          "hasAnyAssigned"
         ],
         "type": "object",
         "properties": {
@@ -1097,6 +1112,9 @@
           "totalCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "hasAnyAssigned": {
+            "type": "boolean"
           }
         }
       },

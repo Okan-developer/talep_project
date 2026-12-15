@@ -10,7 +10,7 @@ import {
   type RequestPage,
   type UnitRequestPage,
 } from '@/shared/api/client';
-import type { MyRequestsFilters } from './myRequestsFilters';
+import type { ListFilters } from './listFilters';
 
 export const requestsQueryKey = ['requests'] as const;
 
@@ -46,7 +46,7 @@ export function useCategories() {
  * The key holds the filters: only the latest filters' answer is shown, and an older request still on its
  * way is cancelled, so a late answer never replaces the newer one (R-4; plan 0009, Risk 7).
  */
-export function useMyRequests({ status, search, page }: MyRequestsFilters & { page: number }) {
+export function useMyRequests({ status, search, page }: ListFilters & { page: number }) {
   return useQuery({
     queryKey: [...requestsQueryKey, 'mine', { status, search, page }],
     queryFn: async ({ signal }): Promise<RequestPage> => {
@@ -213,13 +213,21 @@ export function useAssignRequest(number: string) {
   });
 }
 
-/** One page of the requests assigned to the user now, newest first (spec 0011, R-1). */
-export function useAssignedToMe(page: number) {
+/**
+ * One page of the requests assigned to the user now, newest first (spec 0011, R-1), of one status and matching a
+ * search (spec 0013). The key holds the filters, so a late answer never replaces the newer one (R-4).
+ */
+export function useAssignedToMe({ status, search, page }: ListFilters & { page: number }) {
   return useQuery({
-    queryKey: [...requestsQueryKey, 'assigned-to-me', { page }],
+    queryKey: [...requestsQueryKey, 'assigned-to-me', { status, search, page }],
     queryFn: async ({ signal }): Promise<AssignedRequestPage> => {
+      const query = {
+        page,
+        ...(status ? { status } : {}),
+        ...(search ? { search } : {}),
+      };
       const { data, response } = await call(signal, (s) =>
-        apiClient.GET('/api/requests/assigned-to-me', { params: { query: { page } }, signal: s }),
+        apiClient.GET('/api/requests/assigned-to-me', { params: { query }, signal: s }),
       );
       if (!response.ok || !data) throw new Error(`Assigned requests failed (${response.status})`);
       return data;

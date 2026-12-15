@@ -85,7 +85,10 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     atanan kişisi, o birimin personeli olarak yapar (BR-12). Talebi göremeyen (eski personel,
     rolü kaldırılan personel, başka personel, Admin) 404; görüp atanan olmayan (talep sahibi,
     birim yöneticisi) 403 alır. Bana Atanan İşler `assignments.view_own` iznine bağlıdır ve
-    aynı görünürlük filtresinden geçer.
+    aynı görünürlük filtresinden geçer. Durum ve aramayla süzülmesi (spec 0013) aynı sorguda,
+    görünürlük ve "şu an bana atanmış" filtresinden sonra uygulanır; başka personele atanmış ya da
+    atanmamış bir talebin Talep No'su veya başlığıyla yapılan arama, var olmayan bir ifadeyle
+    yapılanla aynı boş sonucu verir.
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
     Bugünkü durum (spec 0012): BT rolü erişim token'ından değil, her istekte veritabanından okunur
     (`ItUnitStanding.HoldsItRole`); rolü kaldırılan kullanıcı dahili notları bir sonraki istekten itibaren

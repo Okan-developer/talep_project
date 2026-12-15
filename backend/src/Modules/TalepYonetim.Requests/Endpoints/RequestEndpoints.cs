@@ -77,6 +77,22 @@ public static class RequestEndpoints
             errors["page"] = [InvalidPage];
         }
 
+        var filter = ReadFilter(status, search, errors);
+        if (errors.Count > 0)
+        {
+            return Invalid(errors);
+        }
+
+        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorResolver.Basic(principal), cancellationToken));
+    }
+
+    /// <summary>
+    /// Spec 0009, R-7 and spec 0013, R-7: a list's status and search as the client sent them. An unknown status,
+    /// a term over 100 characters or a NUL in it adds a field error to <paramref name="errors"/>; every status the
+    /// API names is known, also one the list cannot hold (an empty result, spec 0013, R-7).
+    /// </summary>
+    private static RequestListFilter ReadFilter(string? status, string? search, Dictionary<string, string[]> errors)
+    {
         RequestStatus? statusFilter = null;
         if (!string.IsNullOrEmpty(status))
         {
@@ -91,9 +107,9 @@ public static class RequestEndpoints
         }
 
         var term = search?.Trim();
-        if (TextLength.Of(term) > MyRequestsQuery.SearchMax)
+        if (TextLength.Of(term) > RequestListFilter.SearchMax)
         {
-            errors["search"] = [ValidationMessages.TooLong(MyRequestsQuery.SearchMax)];
+            errors["search"] = [ValidationMessages.TooLong(RequestListFilter.SearchMax)];
         }
         else if (term is not null && term.Contains('\0', StringComparison.Ordinal))
         {
@@ -102,13 +118,7 @@ public static class RequestEndpoints
             errors["search"] = [ValidationMessages.InvalidCharacter];
         }
 
-        if (errors.Count > 0)
-        {
-            return Invalid(errors);
-        }
-
-        var filter = new MyRequestsFilter(statusFilter, string.IsNullOrEmpty(term) ? null : term);
-        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, ActorResolver.Basic(principal), cancellationToken));
+        return new RequestListFilter(statusFilter, string.IsNullOrEmpty(term) ? null : term);
     }
 
     /// <summary>Spec 0010, R-3: one page of the requests of the unit the user manages.</summary>
@@ -166,17 +176,33 @@ public static class RequestEndpoints
             : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, outcome.Failure!);
     }
 
-    /// <summary>Spec 0011, R-1: one page of the requests assigned to the user now.</summary>
+    /// <summary>
+    /// Spec 0011, R-1 and spec 0013, R-1 / R-2 / R-7: one page of the requests assigned to the user now, optionally
+    /// of one status and matching a search term. An unknown status or a term over 100 characters is refused.
+    /// </summary>
     private static async Task<Results<Ok<AssignedRequestPageView>, ValidationProblem>> AssignedToMeAsync(
-        AssignedToMeQuery query, ActorResolver actors, ClaimsPrincipal principal, CancellationToken cancellationToken, int? page = null)
+        AssignedToMeQuery query,
+        ActorResolver actors,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken,
+        int? page = null,
+        string? status = null,
+        string? search = null)
     {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var requested = page ?? 1;
         if (requested < 1)
         {
-            return Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["page"] = [InvalidPage] });
+            errors["page"] = [InvalidPage];
         }
 
-        return TypedResults.Ok(await query.ExecuteAsync(requested, await actors.ResolveAsync(principal, cancellationToken), cancellationToken));
+        var filter = ReadFilter(status, search, errors);
+        if (errors.Count > 0)
+        {
+            return Invalid(errors);
+        }
+
+        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, await actors.ResolveAsync(principal, cancellationToken), cancellationToken));
     }
 
     /// <summary>Spec 0011, R-2…R-6: the assignee moves the request on.</summary>
