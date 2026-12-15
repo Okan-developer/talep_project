@@ -1,6 +1,6 @@
 # Spec 0015 — Uygulama içi bildirimler (oluşturma, atama, işleme alma, tamamlama)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0015-plan.md`
 - Self-critique: done (G1–G4, 2026-12-14, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-14)
@@ -122,47 +122,47 @@ kabul edilir (Constraints); işlemi yapanın adı olay anındaki adıdır (R-3).
   ekransız bildirimin kullanıcıya değeri yok (S6).
 
 ## Acceptance criteria
-- [ ] AC-1 — 0 adımlı akışla oluşturulup birime iletilen talep için o birimin aktif BT Birim Yöneticileri
+- [x] AC-1 — 0 adımlı akışla oluşturulup birime iletilen talep için o birimin aktif BT Birim Yöneticileri
   "Biriminize yeni talep geldi" bildirimi alır; öbür birimin yöneticileri, pasif yönetici ve talebi oluşturan
   yönetici almaz. Onay bekleyen bir talep için hiç kimse bildirim almaz.
-- [ ] AC-2 — Atamada atanan personel "Size talep atandı", talep sahibi "Talebiniz atandı" alır. Yeniden
+- [x] AC-2 — Atamada atanan personel "Size talep atandı", talep sahibi "Talebiniz atandı" alır. Yeniden
   atamada ayrıca önceki personel "Talep başka personele atandı" alır. Atamayı yapan yönetici kendisi için
   bildirim almaz; pasif talep sahibi almaz. Kendi talebi kendisine atanan personel tek bildirim ("Size talep
   atandı") alır.
-- [ ] AC-3 — Talep İşlemde'ye geçince talep sahibi "Talebiniz işleme alındı", Tamamlandı'ya geçince
+- [x] AC-3 — Talep İşlemde'ye geçince talep sahibi "Talebiniz işleme alındı", Tamamlandı'ya geçince
   "Talebiniz tamamlandı" alır. Talep sahibi aynı zamanda atanan personelse bildirim almaz.
-- [ ] AC-4 — Bildirim olay metnini, Talep No'yu, başlığı, işlemi yapanın adını ve zamanı gösterir. Hiçbir
+- [x] AC-4 — Bildirim olay metnini, Talep No'yu, başlığı, işlemi yapanın adını ve zamanı gösterir. Hiçbir
   bildirim yanıtında talebin açıklaması, yorumu ya da dahili notu yer almaz.
-- [ ] AC-5 — Kullanıcı yalnızca kendi bildirimlerini listeler ve sayar. Başka kullanıcının bildirimini okundu
+- [x] AC-5 — Kullanıcı yalnızca kendi bildirimlerini listeler ve sayar. Başka kullanıcının bildirimini okundu
   işaretleme isteği, var olmayan bir bildirimle aynı yanıtı alır ve bildirim okunmamış kalır. Oturumsuz istek
   401 alır. Yeniden atamadan sonra önceki personelin bildirimi talebe götürür ve "Talep bulunamadı" görünür.
-- [ ] AC-6 — Zil okunmamış sayısını gösterir: 0'da rozet yok, 1–99'da sayı, 100'de "99+". Düğmenin erişilebilir
+- [x] AC-6 — Zil okunmamış sayısını gösterir: 0'da rozet yok, 1–99'da sayı, 100'de "99+". Düğmenin erişilebilir
   adı sayıyı içerir. Sayı sayfa geçişinde ve sekme görünürken 60 saniye içinde yeni bildirimi gösterir.
   Zorunlu parola değişikliği ekranında zil yoktur.
-- [ ] AC-7 — Panel son 10 bildirimi en yeni üstte gösterir; 11. bildirim panelde yoktur, **Tümünü gör**
+- [x] AC-7 — Panel son 10 bildirimi en yeni üstte gösterir; 11. bildirim panelde yoktur, **Tümünü gör**
   sayfasında vardır. Panel yükleniyor, hata (**Tekrar dene** ile yeniden yükler) ve "Bildiriminiz yok"
   durumlarını gösterir. Panel klavyeyle açılır, Esc ile kapanır, odak zile döner.
-- [ ] AC-8 — Bildirimler sayfası en yeni üstte, sayfada 20 bildirim gösterir: 21 bildirimde 2. sayfada 1
+- [x] AC-8 — Bildirimler sayfası en yeni üstte, sayfada 20 bildirim gösterir: 21 bildirimde 2. sayfada 1
   bildirim, tam 20 bildirimde sonraki sayfa yoktur. Okunmamış bildirim "Okunmadı" etiketini taşır. Sayfa
   yükleniyor, hata ve boş durumlarını gösterir; sayfa ve sayfalama yalnızca klavyeyle kullanılabilir.
-- [ ] AC-9 — Bir bildirime tıklamak onu okundu yapar, talebin detayını açar ve sayıyı bir azaltır.
+- [x] AC-9 — Bir bildirime tıklamak onu okundu yapar, talebin detayını açar ve sayıyı bir azaltır.
   **Tümünü okundu işaretle** bütün okunmamışları okundu yapar ve sayıyı sıfırlar; okunmamış yokken etkin
   değildir. İşaretleme başarısız olursa Türkçe hata görünür, bildirim okunmamış ve sayı aynı kalır.
-- [ ] AC-10 — Atama ya da durum değişikliği başarısız olursa ya da geri alınırsa (ör. eşzamanlı değişiklik
+- [x] AC-10 — Atama ya da durum değişikliği başarısız olursa ya da geri alınırsa (ör. eşzamanlı değişiklik
   reddi) hiçbir bildirim oluşmaz; bildirim yazılamazsa işlem de tamamlanmaz ve talep değişmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (R-4 ve Constraints ifadesi: "olaydan hemen önce ya da hemen sonra", plan onayında; A-4) |
+| Fix rounds | 1 (fix-1: review r1 M-1, M-2, L-1, L-2) |
+| Review findings: real / noise / deferred | 4 / 3 / 1 (round 1: 4 real, 2 noise; round 2: temiz; VERIFY: F-1 defer → B-35, F-2 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |

@@ -130,3 +130,9 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Source: spec 0015, netleştirme S5 — Severity: Info — Recommendation: okunmuş ve belirli bir süreden eski
   bildirimleri silen periyodik temizlik; süre KVKK (B-2) ve saklama kararıyla birlikte belirlenir — Deferred by:
   Okan Özkan, 2026-12-14, spec 0015 kapsamı dışında
+- **B-35** — Bildirim zilinin 60 sn testinde "gizli sekmede sayı sorulmaz" yarısı kırmızıya düşemiyor: kontrol,
+  yanıt gelmeden yapılıyor; `refetchIntervalInBackground: true` olsa da test yeşil kalır — Source: spec 0015,
+  VERIFY F-1 (frontend/src/features/notifications/NotificationBell.test.tsx) — Severity: Low — Recommendation:
+  gizli sekmede 60 sn ilerletip okunmamış sayısı isteklerini sayan bir assert eklemek ve
+  `refetchIntervalInBackground: true` kırmasıyla kırmızıya döndüğünü göstermek — Deferred by: Okan Özkan,
+  2026-12-15, spec 0015 SHIP; görünür sekmedeki yenileme kanıtlı, hiçbir AC kanıtsız değil
