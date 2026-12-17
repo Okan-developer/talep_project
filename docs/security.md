@@ -89,6 +89,12 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     görünürlük ve "şu an bana atanmış" filtresinden sonra uygulanır; başka personele atanmış ya da
     atanmamış bir talebin Talep No'su veya başlığıyla yapılan arama, var olmayan bir ifadeyle
     yapılanla aynı boş sonucu verir.
+  - Birim Talepleri (spec 0010) `requests.view_unit` iznine bağlıdır ve görünürlük filtresinden sonra
+    yalnızca yöneticisi olunan birimin taleplerini listeler. Durum ve aramayla süzülmesi (spec 0016)
+    aynı sorguda, görünürlük ve birim koşulundan sonra uygulanır: öbür birimin talebi — yöneticinin
+    talep sahibi olarak görebildiği kendi talebi dahil — hiçbir birleşimde dönmez; Talep No'su ya da
+    başlığıyla yapılan arama, var olmayan bir ifadeyle yapılanla aynı boş sonucu verir. Durum ve arama
+    doğrulaması birimden önce yapılır; yanıt soranın birimi olup olmamasına bağlı değildir.
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
     Bugünkü durum (spec 0012): BT rolü erişim token'ından değil, her istekte veritabanından okunur
     (`ItUnitStanding.HoldsItRole`); rolü kaldırılan kullanıcı dahili notları bir sonraki istekten itibaren
