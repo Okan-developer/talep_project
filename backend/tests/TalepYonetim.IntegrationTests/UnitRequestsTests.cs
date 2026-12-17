@@ -415,6 +415,33 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
     }
 
     [Fact]
+    public async Task WithoutAManagedUnit_AnInvalidFilter_IsStillAValidationError()
+    {
+        // spec 0016, AC-9 (R-7) and docs/security.md: the filter is validated before the unit is looked up, so a
+        // user who manages no unit gets the same 400 as a unit manager, never an empty 200
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, outside) = await RequestApi.SignedInNamedAsync(host, client, "Finans Yöneticisi", "finans@test.local", UserAdminApi.Finance, "ItUnitManager");
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+
+        foreach (var token in new[] { outside, admin })
+        {
+            using var status = await RequestApi.GetAsync(client, token, RequestApi.UnitPath + Query(status: "unknown"));
+            status.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            using var statusProblem = await RequestApi.JsonOf(status);
+            var statusErrors = statusProblem.RootElement.GetProperty("errors");
+            statusErrors.GetProperty("status").EnumerateArray().Select(m => m.GetString()).ShouldBe(["Geçerli bir seçim yapın."]);
+            statusErrors.EnumerateObject().Select(e => e.Name).ShouldBe(["status"]);
+
+            using var both = await RequestApi.GetAsync(client, token, RequestApi.UnitPath + "?page=0&status=unknown");
+            both.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            using var bothProblem = await RequestApi.JsonOf(both);
+            bothProblem.RootElement.GetProperty("errors").EnumerateObject().Select(e => e.Name).Order()
+                .ShouldBe(["page", "status"]);
+        }
+    }
+
+    [Fact]
     public async Task WithoutViewUnit_AFilteredRequest_Is403()
     {
         // spec 0016, AC-8: the screen's permission is unchanged; a filter does not open it
