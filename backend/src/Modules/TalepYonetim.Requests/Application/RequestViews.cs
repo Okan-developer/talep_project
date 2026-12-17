@@ -82,9 +82,10 @@ public sealed record UnitRequestSummaryView(
 
 /// <summary>
 /// One page of "Birim Talepleri", newest first, 20 a page (spec 0010, R-3). <see cref="Unit"/> is the unit the
-/// viewer manages; <c>null</c> means they manage none, and the page is empty.
+/// viewer manages; <c>null</c> means they manage none, and the page is empty. <see cref="HasAnyInUnit"/> says whether
+/// the unit has any request at all, whatever the status and the search (spec 0016, AC-7).
 /// </summary>
-public sealed record UnitRequestPageView(UnitRequestSummaryView[] Items, int Page, int PageSize, int TotalCount, ItUnit? Unit);
+public sealed record UnitRequestPageView(UnitRequestSummaryView[] Items, int Page, int PageSize, int TotalCount, ItUnit? Unit, bool HasAnyInUnit);
 
 /// <summary>A row of "Bana Atanan İşler" (spec 0011, R-1): the assignee is the viewer, so there is no assignee column.</summary>
 public sealed record AssignedRequestSummaryView(

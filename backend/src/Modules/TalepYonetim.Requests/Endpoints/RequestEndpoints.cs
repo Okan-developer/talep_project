@@ -87,7 +87,7 @@ public static class RequestEndpoints
     }
 
     /// <summary>
-    /// Spec 0009, R-7 and spec 0013, R-7: a list's status and search as the client sent them. An unknown status,
+    /// Spec 0009, R-7, spec 0013, R-7 and spec 0016, R-7: a list's status and search as the client sent them. An unknown status,
     /// a term over 100 characters or a NUL in it adds a field error to <paramref name="errors"/>; every status the
     /// API names is known, also one the list cannot hold (an empty result, spec 0013, R-7).
     /// </summary>
@@ -121,17 +121,34 @@ public static class RequestEndpoints
         return new RequestListFilter(statusFilter, string.IsNullOrEmpty(term) ? null : term);
     }
 
-    /// <summary>Spec 0010, R-3: one page of the requests of the unit the user manages.</summary>
+    /// <summary>
+    /// Spec 0010, R-3 and spec 0016, R-1 / R-2 / R-7: one page of the requests of the unit the user manages, optionally
+    /// of one status and matching a search term. An unknown status or a term over 100 characters is refused, also for
+    /// a user who manages no unit: the answer does not depend on who asks (plan 0016, Risk 6).
+    /// </summary>
     private static async Task<Results<Ok<UnitRequestPageView>, ValidationProblem>> UnitAsync(
-        UnitRequestsQuery query, ActorResolver actors, ClaimsPrincipal principal, CancellationToken cancellationToken, int? page = null)
+        UnitRequestsQuery query,
+        ActorResolver actors,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken,
+        int? page = null,
+        string? status = null,
+        string? search = null)
     {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var requested = page ?? 1;
         if (requested < 1)
         {
-            return Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["page"] = [InvalidPage] });
+            errors["page"] = [InvalidPage];
         }
 
-        return TypedResults.Ok(await query.ExecuteAsync(requested, await actors.ResolveAsync(principal, cancellationToken), cancellationToken));
+        var filter = ReadFilter(status, search, errors);
+        if (errors.Count > 0)
+        {
+            return Invalid(errors);
+        }
+
+        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, await actors.ResolveAsync(principal, cancellationToken), cancellationToken));
     }
 
     private static async Task<Results<Ok<RequestDetailView>, ProblemHttpResult>> DetailAsync(
