@@ -278,7 +278,6 @@ export const tr = {
       noUnitTitle: 'Yönettiğiniz bir BT birimi yok',
       noUnitDescription:
         'Birim Talepleri, BT Yazılım ya da BT Sistem biriminin yöneticisine açıktır.',
-      found: (count: number) => `${count} talep`,
     },
     assignment: {
       title: 'Atama',

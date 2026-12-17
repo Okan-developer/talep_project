@@ -320,6 +320,23 @@ describe('Birim Talepleri routing (spec 0010, AC-2)', () => {
     expect(screen.queryByText('Bu ekran hazırlanıyor')).not.toBeInTheDocument();
   });
 
+  it('spec 0016, AC-6: the "Birim Talepleri" menu item brings the status back to "Tümü" and the search to empty', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(unitRequestsResponse(() => unitSummaries(3), 'software', asked));
+    const { user, router } = renderApp('/birim-talepleri?durum=completed&ara=Birim%201', {
+      user: userWith(['ItUnitManager'], 'Mert Yönetici'),
+    });
+    expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Birim Talepleri' }));
+
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('combobox', { name: 'Durum' })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: 'Ara' })).toHaveValue('');
+    expect(Object.fromEntries(asked.at(-1)!)).toEqual({ page: '1' });
+  });
+
   it.each([['Requester'], ['SoftwareStaff']])(
     'a %s does not see it in the menu, and its address says "yetki yok"',
     async (role) => {

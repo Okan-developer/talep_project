@@ -264,7 +264,7 @@ export function summaries(count: number): RequestSummary[] {
 
 /**
  * The rows of `rows` that match a status and a search, as the server filters (spec 0009, R-1 / R-2; spec 0013,
- * R-1 / R-2).
+ * R-1 / R-2; spec 0016, R-1 / R-2).
  */
 export function filterRequestRows<Row extends { status: string; number: string; title: string }>(
   rows: Row[],
@@ -320,20 +320,29 @@ export function unitSummaries(count: number): UnitRequestSummary[] {
   });
 }
 
-/** A server that pages `rows` of the unit 20 at a time (spec 0010, R-3); `unit: null` manages none. */
+/**
+ * A server that filters `rows` of the unit by status and search and pages them 20 at a time (spec 0010, R-3;
+ * spec 0016); `unit: null` manages none. `hasAnyInUnit` says whether any row is there before the filter. Records
+ * each query it was asked in `asked`.
+ */
 export function unitRequestsResponse(
   rows: () => UnitRequestSummary[],
   unit: UnitRequestPage['unit'] = 'software',
+  asked: URLSearchParams[] = [],
 ) {
   return http.get(unitRequestsUrl, ({ request }) => {
-    const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    const params = new URL(request.url).searchParams;
+    asked.push(params);
+    const page = Number(params.get('page') ?? '1');
     const all = unit === null ? [] : rows();
+    const matching = filterRequestRows(all, params.get('status'), params.get('search'));
     const body: UnitRequestPage = {
-      items: all.slice((page - 1) * 20, page * 20),
+      items: matching.slice((page - 1) * 20, page * 20),
       page,
       pageSize: 20,
-      totalCount: all.length,
+      totalCount: matching.length,
       unit,
+      hasAnyInUnit: all.length > 0,
     };
     return HttpResponse.json(body);
   });
