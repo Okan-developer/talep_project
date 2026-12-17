@@ -1,6 +1,6 @@
 # Spec 0016 — Birim Talepleri'nde durum filtresi ve arama
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0016-plan.md`
 - Self-critique: done (G1–G3, 2026-12-17, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-17)
@@ -122,60 +122,60 @@ bulundu") yazılır; atanan kişiye göre süzme B-36 olarak backlog'dadır.
 - Split: değerlendirildi, gerekmedi — tek kullanıcı yeteneği (listeyi süzmek), 10 kabul kriteri (S6).
 
 ## Acceptance criteria
-- [ ] AC-1 — Birim Talepleri açıldığında durum "Tümü", arama boştur ve liste 0010'daki gibidir. Durum
+- [x] AC-1 — Birim Talepleri açıldığında durum "Tümü", arama boştur ve liste 0010'daki gibidir. Durum
   seçenekleri "Tümü" ve R-1'deki 9 durum, bu sırayla. Bir durum seçilince (ör. Birime İletildi) yalnızca o
   durumdaki birim talepleri listelenir; liste hemen ve 1. sayfadan güncellenir.
-- [ ] AC-2 — Arama Talep No'nun bir parçasıyla (ör. `000012`) ve başlığın bir parçasıyla talebi bulur.
+- [x] AC-2 — Arama Talep No'nun bir parçasıyla (ör. `000012`) ve başlığın bir parçasıyla talebi bulur.
   Yalnızca açıklamada, talep sahibinin adında ya da atanan kişinin adında geçen bir ifade talebi bulmaz. `%`
   ve `_` yazıldığı gibi eşleşir: bu karakterleri içermeyen talepler `%` ya da `_` aramasında listelenmez.
-- [ ] AC-3 — Arama Türkçe büyük/küçük harfe duyarsızdır: "istanbul" "İSTANBUL" başlığını, "ışık" "IŞIK"
+- [x] AC-3 — Arama Türkçe büyük/küçük harfe duyarsızdır: "istanbul" "İSTANBUL" başlığını, "ışık" "IŞIK"
   başlığını, "tlp-" Talep No'larını bulur. Baştaki/sondaki boşluklar yok sayılır; boş ya da yalnızca
   boşluktan oluşan arama listenin tamamını gösterir. Arama alanına 100 karakterden fazlası girilemez.
-- [ ] AC-4 — Durum ve arama birlikte uygulandığında yalnızca ikisine de uyan talepler listelenir. Süzülmüş
+- [x] AC-4 — Durum ve arama birlikte uygulandığında yalnızca ikisine de uyan talepler listelenir. Süzülmüş
   sonuç en yeni üstte ve sayfada 20 taleptir: 21 eşleşmede 2. sayfada 1 talep görünür, tam 20 eşleşmede
   sonraki sayfa yoktur. Süzülmüş listede açık sayfa boş kalırsa son dolu sayfa gösterilir.
-- [ ] AC-5 — Arama yazmayı bıraktıktan kısa süre sonra kendiliğinden, Enter'a basılınca hemen uygulanır.
+- [x] AC-5 — Arama yazmayı bıraktıktan kısa süre sonra kendiliğinden, Enter'a basılınca hemen uygulanır.
   2. sayfadayken durum ya da arama değişirse liste 1. sayfaya döner. Önceki aramanın yanıtı sonrakinden geç
   gelse de liste son aramanın sonucunu gösterir. Liste güncellenince eşleşen talep sayısı görünür ve ekran
   okuyucuya duyurulur; sayı bütün sayfaların toplamıdır (25 eşleşmede 2. sayfada da "25 talep bulundu") ve
   filtre yokken de yazılır. Eşleşme yokken "0 talep bulundu" yazılır; "Biriminizde henüz talep yok" ve
   "Yönettiğiniz bir BT birimi yok" durumlarında sayı yazılmaz.
-- [ ] AC-6 — Uygulanan durum ve arama adres çubuğunda görünür: detaydan tarayıcının geri tuşuyla dönen
+- [x] AC-6 — Uygulanan durum ve arama adres çubuğunda görünür: detaydan tarayıcının geri tuşuyla dönen
   kullanıcı aynı durum, arama ve listeyi görür; "Birime İletildi" filtresiyle açılıp detayda atanan talep
   dönüşte listede yer almaz. Adres yeni sekmede açılınca aynı süzmeyle gelir. Sayfa numarası adreste yer
   almaz. Adreste tanınmayan bir durum değeri olan sayfa "Tümü" ile, 101 karakterlik arama ilk 100
   karakteriyle hatasız açılır. Menüden Birim Talepleri'ne tıklamak durumu "Tümü"ye, aramayı boşa döndürür.
-- [ ] AC-7 — Eşleşme yoksa "Aramanızla eşleşen talep yok" ve **Filtreleri temizle** görünür; düğme durumu
+- [x] AC-7 — Eşleşme yoksa "Aramanızla eşleşen talep yok" ve **Filtreleri temizle** görünür; düğme durumu
   "Tümü"ye, aramayı boşa döndürür ve listenin tamamını gösterir. Biriminde hiç talep olmayan yönetici,
   filtre uygulansa da "Biriminizde henüz talep yok" görür; durum seçimi ve arama alanı görünür kalır. Yönettiği birim olmayan kullanıcı (departmanı BT
   birimi olmayan yönetici, Sistem Yöneticisi) adreste filtre olsa da "Yönettiğiniz bir BT birimi yok" görür;
   filtre ve arama gösterilmez.
-- [ ] AC-8 — Öbür birime ait bir talebin Talep No'su ya da başlığıyla yapılan arama (ekranda da doğrudan
+- [x] AC-8 — Öbür birime ait bir talebin Talep No'su ya da başlığıyla yapılan arama (ekranda da doğrudan
   istekte de) var olmayan bir ifadeyle yapılan aramayla aynı boş sonucu verir; hiçbir durum/arama birleşimi
   öbür birimin talebini döndürmez. Departmanı BT Yazılım'dan BT Sistem'e geçen yönetici, sonraki isteğinde
   BT Yazılım taleplerini hiçbir birleşimde görmez. Departmanı BT birimi olmayan yönetici ve Sistem Yöneticisi
   filtreli doğrudan istekte talep almaz ve birim yok yanıtı alır. `requests.view_unit` izni olmayan roller
   (Talep Sahibi, Departman Yöneticisi, BT Yazılım ve BT Sistem personeli) filtreli doğrudan istekte de 403
   alır.
-- [ ] AC-9 — Doğrudan istekte tanınmayan bir durum değeri ve 101 karakterlik arama Türkçe doğrulama
+- [x] AC-9 — Doğrudan istekte tanınmayan bir durum değeri ve 101 karakterlik arama Türkçe doğrulama
   hatasıyla reddedilir; 100 karakterlik arama (Türkçe harflerle de) ve 9 durumun her biri kabul edilir.
-- [ ] AC-10 — Filtre ya da arama değişince önceki liste yükleniyor göstergesiyle görünür kalır; yükleme
+- [x] AC-10 — Filtre ya da arama değişince önceki liste yükleniyor göstergesiyle görünür kalır; yükleme
   başarısız olursa Türkçe hata ve yeniden dene görünür, yeniden dene aynı durum ve aramayla yükler. Durum
   seçiminin ve arama alanının görünür etiketi vardır; filtre, arama, Filtreleri temizle, liste ve sayfalama
   yalnızca klavyeyle kullanılabilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra spec metni değişmedi) |
+| Fix rounds | 1 (fix-1: review r1 L-1, I-1; yalnızca test) |
+| Review findings: real / noise / deferred | 2 / 3 / 0 (round 1: 2 real, 1 noise; round 2: temiz; VERIFY: F-1, F-2 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
