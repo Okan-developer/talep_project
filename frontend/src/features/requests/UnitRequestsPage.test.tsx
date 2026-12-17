@@ -367,21 +367,26 @@ describe('UnitRequestsPage status filter and search (spec 0016)', () => {
     }
   });
 
-  it('AC-6: back from the detail, the list is read again; a request assigned there leaves the "Birime İletildi" list', async () => {
-    const rows = [row(2, 'Monitör titriyor'), row(1, 'Fare çalışmıyor')];
+  it('AC-6: back from the detail, the list is read again with its status and search; a request assigned there leaves the "Birime İletildi" list', async () => {
+    const rows = [
+      row(3, 'Yazıcı kağıt sıkıştı'),
+      row(2, 'Monitör titriyor'),
+      row(1, 'Fare imleci titriyor'),
+    ];
+    const asked: URLSearchParams[] = [];
     let detail: RequestDetail = requestDetail({
       number: 'TLP-2026-000002',
       status: 'forwardedToUnit',
       canAssign: true,
     });
     server.use(
-      unitRequestsResponse(() => rows),
+      unitRequestsResponse(() => rows, 'software', asked),
       http.get(requestUrl, () => HttpResponse.json(detail)),
       http.get(assignableStaffUrl, () =>
         HttpResponse.json([{ id: 'u-ayse', name: 'Ayşe Yılmaz', email: 'ayse@test.local' }]),
       ),
       http.post(assignmentUrl, () => {
-        rows[0] = { ...rows[0]!, status: 'assigned', assigneeName: 'Ayşe Yılmaz' };
+        rows[1] = { ...rows[1]!, status: 'assigned', assigneeName: 'Ayşe Yılmaz' };
         detail = {
           ...detail,
           status: 'assigned',
@@ -394,7 +399,10 @@ describe('UnitRequestsPage status filter and search (spec 0016)', () => {
     const { user, router } = renderApp('/birim-talepleri', { user: manager });
     await screen.findByRole('table', { name: 'Birim Talepleri' });
     await user.selectOptions(statusSelect(), 'Birime İletildi');
+    await screen.findByText('3 talep bulundu');
+    await user.type(searchBox(), 'TİTR');
     await screen.findByText('2 talep bulundu');
+    expect(shownNumbers()).toEqual(['TLP-2026-000002', 'TLP-2026-000001']);
     await user.click(screen.getByRole('link', { name: 'TLP-2026-000002' }));
     const assignment = await screen.findByRole('region', { name: 'Atama' });
     await user.selectOptions(
@@ -409,7 +417,11 @@ describe('UnitRequestsPage status filter and search (spec 0016)', () => {
     expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
     expect(shownNumbers()).toEqual(['TLP-2026-000001']);
     expect(statusSelect()).toHaveValue('forwardedToUnit');
-    expect(router.state.location.search).toBe('?durum=forwardedToUnit');
+    expect(searchBox()).toHaveValue('TİTR');
+    expect(router.state.location.search).toBe(
+      `?durum=forwardedToUnit&ara=${encodeURIComponent('TİTR')}`,
+    );
+    expect(lastAsked(asked)).toEqual({ page: '1', status: 'forwardedToUnit', search: 'TİTR' });
   });
 
   it('AC-7: without a match it says so with "0 talep bulundu", and "Filtreleri temizle" brings back the whole list', async () => {
