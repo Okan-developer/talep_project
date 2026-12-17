@@ -1,6 +1,6 @@
 # Spec 0016 — Birim Talepleri'nde durum filtresi ve arama
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0016-plan.md`
 - Self-critique: done (G1–G3, 2026-12-17, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-17)
