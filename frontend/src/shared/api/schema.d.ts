@@ -678,6 +678,7 @@ export interface components {
             /** Format: int32 */
             totalCount: number;
             unit: null | components["schemas"]["ItUnit"];
+            hasAnyInUnit: boolean;
         };
         UnitRequestSummaryView: {
             number: string;
@@ -1242,6 +1243,8 @@ export interface operations {
         parameters: {
             query?: {
                 page?: number;
+                status?: string;
+                search?: string;
             };
             header?: never;
             path?: never;

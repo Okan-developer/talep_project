@@ -8,25 +8,33 @@ namespace TalepYonetim.Requests.Application;
 
 /// <summary>
 /// Spec 0010, R-3: "Birim Talepleri" — every request of the unit the user manages, in every status, newest first,
-/// 20 a page. A user who manages no unit gets an empty page with no unit.
+/// 20 a page. A user who manages no unit gets an empty page with no unit. Spec 0016: optionally of one status and
+/// matching a search term, applied after the visibility and the unit (R-6).
 /// </summary>
 public sealed class UnitRequestsQuery(RequestsDbContext db, ICategoryCatalog categories, IItUnitDirectory units)
 {
     public const int PageSize = MyRequestsQuery.PageSize;
 
     /// <param name="page">1-based; the caller rejects anything below 1. A page past the end is empty.</param>
-    public async Task<UnitRequestPageView> ExecuteAsync(int page, Actor actor, CancellationToken cancellationToken)
+    public async Task<UnitRequestPageView> ExecuteAsync(RequestListFilter filter, int page, Actor actor, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
         if (actor.ManagedUnit is not { } unit)
         {
-            return new UnitRequestPageView([], page, PageSize, 0, null);
+            return new UnitRequestPageView([], page, PageSize, 0, null, HasAnyInUnit: false);
         }
 
         // through the visibility filter like every request query (BR-17), then the unit
-        var requests = db.Requests.AsNoTracking().VisibleTo(actor).Where(r => r.ItUnit == unit);
+        var ofUnit = db.Requests.AsNoTracking().VisibleTo(actor).Where(r => r.ItUnit == unit);
+
+        // The status and the search only ever narrow the unit's requests, so no combination reaches another unit's
+        // request (spec 0016, R-6). "Biriminizde henüz talep yok" and "no match" differ by whether the unit has any
+        // request at all, unfiltered (AC-7).
+        var requests = filter.Apply(ofUnit);
         var total = await requests.CountAsync(cancellationToken);
+        var hasAny = filter.IsEmpty ? total > 0 : await ofUnit.AnyAsync(cancellationToken);
 
         var offset = (long)(page - 1) * PageSize;
         var rows = offset >= total
@@ -55,6 +63,6 @@ public sealed class UnitRequestsQuery(RequestsDbContext db, ICategoryCatalog cat
                 r.AssigneeId is { } id ? names.GetValueOrDefault(id, string.Empty) : null,
                 r.CreatedAt))
             .ToArray();
-        return new UnitRequestPageView(items, page, PageSize, total, unit);
+        return new UnitRequestPageView(items, page, PageSize, total, unit, hasAny);
     }
 }
