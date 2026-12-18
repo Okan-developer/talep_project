@@ -92,8 +92,9 @@ describe('role-based menu (spec 0002, R-11 / AC-14)', () => {
   const table: [name: string, roles: string[], extra: string[]][] = [
     ['Talep Sahibi', ['Requester'], []],
     ['Birim Yöneticisi', ['DepartmentManager'], ['Onay Bekleyenler']],
-    ['BT Yazılım Personeli', ['SoftwareStaff'], ['Bana Atanan İşler']],
-    ['BT Sistem Personeli', ['SystemStaff'], ['Bana Atanan İşler']],
+    // spec 0018, R-2: staff see Birim Talepleri for their unit's forwarded requests
+    ['BT Yazılım Personeli', ['SoftwareStaff'], ['Birim Talepleri', 'Bana Atanan İşler']],
+    ['BT Sistem Personeli', ['SystemStaff'], ['Birim Talepleri', 'Bana Atanan İşler']],
     ['BT Yazılım Birim Yöneticisi', ['ItUnitManager'], unitManager],
     ['BT Sistem Birim Yöneticisi', ['ItUnitManager'], unitManager],
     [
@@ -128,6 +129,7 @@ describe('role-based menu (spec 0002, R-11 / AC-14)', () => {
       'Taleplerim',
       'Yeni Talep Oluştur',
       'Onay Bekleyenler',
+      'Birim Talepleri',
       'Bana Atanan İşler',
       'Profil',
     ]);

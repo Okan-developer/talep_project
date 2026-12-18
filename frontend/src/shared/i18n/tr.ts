@@ -283,6 +283,10 @@ export const tr = {
       noUnitTitle: 'Yönettiğiniz bir BT birimi yok',
       noUnitDescription:
         'Birim Talepleri, BT Yazılım ya da BT Sistem biriminin yöneticisine açıktır.',
+      // spec 0018: the staff's view of their unit's forwarded requests
+      forwardedDescription: 'Biriminize iletilen, atanmayı bekleyen talepler',
+      forwardedEmptyTitle: 'Biriminize iletilen, atanmayı bekleyen talep yok',
+      forwardedEmptyDescription: 'Biriminize iletilen talepler, atanana kadar burada listelenir.',
     },
     assignment: {
       title: 'Atama',

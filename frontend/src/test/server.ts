@@ -376,6 +376,34 @@ export function unitRequestsResponse(
   });
 }
 
+/**
+ * The staff's forwarded view of Birim Talepleri as the real server answers it (spec 0018, R-3): `rows` are what
+ * waits in their units, searched only — a status or an assignee is not applied (G3). Records each query in `asked`.
+ */
+export function forwardedRequestsResponse(
+  rows: () => UnitRequestSummary[],
+  asked: URLSearchParams[] = [],
+) {
+  return http.get(unitRequestsUrl, ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    asked.push(params);
+    const page = Number(params.get('page') ?? '1');
+    const all = rows();
+    const matching = filterRequestRows(all, null, params.get('search'));
+    const body: UnitRequestPage = {
+      items: matching.slice((page - 1) * 20, page * 20),
+      page,
+      pageSize: 20,
+      totalCount: matching.length,
+      unit: null,
+      hasAnyInUnit: all.length > 0,
+      assignees: [],
+      scope: 'forwarded',
+    };
+    return HttpResponse.json(body);
+  });
+}
+
 /** `count` requests assigned to the user, newest first, as rows of "Bana Atanan İşler" (spec 0011, R-1). */
 export function assignedSummaries(count: number): AssignedRequestSummary[] {
   return Array.from({ length: count }, (_, i) => {
@@ -433,8 +461,8 @@ export function statusResponse(status: SystemStatus) {
 const rolePermissions: Record<string, Permission[]> = {
   Requester: [],
   DepartmentManager: ['approvals.view'],
-  SoftwareStaff: ['assignments.view_own'],
-  SystemStaff: ['assignments.view_own'],
+  SoftwareStaff: ['requests.view_unit', 'assignments.view_own'], // spec 0018, R-2
+  SystemStaff: ['requests.view_unit', 'assignments.view_own'],
   ItUnitManager: [
     'approvals.view',
     'requests.view_unit',

@@ -22,7 +22,9 @@ const columns = tr.requests.fields;
  * Spec 0010, R-3 and User experience: Birim Talepleri — every request of the unit the user manages, newest
  * first, 20 a page. Spec 0016: its status filter (the 9 statuses) and search, with Taleplerim's behavior
  * (spec 0009): they live in the address, the page number does not (spec 0004, G3). Spec 0017: its assignee
- * choice, whose people come with every page of the list (R-2, G2).
+ * choice, whose people come with every page of the list (R-2, G2). Spec 0018: the unit's staff get the forwarded
+ * view — their units' forwarded, unassigned requests, with a description, the search only and no assignee column
+ * (R-3, R-7); a status or an assignee in the address is not used there (G3).
  */
 export function UnitRequestsPage() {
   const {
@@ -43,11 +45,12 @@ export function UnitRequestsPage() {
     retryRef,
   } = useListFilters(statusOptions, useUnitRequests, true);
 
-  // The filter bar shows once a page has said the user manages a unit, and stays through filter changes and
-  // errors; a user who manages none never sees it (spec 0016, G1; plan 0016, Risk 3).
-  const [unit, setUnit] = useState<UnitRequestPage['unit'] | undefined>(undefined);
-  const loadedUnit = requests.isSuccess ? requests.data.unit : undefined;
-  if (loadedUnit !== undefined && loadedUnit !== unit) setUnit(loadedUnit);
+  // The filter bar shows once a page has said which view it is, and stays through filter changes and errors; a
+  // user who neither manages nor works in a unit never sees it (spec 0016, G1; plan 0016, Risk 3; spec 0018, R-3).
+  const [scope, setScope] = useState<UnitRequestPage['scope'] | undefined>(undefined);
+  const loadedScope = requests.isSuccess ? requests.data.scope : undefined;
+  if (loadedScope !== undefined && loadedScope !== scope) setScope(loadedScope);
+  const forwarded = scope === 'forwarded';
 
   // The assignee's people are those of the latest answer for the filters on screen; they stay through a loading
   // filter and an error (spec 0017, G3).
@@ -59,8 +62,10 @@ export function UnitRequestsPage() {
   // "Tümü" without an error: the address loses them and the list is read again, loading meanwhile, never showing
   // their empty result (R-6, G4; plan 0017, Risk 3).
   // Only a fresh answer decides it: one kept from before may predate the person's return (review 0017 r1, L-1).
+  // The forwarded view has no assignee choice: an assignee in its address is left alone, not dropped (spec 0018, G3).
   const unknownAssignee =
     answered !== undefined &&
+    answered.scope === 'managed' &&
     !requests.isFetching &&
     filters.assignee !== '' &&
     filters.assignee !== UNASSIGNED &&
@@ -78,9 +83,25 @@ export function UnitRequestsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{tr.nav.unitRequests}</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{tr.nav.unitRequests}</h1>
+        {forwarded ? (
+          <p className="text-sm text-muted-foreground">{tr.requests.unit.forwardedDescription}</p>
+        ) : null}
+      </div>
 
-      {unit ? (
+      {forwarded ? (
+        <ListFilterBar
+          idPrefix="unit"
+          options={statusOptions}
+          status=""
+          term={term}
+          onTermChange={setTerm}
+          onSubmit={submitSearch}
+          onStatusChange={chooseStatus}
+          withStatus={false}
+        />
+      ) : scope === 'managed' ? (
         <ListFilterBar
           idPrefix="unit"
           options={statusOptions}
@@ -113,24 +134,36 @@ export function UnitRequestsPage() {
           onRetry={() => void requests.refetch()}
           retryRef={retryRef}
         />
-      ) : requests.data.unit === null ? (
+      ) : requests.data.scope === null ? (
         <EmptyState
           icon={Building2}
           title={tr.requests.unit.noUnitTitle}
           description={tr.requests.unit.noUnitDescription}
         />
       ) : !requests.data.hasAnyInUnit ? (
-        // Nothing in the unit at all, whatever the filters (spec 0016, AC-7)
-        <EmptyState
-          icon={Inbox}
-          title={tr.requests.unit.emptyTitle}
-          description={tr.requests.unit.emptyDescription}
-        />
+        // Nothing in the unit at all, whatever the filters (spec 0016, AC-7); nothing waiting (spec 0018, R-7)
+        requests.data.scope === 'forwarded' ? (
+          <EmptyState
+            icon={Inbox}
+            title={tr.requests.unit.forwardedEmptyTitle}
+            description={tr.requests.unit.forwardedEmptyDescription}
+          />
+        ) : (
+          <EmptyState
+            icon={Inbox}
+            title={tr.requests.unit.emptyTitle}
+            description={tr.requests.unit.emptyDescription}
+          />
+        )
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{tr.requests.itUnits[requests.data.unit]}</span>
-            <span aria-hidden="true">·</span>
+            {requests.data.unit ? (
+              <>
+                <span>{tr.requests.itUnits[requests.data.unit]}</span>
+                <span aria-hidden="true">·</span>
+              </>
+            ) : null}
             <ListResultLine
               count={requests.data.totalCount}
               filterLoading={filterLoading}
@@ -160,7 +193,8 @@ export function UnitRequestsPage() {
                         columns.requester,
                         columns.priority,
                         columns.status,
-                        columns.assignee,
+                        // always empty in the forwarded view, so not shown there (spec 0018, G2)
+                        ...(requests.data.scope === 'forwarded' ? [] : [columns.assignee]),
                         columns.createdAt,
                       ].map((column) => (
                         <th
@@ -193,9 +227,11 @@ export function UnitRequestsPage() {
                         <td className="px-3 py-2">
                           <StatusText status={request.status} />
                         </td>
-                        <td className="px-3 py-2">
-                          {request.assigneeName ?? tr.requests.unassigned}
-                        </td>
+                        {requests.data.scope === 'forwarded' ? null : (
+                          <td className="px-3 py-2">
+                            {request.assigneeName ?? tr.requests.unassigned}
+                          </td>
+                        )}
                         <td className="px-3 py-2 whitespace-nowrap">
                           {formatDateTime(request.createdAt)}
                         </td>

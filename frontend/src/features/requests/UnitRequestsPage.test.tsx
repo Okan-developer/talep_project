@@ -6,6 +6,7 @@ import { renderApp } from '@/test/renderApp';
 import {
   assignableStaffUrl,
   assignmentUrl,
+  forwardedRequestsResponse,
   requestDetail,
   requestUrl,
   server,
@@ -1083,5 +1084,166 @@ describe('UnitRequestsPage assignee filter (spec 0017)', () => {
     expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
     expect(shownNumbers()).toEqual(['TLP-2026-000001']);
     expect(lastAsked(asked)).toEqual({ page: '1', status: 'assigned', assignee: CAGLA });
+  });
+});
+
+describe('UnitRequestsPage forwarded view (spec 0018)', () => {
+  const staff = userWith(['SoftwareStaff'], 'Ayşe Yılmaz');
+  const waiting: UnitRequestSummary[] = [
+    row(3, 'İSTANBUL ofisi yazıcısı'),
+    row(2, 'Monitör titriyor'),
+    row(1, 'Fare çalışmıyor'),
+  ];
+
+  it("AC-1: forwarded view lists the unit's waiting requests", async () => {
+    server.use(forwardedRequestsResponse(() => unitSummaries(21)));
+    const { user } = renderApp('/birim-talepleri', { user: staff });
+
+    await screen.findByRole('table', { name: 'Birim Talepleri' });
+    expect(bodyRows()).toHaveLength(20);
+    expect(screen.getByText('21 talep bulundu')).toBeInTheDocument();
+    expect(screen.queryByText('BT Yazılım')).not.toBeInTheDocument();
+    expect(
+      within(bodyRows()[0]!)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual([
+      'TLP-2026-000021',
+      'Birim talebi 21',
+      'Hata Bildirimi',
+      'Rana Talep',
+      'Orta',
+      'Birime İletildi',
+      '30.11.2026 11:21',
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Sonraki sayfa' }));
+    await screen.findByText('Sayfa 2 / 2');
+    expect(shownNumbers()).toEqual(['TLP-2026-000001']);
+  });
+
+  it('AC-2: forwarded view: description, no assignee column, no status or assignee choice', async () => {
+    server.use(forwardedRequestsResponse(() => waiting));
+    renderApp('/birim-talepleri', { user: staff });
+
+    await screen.findByRole('table', { name: 'Birim Talepleri' });
+    expect(screen.getByText('Biriminize iletilen, atanmayı bekleyen talepler')).toBeVisible();
+    expect(
+      within(table())
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual([
+      'Talep No',
+      'Başlık',
+      'Kategori',
+      'Talep sahibi',
+      'Öncelik',
+      'Durum',
+      'Oluşturma tarihi',
+    ]);
+    expect(searchBox()).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Durum' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Atanan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Atama' })).not.toBeInTheDocument();
+  });
+
+  it('AC-2: address status and assignee are ignored', async () => {
+    server.use(forwardedRequestsResponse(() => waiting));
+    renderApp('/birim-talepleri?durum=completed&atanan=019ab000-0000-7000-8000-000000000001', {
+      user: staff,
+    });
+
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(shownNumbers()).toEqual(['TLP-2026-000003', 'TLP-2026-000002', 'TLP-2026-000001']);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('AC-2: search in the forwarded view', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(forwardedRequestsResponse(() => waiting, asked));
+    const { user, router } = renderApp('/birim-talepleri', { user: staff });
+    await screen.findByText('3 talep bulundu');
+
+    await user.type(searchBox(), '  istanbul {Enter}');
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(shownNumbers()).toEqual(['TLP-2026-000003']);
+    expect(lastAsked(asked)).toEqual({ page: '1', search: 'istanbul' });
+    expect(router.state.location.search).toBe('?ara=istanbul');
+    expect(searchBox()).toHaveAttribute('maxLength', '100');
+
+    await user.click(screen.getByRole('link', { name: 'Birim Talepleri' }));
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('AC-3: forwarded view empty', async () => {
+    server.use(forwardedRequestsResponse(() => []));
+    renderApp(`/birim-talepleri?ara=${encodeURIComponent('yazıcı')}`, { user: staff });
+
+    expect(
+      await screen.findByText('Biriminize iletilen, atanmayı bekleyen talep yok'),
+    ).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('yazıcı');
+    expect(screen.queryByText(/talep bulundu/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Yönettiğiniz bir BT birimi yok')).not.toBeInTheDocument();
+  });
+
+  it('AC-3: forwarded view no match', async () => {
+    server.use(forwardedRequestsResponse(() => waiting));
+    const { user, router } = renderApp('/birim-talepleri?ara=bulunmayan', { user: staff });
+
+    expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
+    expect(screen.getByText('0 talep bulundu')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Filtreleri temizle' }));
+
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('AC-3: forwarded view error and retry', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get(unitRequestsUrl, ({ request }) =>
+        new URL(request.url).searchParams.has('search') ? HttpResponse.error() : undefined,
+      ),
+      forwardedRequestsResponse(() => waiting),
+    );
+    const { user } = renderApp('/birim-talepleri', { user: staff });
+    await screen.findByText('3 talep bulundu');
+
+    await user.type(searchBox(), 'fare{Enter}');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Birim talepleri alınamadı. Sunucuya şu anda ulaşılamıyor.');
+
+    server.resetHandlers(forwardedRequestsResponse(() => waiting, asked));
+    await user.click(within(alert).getByRole('button', { name: 'Tekrar dene' }));
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(lastAsked(asked)).toEqual({ page: '1', search: 'fare' });
+  });
+
+  it('AC-9: forwarded view is keyboard usable and announces the count', async () => {
+    server.use(forwardedRequestsResponse(() => waiting));
+    const { user, router } = renderApp('/birim-talepleri', { user: staff });
+    await screen.findByRole('table', { name: 'Birim Talepleri' });
+
+    expect(screen.getByText('Ara', { selector: 'label' })).toBeVisible();
+    expect(screen.getByText('3 talep bulundu')).toHaveAttribute('role', 'status');
+
+    searchBox().focus();
+    await user.keyboard('bulunmayan{Enter}');
+    const clear = await screen.findByRole('button', { name: 'Filtreleri temizle' });
+    await user.tab();
+    expect(clear).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(table()).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'TLP-2026-000003' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(router.state.location.pathname).toBe('/talepler/TLP-2026-000003');
   });
 });
