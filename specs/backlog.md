@@ -136,3 +136,11 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   personelin işlerini ya da kimseye verilmemiş talepleri ayrı göremez — Source: spec 0016, netleştirme S1 —
   Severity: Info — Recommendation: durum filtresinin yanına atanan seçimi ("Tümü", "Atanmamış", birimin
   personeli); görünürlük 0016 R-6 ile aynı — Deferred by: Okan Özkan, 2026-12-17, spec 0016 kapsamı dışında
+- **B-37** — BT personeli birimine iletilen talebi kendisine alamıyor ("üstlen"); atamayı yalnızca birim
+  yöneticisi yapıyor (BR-11) — Source: spec 0018, netleştirme S5 — Severity: Info — Recommendation: personelin
+  biriminin "Birime İletildi" talebini kendisine atayabilmesi için ayrı bir spec; BR-11'in değişmesi gerekir,
+  Yetkilendirme hassas alanıdır — Deferred by: Okan Özkan, 2026-12-18, spec 0018 kapsamı dışında
+- **B-38** — Birime iletilen talep için birimin personeline bildirim gitmiyor; bugün yalnızca birimin BT Birim
+  Yöneticileri bildirim alıyor (0015) — Source: spec 0018, netleştirme S6 — Severity: Info — Recommendation:
+  0015'teki "birime iletildi" olayının alıcılarına birimin aktif personelini eklemek — Deferred by: Okan Özkan,
+  2026-12-18, spec 0018 kapsamı dışında
