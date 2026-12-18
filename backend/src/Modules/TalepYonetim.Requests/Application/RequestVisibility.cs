@@ -9,7 +9,8 @@ namespace TalepYonetim.Requests.Application;
 /// <list type="bullet">
 /// <item>they created it, whatever their roles;</item>
 /// <item>they manage its IT unit, in every status;</item>
-/// <item>it is assigned to them now and they are still staff of its unit (plan 0010, Risk 4).</item>
+/// <item>it is assigned to them now and they are still staff of its unit (plan 0010, Risk 4);</item>
+/// <item>they are staff of its unit and it waits there, forwarded and unassigned (spec 0018, R-1).</item>
 /// </list>
 /// The approver and the all-requests rules arrive with the screens that need them.
 /// </summary>
@@ -27,7 +28,7 @@ public static class RequestVisibility
             r.RequesterId == me
             || (managesSoftware && r.ItUnit == ItUnit.Software)
             || (managesSystem && r.ItUnit == ItUnit.System)
-            || (r.AssigneeId == me
+            || ((r.AssigneeId == me || (r.AssigneeId == null && r.Status == RequestStatus.ForwardedToUnit))
                 && ((softwareStaff && r.ItUnit == ItUnit.Software) || (systemStaff && r.ItUnit == ItUnit.System))));
     }
 }
