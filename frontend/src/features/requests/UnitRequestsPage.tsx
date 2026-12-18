@@ -58,8 +58,10 @@ export function UnitRequestsPage() {
   // A person who is not one of the choices — another unit's, nobody, or one who has just dropped out — is
   // "Tümü" without an error: the address loses them and the list is read again, loading meanwhile, never showing
   // their empty result (R-6, G4; plan 0017, Risk 3).
+  // Only a fresh answer decides it: one kept from before may predate the person's return (review 0017 r1, L-1).
   const unknownAssignee =
     answered !== undefined &&
+    !requests.isFetching &&
     filters.assignee !== '' &&
     filters.assignee !== UNASSIGNED &&
     !answered.assignees.some((choice) => choice.id.toLowerCase() === filters.assignee);

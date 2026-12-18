@@ -831,6 +831,38 @@ describe('UnitRequestsPage assignee filter (spec 0017)', () => {
     ]);
   });
 
+  it('AC-5: a person who is a choice again is kept when chosen, even though an older answer kept from before said they were not', async () => {
+    // review 0017 round 1, L-1: only a fresh answer decides that a person is not a choice
+    let choices = staff.filter((c) => c.id !== BORA);
+    const asked: URLSearchParams[] = [];
+    server.use(
+      unitRequestsResponse(
+        () => work,
+        'software',
+        asked,
+        () => choices,
+      ),
+    );
+    const { user, router } = renderApp(`/birim-talepleri?atanan=${BORA}`, { user: manager });
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+
+    choices = staff;
+    await user.selectOptions(statusSelect(), 'assigned');
+    await waitFor(() => expect(optionTexts()).toContain('Bora Kaya'));
+    await user.selectOptions(statusSelect(), '');
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    await waitFor(() => expect(optionTexts()).toContain('Bora Kaya'));
+
+    await user.selectOptions(assigneeSelect(), 'Bora Kaya');
+
+    expect(await screen.findByText('2 talep bulundu')).toBeInTheDocument();
+    await waitFor(() => expect(lastAsked(asked)).toEqual({ page: '1', assignee: BORA }));
+    expect(router.state.location.search).toBe(`?atanan=${BORA}`);
+    expect(assigneeSelect()).toHaveValue(BORA);
+    expect(shownNumbers()).toEqual(['TLP-2026-000006', 'TLP-2026-000004']);
+  });
+
   it('AC-6: a unit without requests or staff offers "Tümü" and "Atanmamış", and says "Biriminizde henüz talep yok" whatever is chosen', async () => {
     const asked: URLSearchParams[] = [];
     server.use(unitRequestsResponse(() => [], 'software', asked));
