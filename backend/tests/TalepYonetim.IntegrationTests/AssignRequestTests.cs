@@ -223,6 +223,30 @@ public sealed class AssignRequestTests(PostgresFixture postgres) : IClassFixture
     }
 
     [Fact]
+    public async Task Staff_CannotAssignForwarded_403_NothingChanges()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
+        var version = await RequestApi.VersionOfAsync(client, scene.Ayse.Token, number); // sees it (spec 0018, R-1)
+        var before = await RequestApi.FootprintAsync(connectionString, number);
+
+        // sees the forwarded request, may not assign it, not even to themselves: 403 (spec 0018, R-5; BR-11)
+        foreach (var assignee in new[] { scene.Ayse.Id, scene.Bora.Id })
+        {
+            using var forbidden = await RequestApi.AssignAsync(client, scene.Ayse.Token, number, assignee, version);
+            forbidden.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await UserAdminApi.CodeOf(forbidden)).ShouldBe("assignment_not_allowed");
+        }
+
+        using var staff = await RequestApi.GetAsync(client, scene.Ayse.Token, $"{RequestApi.RequestsPath}/{number}/assignable-staff");
+        staff.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await RequestApi.FootprintAsync(connectionString, number)).ShouldBe(before);
+    }
+
+    [Fact]
     public async Task PeopleWhoAreNotActiveStaffOfTheUnit_CannotBeAssigned()
     {
         var connectionString = await postgres.CreateDatabaseAsync();

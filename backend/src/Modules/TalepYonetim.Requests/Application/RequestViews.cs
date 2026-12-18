@@ -85,7 +85,9 @@ public sealed record UnitRequestSummaryView(
 /// viewer manages; <c>null</c> means they manage none, and the page is empty. <see cref="HasAnyInUnit"/> says whether
 /// the unit has any request at all, whatever the status, the search and the assignee (spec 0016, AC-7; spec 0017).
 /// <see cref="Assignees"/> are the "Atanan" choices, worked out from the unfiltered unit (spec 0017, R-2); empty when
-/// the viewer manages no unit.
+/// the viewer manages no unit. <see cref="Scope"/> says which view it is (spec 0018, R-3): the manager's, the staff's
+/// forwarded requests — then <see cref="Unit"/> is <c>null</c> and <see cref="HasAnyInUnit"/> says whether anything
+/// waits at all, whatever the search — or <c>null</c>, neither.
 /// </summary>
 public sealed record UnitRequestPageView(
     UnitRequestSummaryView[] Items,
@@ -94,7 +96,18 @@ public sealed record UnitRequestPageView(
     int TotalCount,
     ItUnit? Unit,
     bool HasAnyInUnit,
-    UnitAssigneeChoiceView[] Assignees);
+    UnitAssigneeChoiceView[] Assignees,
+    UnitRequestsScope? Scope);
+
+/// <summary>Spec 0018, R-3: the two views of "Birim Talepleri".</summary>
+public enum UnitRequestsScope
+{
+    /// <summary>The unit the viewer manages, every request (spec 0010, 0016, 0017).</summary>
+    Managed,
+
+    /// <summary>The units the viewer works in, their forwarded and unassigned requests only (spec 0018).</summary>
+    Forwarded,
+}
 
 /// <summary>
 /// A person of the "Atanan" choice of "Birim Talepleri" (spec 0017, R-2): the unit's active staff

@@ -44,6 +44,9 @@ Bir kullanıcının birden fazla rolü olabilir. Her kullanıcı aynı zamanda t
 "BT Sistem" ise BT Sistem biriminin yöneticisidir. Departman, sabit kimliğiyle tanınır, adıyla değil.
 Departmanı bu ikisinden biri olmayan BT Birim Yöneticisi hiçbir birimi yönetmez. Kural Kimlik
 modülündedir (`IItUnitDirectory`) ve her istekte veritabanından okunur.
+Birimin personeli, birimine iletilen ve henüz atanmamış ("Birime İletildi") talepleri Birim
+Talepleri'nde görür, detayını açar, yorum ve dahili not yazar; atama ve durum değiştirme yetkisi
+yoktur (spec 0018). Talep atanınca personelin görünürlüğünden çıkar; atanan kişi görmeye devam eder.
 
 Sistem Yöneticisi kullanıcının adını, departmanını ve rollerini değiştirir, kullanıcıyı pasifleştirir
 ve yeniden etkinleştirir (spec 0005). Kullanıcı silinmez.

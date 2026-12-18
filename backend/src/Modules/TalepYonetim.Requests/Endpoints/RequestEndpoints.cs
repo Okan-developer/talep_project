@@ -126,7 +126,8 @@ public static class RequestEndpoints
     /// of one status and matching a search term. An unknown status or a term over 100 characters is refused, also for
     /// a user who manages no unit: the answer does not depend on who asks (plan 0016, Risk 6). Spec 0017, R-8: the
     /// assignee is "unassigned" or a user id; anything else is refused the same way. A well-formed id of nobody in
-    /// the unit is not an error: it matches nothing (R-7).
+    /// the unit is not an error: it matches nothing (R-7). Spec 0018, R-2 / R-3: the unit's staff hold the permission
+    /// too and get the forwarded view; the status and the assignee are validated the same way and not applied there.
     /// </summary>
     private static async Task<Results<Ok<UnitRequestPageView>, ValidationProblem>> UnitAsync(
         UnitRequestsQuery query,

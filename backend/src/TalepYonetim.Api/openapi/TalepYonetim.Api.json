@@ -2017,7 +2017,8 @@
           "totalCount",
           "unit",
           "hasAnyInUnit",
-          "assignees"
+          "assignees",
+          "scope"
         ],
         "type": "object",
         "properties": {
@@ -2057,8 +2058,25 @@
             "items": {
               "$ref": "#/components/schemas/UnitAssigneeChoiceView"
             }
+          },
+          "scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnitRequestsScope"
+              }
+            ]
           }
         }
+      },
+      "UnitRequestsScope": {
+        "enum": [
+          "managed",
+          "forwarded",
+          null
+        ]
       },
       "UnitRequestSummaryView": {
         "required": [

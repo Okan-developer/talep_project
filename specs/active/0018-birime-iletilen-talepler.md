@@ -1,6 +1,6 @@
 # Spec 0018 — Birim personelinin birimine iletilen talepleri görmesi
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0018-plan.md`
 - Self-critique: done (G1–G6, 2026-12-18, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-18)

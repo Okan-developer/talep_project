@@ -12,7 +12,7 @@ const texts = tr.requests.filters;
 /**
  * Spec 0009 and spec 0013: the search box and the status choice of a request list, each with a visible label
  * (Accessibility). `idPrefix` keeps the ids apart between lists. Spec 0017: `assignee` is a third field, after the
- * status (Birim Talepleri only).
+ * status (Birim Talepleri only). Spec 0018: `withStatus={false}` leaves the status out (the staff's forwarded view).
  */
 export function ListFilterBar({
   idPrefix,
@@ -23,6 +23,7 @@ export function ListFilterBar({
   onSubmit,
   onStatusChange,
   assignee,
+  withStatus = true,
 }: {
   idPrefix: string;
   options: readonly RequestStatus[];
@@ -32,6 +33,7 @@ export function ListFilterBar({
   onSubmit: (event: FormEvent) => void;
   onStatusChange: (status: ListFilters['status']) => void;
   assignee?: ReactNode;
+  withStatus?: boolean;
 }) {
   return (
     <section
@@ -51,23 +53,25 @@ export function ListFilterBar({
           onChange={(event) => onTermChange(event.target.value)}
         />
       </form>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${idPrefix}-status`} className="text-sm font-medium">
-          {tr.requests.fields.status}
-        </label>
-        <Select
-          id={`${idPrefix}-status`}
-          value={status}
-          onChange={(event) => onStatusChange(event.target.value as ListFilters['status'])}
-        >
-          <option value="">{texts.allStatuses}</option>
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {tr.requests.statuses[option]}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {withStatus ? (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${idPrefix}-status`} className="text-sm font-medium">
+            {tr.requests.fields.status}
+          </label>
+          <Select
+            id={`${idPrefix}-status`}
+            value={status}
+            onChange={(event) => onStatusChange(event.target.value as ListFilters['status'])}
+          >
+            <option value="">{texts.allStatuses}</option>
+            {options.map((option) => (
+              <option key={option} value={option}>
+                {tr.requests.statuses[option]}
+              </option>
+            ))}
+          </Select>
+        </div>
+      ) : null}
       {assignee}
     </section>
   );

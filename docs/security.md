@@ -66,10 +66,14 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     Talep Sahibi kendi taleplerini; Onaycı onayına gelen ve onayladığı talepleri; BT personeli
     biriminin kendisine atanmış taleplerini; BT Birim Yöneticisi biriminin tüm taleplerini; Admin
     her şeyi görür. Liste, detay, dashboard, rapor ve Excel çıktısı aynı filtreden geçer.
-    Bugünkü durum (spec 0010): filtre (`RequestVisibility`) üç kural uygular. Talep Sahibi kendi
-    taleplerini görür. BT Birim Yöneticisi, yönettiği birimin bütün taleplerini her durumda görür.
+    Bugünkü durum (spec 0010, spec 0018): filtre (`RequestVisibility`) dört kural uygular. Talep Sahibi
+    kendi taleplerini görür. BT Birim Yöneticisi, yönettiği birimin bütün taleplerini her durumda görür.
     BT personeli, şu an kendisine atanmış ve hâlâ personeli olduğu birimin talebini görür; yeniden
-    atamadan ya da rolü kaldırıldıktan sonra görmez. Admin'in ve onaycının kuralları kendi
+    atamadan ya da rolü kaldırıldıktan sonra görmez. BT personeli ayrıca personeli olduğu birimin
+    "Birime İletildi" durumundaki ve atanmamış taleplerini görür (spec 0018); talep atanınca ya da
+    durumu değişince, personel pasifleşince ya da rolü kaldırılınca bir sonraki istekten itibaren
+    görmez. Bu kural yalnızca görmeyi açar: atama yalnızca birim yöneticisinin, İşlemde/Tamamlandı
+    yalnızca atananın kalır; talebi gören personel ikisinde de 403 alır. Admin'in ve onaycının kuralları kendi
     ekranlarının spec'leriyle eklenir; bugün Admin yalnızca kendi talebini görür.
     Birim üyeliği (`IItUnitDirectory`, `docs/domain.md` Roller) ve bu kurallar her istekte
     veritabanından okunur; ekran izni (`requests.view_unit`) ise erişim token'ındaki rollerden gelir
@@ -102,6 +106,13 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     (`IItUnitDirectory.ListAssigneeChoicesAsync`); öbür birimin personeli ancak bu birimde kendisine atanmış
     talep varsa yer alır. Atanan değeri `unassigned` ya da kullanıcı kimliğidir; başkası, birimden önce,
     doğrulama hatası alır.
+    Spec 0018'den beri `requests.view_unit` SoftwareStaff ve SystemStaff rollerinde de vardır. Hiçbir
+    birimi yönetmeyen personel "iletilen" görünümünü (`scope: forwarded`) alır: görünürlük filtresinden
+    sonra yalnızca personeli olduğu birim(ler)in "Birime İletildi" ve atanmamış talepleri, yalnızca
+    aramayla süzülür. Durum ve atanan aynı şekilde doğrulanır ama uygulanmaz, böylece kapsamı hiçbir
+    birleşimde genişletemez. Bir birimin yöneticisi, personel rolü de olsa, yönetici görünümünü alır.
+    Rolü kaldırılan ya da pasifleşen personelin token'ı ekranı en çok 15 dk açabilir; yanıt "birim yok"
+    olur, hiç talep dönmez (plan 0018, Risk 4).
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
     Bugünkü durum (spec 0012): BT rolü erişim token'ından değil, her istekte veritabanından okunur
     (`ItUnitStanding.HoldsItRole`); rolü kaldırılan kullanıcı dahili notları bir sonraki istekten itibaren

@@ -212,6 +212,28 @@ public sealed class CommentTests(PostgresFixture postgres) : IClassFixture<Postg
     }
 
     [Fact]
+    public async Task Staff_CommentAndInternalNoteOnForwarded()
+    {
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
+
+        // the unit's staff see the forwarded, unassigned request: they comment and write internal notes (spec 0018, R-5)
+        await RequestApi.CommentOkAsync(client, scene.Ayse.Token, number, "Hangi kattaki yazıcı?");
+        await RequestApi.CommentOkAsync(client, scene.Bora.Token, number, "Benzer bir arıza geçen ay da oldu.", isInternal: true);
+
+        using var seenByStaff = await RequestApi.DetailAsync(client, scene.Ayse.Token, number);
+        Kinds(seenByStaff, "comments").ShouldBe(["comment", "internalNote"]);
+        Authors(seenByStaff).ShouldBe([UnitScene.AyseName, UnitScene.BoraName]);
+
+        // the requester reads the comment, never the internal note (spec 0012)
+        using var seenByRequester = await RequestApi.DetailAsync(client, scene.Requester.Token, number);
+        Bodies(seenByRequester).ShouldBe(["Hangi kattaki yazıcı?"]);
+        Kinds(seenByRequester, "history").ShouldNotContain("internalNoteAdded");
+    }
+
+    [Fact]
     public async Task UsersWhoDoNotSeeTheRequest_GetNotFound_AndNothingIsWritten()
     {
         var connectionString = await postgres.CreateDatabaseAsync();

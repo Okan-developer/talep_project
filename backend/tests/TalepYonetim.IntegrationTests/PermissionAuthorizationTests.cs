@@ -64,6 +64,6 @@ public sealed class PermissionAuthorizationTests(PostgresFixture postgres) : ICl
         body.RootElement.GetProperty("roles").EnumerateArray().Select(r => r.GetString())
             .ShouldBe(["DepartmentManager", "SoftwareStaff"]);
         body.RootElement.GetProperty("permissions").EnumerateArray().Select(p => p.GetString())
-            .ShouldBe(["approvals.view", "assignments.view_own"]);
+            .ShouldBe(["approvals.view", "requests.view_unit", "assignments.view_own"]); // spec 0018, R-2
     }
 }

@@ -8,6 +8,7 @@ import { allMenuUser, renderApp } from '@/test/renderApp';
 import {
   assignedSummaries,
   assignedToMeResponse,
+  forwardedRequestsResponse,
   healthyStatus,
   loginUrl,
   myRequestsResponse,
@@ -362,7 +363,19 @@ describe('Birim Talepleri routing (spec 0010, AC-2)', () => {
     expect(Object.fromEntries(asked.at(-1)!)).toEqual({ page: '1' });
   });
 
-  it.each([['Requester'], ['SoftwareStaff']])(
+  it('spec 0018, AC-1: a staff member opens "Birim Talepleri" from the menu and gets the forwarded view', async () => {
+    server.use(forwardedRequestsResponse(() => unitSummaries(2)));
+    const { user, router } = renderApp('/', { user: userWith(['SystemStaff'], 'Sena Sistem') });
+
+    await user.click(screen.getByRole('link', { name: 'Birim Talepleri' }));
+
+    expect(router.state.location.pathname).toBe('/birim-talepleri');
+    expect(await screen.findByText('2 talep bulundu')).toBeInTheDocument();
+    expect(screen.getByText('Biriminize iletilen, atanmayı bekleyen talepler')).toBeVisible();
+  });
+
+  // the unit's staff open it since spec 0018 (R-2): the department manager is the other role without it
+  it.each([['Requester'], ['DepartmentManager']])(
     'a %s does not see it in the menu, and its address says "yetki yok"',
     async (role) => {
       renderApp('/birim-talepleri', { user: userWith([role]) });
