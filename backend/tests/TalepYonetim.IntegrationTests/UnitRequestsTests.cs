@@ -644,6 +644,12 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
         noMatch.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeTrue();
         using var emptyUnit = await PageAsync(client, scene.SystemManager.Token, Query(assignee: "unassigned"));
         emptyUnit.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeFalse();
+
+        // VERIFY 0017 round 1, F-2: the assignee alone, without a match, is "no match", not "nothing in the unit"
+        // (every request here has an assignee)
+        using var onlyTheAssignee = await PageAsync(client, scene.Manager.Token, Query(assignee: "unassigned"));
+        onlyTheAssignee.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        onlyTheAssignee.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeTrue();
     }
 
     [Fact]
