@@ -16,6 +16,7 @@ import type {
   RequestPage,
   RequestSummary,
   SystemStatus,
+  UnitAssigneeChoice,
   UnitRequestPage,
   UnitRequestSummary,
   UserDetail,
@@ -321,30 +322,56 @@ export function unitSummaries(count: number): UnitRequestSummary[] {
 }
 
 /**
- * A server that filters `rows` of the unit by status and search and pages them 20 at a time (spec 0010, R-3;
- * spec 0016); `unit: null` manages none. `hasAnyInUnit` says whether any row is there before the filter. Records
- * each query it was asked in `asked`.
+ * One page of Birim Talepleri as the real server answers `params`: `rows` of the unit filtered by status and
+ * search (spec 0016) and by assignee (spec 0017), 20 a page; `unit: null` manages none and gets nothing.
+ * `hasAnyInUnit` says whether any row is there before the filter; `assignees` are the choices it answers with.
+ * An assignee filter keeps the rows whose assignee has the chosen person's name, or none for "unassigned".
+ * Rows carry only a name, so two people of the same name get each other's rows here (the real server matches
+ * by id): a test that filters by one of them needs rows only one of them has (review 0017 round 1, I-1).
+ */
+export function unitPageBody(
+  rows: UnitRequestSummary[],
+  unit: UnitRequestPage['unit'],
+  params: URLSearchParams,
+  assignees: UnitAssigneeChoice[] = [],
+): UnitRequestPage {
+  const page = Number(params.get('page') ?? '1');
+  const all = unit === null ? [] : rows;
+  const choices = unit === null ? [] : assignees;
+  const assignee = params.get('assignee');
+  const person = choices.find((choice) => choice.id === assignee);
+  const matching = filterRequestRows(all, params.get('status'), params.get('search')).filter(
+    (row) =>
+      !assignee ||
+      (assignee === 'unassigned'
+        ? row.assigneeName === null
+        : row.assigneeName === person?.fullName),
+  );
+  return {
+    items: matching.slice((page - 1) * 20, page * 20),
+    page,
+    pageSize: 20,
+    totalCount: matching.length,
+    unit,
+    hasAnyInUnit: all.length > 0,
+    assignees: choices,
+  };
+}
+
+/**
+ * A server that answers Birim Talepleri as {@link unitPageBody} does (spec 0010, R-3; spec 0016; spec 0017).
+ * Records each query it was asked in `asked`.
  */
 export function unitRequestsResponse(
   rows: () => UnitRequestSummary[],
   unit: UnitRequestPage['unit'] = 'software',
   asked: URLSearchParams[] = [],
+  assignees: () => UnitAssigneeChoice[] = () => [],
 ) {
   return http.get(unitRequestsUrl, ({ request }) => {
     const params = new URL(request.url).searchParams;
     asked.push(params);
-    const page = Number(params.get('page') ?? '1');
-    const all = unit === null ? [] : rows();
-    const matching = filterRequestRows(all, params.get('status'), params.get('search'));
-    const body: UnitRequestPage = {
-      items: matching.slice((page - 1) * 20, page * 20),
-      page,
-      pageSize: 20,
-      totalCount: matching.length,
-      unit,
-      hasAnyInUnit: all.length > 0,
-    };
-    return HttpResponse.json(body);
+    return HttpResponse.json(unitPageBody(rows(), unit, params, assignees()));
   });
 }
 

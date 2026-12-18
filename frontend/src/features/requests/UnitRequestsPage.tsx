@@ -1,15 +1,16 @@
 import { Building2, Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { UnitRequestPage } from '@/shared/api/client';
+import type { UnitAssigneeChoice, UnitRequestPage } from '@/shared/api/client';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { useUnitRequests } from './api';
+import { AssigneeSelect } from './AssigneeSelect';
 import { ListFilterBar, ListResultLine, NoMatch } from './ListFilterBar';
-import { statusOptions } from './listFilters';
+import { statusOptions, UNASSIGNED } from './listFilters';
 import { Pagination } from './Pagination';
 import { PriorityText, StatusText } from './RequestBadges';
 import { lastPageOf } from './usePageClamp';
@@ -20,7 +21,8 @@ const columns = tr.requests.fields;
 /**
  * Spec 0010, R-3 and User experience: Birim Talepleri — every request of the unit the user manages, newest
  * first, 20 a page. Spec 0016: its status filter (the 9 statuses) and search, with Taleplerim's behavior
- * (spec 0009): they live in the address, the page number does not (spec 0004, G3).
+ * (spec 0009): they live in the address, the page number does not (spec 0004, G3). Spec 0017: its assignee
+ * choice, whose people come with every page of the list (R-2, G2).
  */
 export function UnitRequestsPage() {
   const {
@@ -30,6 +32,7 @@ export function UnitRequestsPage() {
     setTerm,
     submitSearch,
     chooseStatus,
+    chooseAssignee,
     clearFilters,
     changePage,
     pastTheEnd,
@@ -38,13 +41,40 @@ export function UnitRequestsPage() {
     loading,
     tableRef,
     retryRef,
-  } = useListFilters(statusOptions, useUnitRequests);
+  } = useListFilters(statusOptions, useUnitRequests, true);
 
   // The filter bar shows once a page has said the user manages a unit, and stays through filter changes and
   // errors; a user who manages none never sees it (spec 0016, G1; plan 0016, Risk 3).
   const [unit, setUnit] = useState<UnitRequestPage['unit'] | undefined>(undefined);
   const loadedUnit = requests.isSuccess ? requests.data.unit : undefined;
   if (loadedUnit !== undefined && loadedUnit !== unit) setUnit(loadedUnit);
+
+  // The assignee's people are those of the latest answer for the filters on screen; they stay through a loading
+  // filter and an error (spec 0017, G3).
+  const answered = requests.isSuccess && !requests.isPlaceholderData ? requests.data : undefined;
+  const [choices, setChoices] = useState<readonly UnitAssigneeChoice[]>([]);
+  if (answered && answered.assignees !== choices) setChoices(answered.assignees);
+
+  // A person who is not one of the choices — another unit's, nobody, or one who has just dropped out — is
+  // "Tümü" without an error: the address loses them and the list is read again, loading meanwhile, never showing
+  // their empty result (R-6, G4; plan 0017, Risk 3).
+  // Only a fresh answer decides it: one kept from before may predate the person's return (review 0017 r1, L-1).
+  const unknownAssignee =
+    answered !== undefined &&
+    !requests.isFetching &&
+    filters.assignee !== '' &&
+    filters.assignee !== UNASSIGNED &&
+    !answered.assignees.some((choice) => choice.id.toLowerCase() === filters.assignee);
+  // While "Tümü" loads, the screen keeps the person's empty answer as its placeholder: the skeleton stays until
+  // the first real answer or an error (review 0017 round 1, M-1).
+  const [dropping, setDropping] = useState(false);
+  if (unknownAssignee && !dropping) setDropping(true);
+  if (dropping && (requests.isError || (answered !== undefined && !unknownAssignee)))
+    setDropping(false);
+  useEffect(() => {
+    if (unknownAssignee) chooseAssignee('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the answer says the person is unknown
+  }, [unknownAssignee]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -59,10 +89,18 @@ export function UnitRequestsPage() {
           onTermChange={setTerm}
           onSubmit={submitSearch}
           onStatusChange={chooseStatus}
+          assignee={
+            <AssigneeSelect
+              id="unit-assignee"
+              value={unknownAssignee ? '' : filters.assignee}
+              choices={choices}
+              onChange={chooseAssignee}
+            />
+          }
         />
       ) : null}
 
-      {requests.isPending || pastTheEnd ? (
+      {requests.isPending || pastTheEnd || unknownAssignee || dropping ? (
         <div role="status" aria-label={tr.requests.unit.loading} className="flex flex-col gap-2">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />

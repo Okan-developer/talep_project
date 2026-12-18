@@ -652,6 +652,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "assignee",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1978,6 +1985,30 @@
           }
         }
       },
+      "UnitAssigneeChoiceView": {
+        "required": [
+          "id",
+          "fullName",
+          "email",
+          "canAssign"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "canAssign": {
+            "type": "boolean"
+          }
+        }
+      },
       "UnitRequestPageView": {
         "required": [
           "items",
@@ -1985,7 +2016,8 @@
           "pageSize",
           "totalCount",
           "unit",
-          "hasAnyInUnit"
+          "hasAnyInUnit",
+          "assignees"
         ],
         "type": "object",
         "properties": {
@@ -2019,6 +2051,12 @@
           },
           "hasAnyInUnit": {
             "type": "boolean"
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitAssigneeChoiceView"
+            }
           }
         }
       },

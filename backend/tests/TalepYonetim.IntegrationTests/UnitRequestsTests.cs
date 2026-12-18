@@ -7,7 +7,7 @@ namespace TalepYonetim.IntegrationTests;
 
 /// <summary>
 /// Spec 0010, AC-1 / AC-2 (R-1, R-3): "Birim Talepleri" — the managed unit's requests, and who gets none.
-/// Spec 0016: its status filter and search.
+/// Spec 0016: its status filter and search. Spec 0017: its assignee filter and choices.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
@@ -501,6 +501,369 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
         RequestApi.NumbersOf(turkish).ShouldBe([number]);
     }
 
+    [Fact]
+    public async Task TheAssigneeChoices_AreTheActiveStaff_AndTheCurrentFormerAssignees_InTurkishOrder()
+    {
+        // spec 0017, AC-1 (R-2, G1): the unit's active staff (a manager holding the staff role too) and the people
+        // currently assigned to one of the unit's requests who are no longer its active staff; nobody else
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var oya = await UserAdminApi.SeedNamedUserAsync(host, "Oya Ak", "oya@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var omer = await UserAdminApi.SeedNamedUserAsync(host, "Ömer Can", "omer@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var cem = await UserAdminApi.SeedNamedUserAsync(host, "Cem Demir", "cem@test.local", UserAdminApi.Finance, "SoftwareStaff");
+        var cagla = await UserAdminApi.SeedNamedUserAsync(host, "Çağla Er", "cagla@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var ayseTwin = await UserAdminApi.SeedNamedUserAsync(host, UnitScene.AyseName, "aaa.ayse@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var staffManager = await UserAdminApi.SeedNamedUserAsync(
+            host, "Nil Yönetici", "nil@test.local", RequestApi.ItSoftware, "ItUnitManager", "SoftwareStaff");
+        var passiveAssigned = await UserAdminApi.SeedNamedUserAsync(host, "Pınar Pasif", "pinar@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var passiveIdle = await UserAdminApi.SeedNamedUserAsync(host, "Pasif Boşta", "bosta@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var moved = await UserAdminApi.SeedNamedUserAsync(
+            host, "Gül Geçiş", "gul@test.local", RequestApi.ItSystem, "SoftwareStaff", "SystemStaff");
+        var systemStaff = await UserAdminApi.SeedNamedUserAsync(host, "Sena Sistem", "sena@test.local", RequestApi.ItSystem, "SystemStaff");
+        await UserAdminApi.SeedNamedUserAsync(host, "Rolsüz Kişi", "rolsuz@test.local", RequestApi.ItSoftware);
+
+        var passiveWork = await RequestApi.CreateAsync(client, scene.Requester.Token, "Pınar'ın işi");
+        await RequestApi.SetAssigneeAsync(connectionString, passiveWork, passiveAssigned);
+        var movedWork = await RequestApi.CreateAsync(client, scene.Requester.Token, "Gül'ün işi");
+        await RequestApi.SetAssigneeAsync(connectionString, movedWork, moved);
+        var systemWork = await RequestApi.CreateSystemAsync(client, scene.Requester.Token);
+        await RequestApi.SetAssigneeAsync(connectionString, systemWork, systemStaff); // another unit's request: no choice here
+        await UserAdminApi.SetActiveDirectlyAsync(host, passiveAssigned, isActive: false);
+        await UserAdminApi.SetActiveDirectlyAsync(host, passiveIdle, isActive: false);
+        await RequestApi.RemoveRoleAsync(host, moved, "SoftwareStaff"); // G1: now BT Sistem staff only
+
+        using var page = await PageAsync(client, scene.Manager.Token, "");
+
+        var choices = ChoicesOf(page);
+        choices.Select(c => c.Id).ShouldBe(
+            [ayseTwin, scene.Ayse.Id, scene.Bora.Id, cem, cagla, moved, staffManager, oya, omer, passiveAssigned]);
+        choices.Where(c => !c.CanAssign).Select(c => c.Id).ShouldBe([moved, passiveAssigned]);
+        choices[0].Email.ShouldBe("aaa.ayse@test.local");
+        choices[1].Email.ShouldBe("ayse@test.local");
+        choices[1].FullName.ShouldBe(UnitScene.AyseName);
+
+        using var systemPage = await PageAsync(client, scene.SystemManager.Token, "");
+        ChoicesOf(systemPage).Select(c => (c.Id, c.CanAssign)).ShouldBe([(moved, true), (systemStaff, true)]);
+    }
+
+    [Fact]
+    public async Task APerson_ListsOnlyTheirCurrentRequests_AndUnassigned_HasNoAssigneeInAnyStatus()
+    {
+        // spec 0017, AC-2 (R-3, S2, S3): the current assignee only, never one reassigned away; "unassigned" whatever
+        // the status
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var ayses = await AssignedRequestAsync(client, connectionString, scene, "Ayşe'nin işi", scene.Ayse.Id);
+        var reassigned = await RequestApi.CreateAsync(client, scene.Requester.Token, "Önce Ayşe'nindi");
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, reassigned, scene.Ayse.Id)).EnsureSuccessStatusCode();
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, reassigned, scene.Bora.Id)).EnsureSuccessStatusCode();
+        var waiting = await RequestApi.CreateAsync(client, scene.Requester.Token, "Bekleyen");
+        var unassignedDone = await UnitRequestAsync(client, connectionString, scene, "Atanmadan kapandı", "Completed");
+
+        using var ayse = await PageAsync(client, scene.Manager.Token, Query(assignee: scene.Ayse.Id.ToString()));
+        using var bora = await PageAsync(client, scene.Manager.Token, Query(assignee: scene.Bora.Id.ToString()));
+        using var none = await PageAsync(client, scene.Manager.Token, Query(assignee: "unassigned"));
+        using var all = await PageAsync(client, scene.Manager.Token, "");
+
+        RequestApi.NumbersOf(ayse).ShouldBe([ayses]);
+        ayse.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(1);
+        RequestApi.NumbersOf(bora).ShouldBe([reassigned]);
+        RequestApi.NumbersOf(none).ShouldBe([unassignedDone, waiting]);
+        none.RootElement.GetProperty("items")[0].GetProperty("status").GetString().ShouldBe("completed");
+        RequestApi.NumbersOf(all).ShouldBe([unassignedDone, waiting, reassigned, ayses]);
+    }
+
+    [Fact]
+    public async Task AFormerAssignee_IsAChoiceThatCannotBeAssigned_UntilTheirLastRequestMovesOn()
+    {
+        // spec 0017, AC-3 (R-2, G4): deactivated or without the unit's staff role, still assigned here: a choice that
+        // lists their requests; once their last request is reassigned they are no choice, and asking for them matches
+        // nothing, like a person who does not exist
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var passive = await UserAdminApi.SeedNamedUserAsync(host, "Pınar Pasif", "pinar@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var roleless = await UserAdminApi.SeedNamedUserAsync(host, "Rıza Rolsüz", "riza@test.local", RequestApi.ItSoftware, "SoftwareStaff");
+        var passiveWork = await AssignedRequestAsync(client, connectionString, scene, "Pınar'ın işi", passive);
+        var rolelessWork = await AssignedRequestAsync(client, connectionString, scene, "Rıza'nın işi", roleless, "InProgress");
+        await UserAdminApi.SetActiveDirectlyAsync(host, passive, isActive: false);
+        await RequestApi.RemoveRoleAsync(host, roleless, "SoftwareStaff");
+
+        using var before = await PageAsync(client, scene.Manager.Token, "");
+        ChoicesOf(before).Select(c => (c.Id, c.CanAssign))
+            .ShouldBe([(scene.Ayse.Id, true), (scene.Bora.Id, true), (passive, false), (roleless, false)]);
+        using var passivePage = await PageAsync(client, scene.Manager.Token, Query(assignee: passive.ToString()));
+        RequestApi.NumbersOf(passivePage).ShouldBe([passiveWork]);
+        using var rolelessPage = await PageAsync(client, scene.Manager.Token, Query(assignee: roleless.ToString()));
+        RequestApi.NumbersOf(rolelessPage).ShouldBe([rolelessWork]);
+
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, passiveWork, scene.Bora.Id)).EnsureSuccessStatusCode();
+
+        using var after = await PageAsync(client, scene.Manager.Token, "");
+        ChoicesOf(after).Select(c => c.Id).ShouldBe([scene.Ayse.Id, scene.Bora.Id, roleless]);
+        (await RawPageAsync(client, scene.Manager.Token, Query(assignee: passive.ToString())))
+            .ShouldBe(await RawPageAsync(client, scene.Manager.Token, Query(assignee: Guid.NewGuid().ToString())));
+    }
+
+    [Fact]
+    public async Task AssigneeStatusAndSearch_Together_AndTheFilteredPages()
+    {
+        // spec 0017, AC-4 (R-4): the three apply together; the result is newest first, 20 a page
+        var connectionString = await postgres.CreateDatabaseAsync();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero));
+        await using var host = new AuthTestHost(connectionString, time: time);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var printers = new List<string>();
+        for (var i = 1; i <= 21; i++)
+        {
+            printers.Add(await AssignedRequestAsync(client, connectionString, scene, $"Yazıcı {i}", scene.Ayse.Id));
+            time.Advance(TimeSpan.FromSeconds(10)); // a distinct creation time each, well inside the token's 15 minutes
+        }
+
+        var borasPrinter = await AssignedRequestAsync(client, connectionString, scene, "Yazıcı Bora", scene.Bora.Id); // not the assignee
+        var aysesScreen = await AssignedRequestAsync(client, connectionString, scene, "Ekran titriyor", scene.Ayse.Id); // not the search
+        var aysesDone = await AssignedRequestAsync(client, connectionString, scene, "Yazıcı bitti", scene.Ayse.Id, "Completed"); // not the status
+        var all = Query(status: "assigned", search: "yazıcı", assignee: scene.Ayse.Id.ToString());
+
+        using var first = await PageAsync(client, scene.Manager.Token, all);
+        using var second = await PageAsync(client, scene.Manager.Token, all + "&page=2");
+
+        first.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(21);
+        RequestApi.NumbersOf(first).ShouldBe(printers.AsEnumerable().Reverse().Take(20));
+        RequestApi.NumbersOf(second).ShouldBe([printers[0]]);
+        RequestApi.NumbersOf(first).ShouldNotContain(n => n == borasPrinter || n == aysesScreen || n == aysesDone);
+
+        using var noMatch = await PageAsync(client, scene.Manager.Token, Query(status: "closed", assignee: "unassigned"));
+        noMatch.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        noMatch.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeTrue();
+        using var emptyUnit = await PageAsync(client, scene.SystemManager.Token, Query(assignee: "unassigned"));
+        emptyUnit.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeFalse();
+
+        // VERIFY 0017 round 1, F-2: the assignee alone, without a match, is "no match", not "nothing in the unit"
+        // (every request here has an assignee)
+        using var onlyTheAssignee = await PageAsync(client, scene.Manager.Token, Query(assignee: "unassigned"));
+        onlyTheAssignee.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        onlyTheAssignee.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AnotherUnitsStaff_OrAnUnrelatedPerson_GivesTheSameEmptyResult_AsANonexistentPerson()
+    {
+        // spec 0017, AC-7 (R-7, BR-17): a person with nothing in the unit — the other unit's staff, the requester,
+        // the manager themselves, also with the manager's own request to the other unit — leaks nothing: the raw
+        // body equals the one for an id of nobody, in every status and search
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var sena = await UserAdminApi.SeedNamedUserAsync(host, "Sena Sistem", "sena@test.local", RequestApi.ItSystem, "SystemStaff");
+        await AssignedRequestAsync(client, connectionString, scene, "Birimin Zeta işi", scene.Ayse.Id);
+        var other = await RequestApi.CreateSystemAsync(client, scene.Requester.Token, "Gizli Zeta sunucusu");
+        await RequestApi.SetAssigneeAsync(connectionString, other, sena);
+        var managersOwn = await RequestApi.CreateSystemAsync(client, scene.Manager.Token, "Yöneticinin Zeta sunucusu");
+        await RequestApi.SetAssigneeAsync(connectionString, managersOwn, sena);
+        var nobody = Guid.NewGuid().ToString();
+
+        foreach (var status in new string?[] { null, "forwardedToUnit", "assigned" })
+        {
+            foreach (var search in new string?[] { null, "Zeta", other, managersOwn })
+            {
+                var because = $"status={status}, search={search}";
+                var nonexistent = await RawPageAsync(client, scene.Manager.Token, Query(status, search, nobody));
+                foreach (var person in new[] { sena, scene.Requester.Id, scene.Manager.Id, scene.SystemManager.Id })
+                {
+                    (await RawPageAsync(client, scene.Manager.Token, Query(status, search, person.ToString())))
+                        .ShouldBe(nonexistent, because);
+                }
+            }
+        }
+
+        using var page = await PageAsync(client, scene.Manager.Token, Query(assignee: sena.ToString()));
+        RequestApi.NumbersOf(page).ShouldBeEmpty();
+        ChoicesOf(page).Select(c => c.Id).ShouldBe([scene.Ayse.Id, scene.Bora.Id]);
+    }
+
+    [Fact]
+    public async Task TheOtherUnitsRequests_AreInNoAssigneeCombination_AndTheChoicesFollowADepartmentChange()
+    {
+        // spec 0017, AC-7: no assignee, status and search combination reaches the other unit's requests — assigned
+        // or not, opened by the requester or by the manager; the unit's own shows exactly where all three match; the
+        // choices are the same whatever is asked for; after a department change the former unit's people and requests
+        // are in no combination
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var sena = await UserAdminApi.SeedNamedUserAsync(host, "Sena Sistem", "sena@test.local", RequestApi.ItSystem, "SystemStaff");
+        var hidden = new List<string>();
+        foreach (var (_, stored) in AllStatusNames)
+        {
+            foreach (var token in new[] { scene.Requester.Token, scene.Manager.Token })
+            {
+                foreach (var assignee in new Guid?[] { null, sena, scene.Ayse.Id })
+                {
+                    var number = await RequestApi.CreateSystemAsync(client, token, "Zeta sunucu talebi");
+                    await RequestApi.SetStatusAsync(connectionString, number, stored);
+                    await RequestApi.SetAssigneeAsync(connectionString, number, assignee);
+                    hidden.Add(number);
+                }
+            }
+        }
+
+        var own = await AssignedRequestAsync(client, connectionString, scene, "Zeta yazılım işi", scene.Ayse.Id, "InProgress");
+        var waiting = await RequestApi.CreateAsync(client, scene.Requester.Token, "Bekleyen yazılım işi");
+
+        using var unfiltered = await PageAsync(client, scene.Manager.Token, "");
+        var choices = ChoicesOf(unfiltered);
+        choices.Select(c => c.Id).ShouldBe([scene.Ayse.Id, scene.Bora.Id]);
+        var assignees = new[] { null, "unassigned", scene.Ayse.Id.ToString(), scene.Bora.Id.ToString(), sena.ToString() };
+        foreach (var assignee in assignees)
+        {
+            foreach (var status in new string?[] { null, "forwardedToUnit", "inProgress", "closed" })
+            {
+                foreach (var search in new string?[] { null, "Zeta", "sunucu", hidden[0] })
+                {
+                    var ownMatches = assignee is null || assignee == scene.Ayse.Id.ToString();
+                    ownMatches &= status is null or "inProgress";
+                    ownMatches &= search is null or "Zeta";
+                    var waitingMatches = (assignee is null or "unassigned") && (status is null or "forwardedToUnit") && search is null;
+                    var expected = new List<string>();
+                    if (waitingMatches)
+                    {
+                        expected.Add(waiting);
+                    }
+
+                    if (ownMatches)
+                    {
+                        expected.Add(own);
+                    }
+
+                    var because = $"assignee={assignee}, status={status}, search={search}";
+                    using var page = await PageAsync(client, scene.Manager.Token, Query(status, search, assignee));
+                    RequestApi.NumbersOf(page).ShouldNotContain(n => hidden.Contains(n), because);
+                    RequestApi.NumbersOf(page).ShouldBe(expected.ToArray(), because);
+                    page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(expected.Count, because);
+                    ChoicesOf(page).ShouldBe(choices, because);
+                }
+            }
+        }
+
+        await host.MoveToDepartmentAsync(scene.Manager.Id, RequestApi.ItSystem);
+        foreach (var assignee in new string?[] { null, scene.Ayse.Id.ToString() })
+        {
+            foreach (var search in new string?[] { null, own })
+            {
+                using var page = await PageAsync(client, scene.Manager.Token, Query(search: search, assignee: assignee));
+                RequestApi.NumbersOf(page).ShouldNotContain(own, $"assignee={assignee}, search={search}");
+                RequestApi.NumbersOf(page).ShouldNotContain(waiting, $"assignee={assignee}, search={search}");
+                page.RootElement.GetProperty("unit").GetString().ShouldBe("system");
+            }
+        }
+
+        using var nowSystem = await PageAsync(client, scene.Manager.Token, "");
+        ChoicesOf(nowSystem).Select(c => (c.Id, c.CanAssign)).ShouldBe([(scene.Ayse.Id, false), (sena, true)]); // Ayşe holds BT Sistem requests here
+    }
+
+    [Fact]
+    public async Task WithoutAManagedUnit_AnAssigneeFilter_GetsNoUnitNoRequestAndNoChoice()
+    {
+        // spec 0017, AC-6 and AC-7: a manager outside the IT departments and the admin manage no unit, filtered too
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        await AssignedRequestAsync(client, connectionString, scene, "Ayşe'nin işi", scene.Ayse.Id);
+        await RequestApi.CreateAsync(client, scene.Requester.Token, "Bekleyen");
+        var (_, outside) = await RequestApi.SignedInNamedAsync(host, client, "Finans Yöneticisi", "finans@test.local", UserAdminApi.Finance, "ItUnitManager");
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+
+        foreach (var token in new[] { outside, admin })
+        {
+            foreach (var query in new[] { "", Query(assignee: "unassigned"), Query(assignee: scene.Ayse.Id.ToString()) })
+            {
+                using var page = await PageAsync(client, token, query);
+                page.RootElement.GetProperty("unit").ValueKind.ShouldBe(JsonValueKind.Null, query);
+                RequestApi.NumbersOf(page).ShouldBeEmpty(query);
+                page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0, query);
+                ChoicesOf(page).ShouldBeEmpty(query);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task WithoutViewUnit_AnAssigneeFilter_Is403()
+    {
+        // spec 0017, AC-7: the screen's permission is unchanged; the assignee filter does not open it
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var (_, systemStaff) = await RequestApi.SignedInNamedAsync(
+            host, client, "Sena Sistem", "sena@test.local", RequestApi.ItSystem, "SystemStaff");
+
+        foreach (var token in new[] { scene.Requester.Token, scene.Ayse.Token, systemStaff })
+        {
+            foreach (var assignee in new[] { "unassigned", scene.Ayse.Id.ToString(), "bozuk" })
+            {
+                using var response = await RequestApi.GetAsync(client, token, RequestApi.UnitPath + Query(assignee: assignee));
+                response.StatusCode.ShouldBe(HttpStatusCode.Forbidden, assignee);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("bozuk")]
+    [InlineData("Unassigned")]
+    [InlineData(" unassigned")]
+    [InlineData("0")]
+    [InlineData("019aa0000000700080000000000000a1")]
+    [InlineData("{019aa000-0000-7000-8000-0000000000a1}")]
+    [InlineData("019aa000-0000-7000-8000-0000000000a")]
+    public async Task AMalformedAssignee_IsATurkishValidationError_AlsoWithoutAManagedUnit(string value)
+    {
+        // spec 0017, AC-8 (R-8): only "unassigned" or a user id; refused before the unit is looked up
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+
+        foreach (var token in new[] { scene.Manager.Token, admin })
+        {
+            using var response = await RequestApi.GetAsync(client, token, RequestApi.UnitPath + Query(assignee: value));
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            using var problem = await RequestApi.JsonOf(response);
+            var errors = problem.RootElement.GetProperty("errors");
+            errors.GetProperty("assignee").EnumerateArray().Select(m => m.GetString()).ShouldBe(["Geçerli bir seçim yapın."]);
+            errors.EnumerateObject().Select(e => e.Name).ShouldBe(["assignee"]);
+        }
+
+        using var all = await RequestApi.GetAsync(
+            client, scene.Manager.Token, RequestApi.UnitPath + "?page=0&status=unknown&assignee=" + Uri.EscapeDataString(value));
+        using var allProblem = await RequestApi.JsonOf(all);
+        allProblem.RootElement.GetProperty("errors").EnumerateObject().Select(e => e.Name).Order()
+            .ShouldBe(["assignee", "page", "status"]);
+    }
+
+    [Fact]
+    public async Task UnassignedAndEveryWellFormedId_AreAccepted()
+    {
+        // spec 0017, AC-8: "unassigned" and an id in any letter case, also of nobody, are not an error
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+
+        foreach (var value in new[] { "", "unassigned", scene.Ayse.Id.ToString(), scene.Ayse.Id.ToString().ToUpperInvariant(), Guid.Empty.ToString() })
+        {
+            using var response = await RequestApi.GetAsync(client, scene.Manager.Token, RequestApi.UnitPath + "?assignee=" + value);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, value);
+        }
+    }
+
     private static readonly (string Api, string Stored)[] AllStatusNames =
     [
         ("pendingApproval", "PendingApproval"),
@@ -527,9 +890,34 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
         return number;
     }
 
-    private static string Query(string? status = null, string? search = null)
+    /// <summary>A BT Yazılım request by the scene's requester, assigned to <paramref name="assignee"/>, in <paramref name="stored"/>.</summary>
+    private static async Task<string> AssignedRequestAsync(
+        HttpClient client, string connectionString, UnitScene scene, string title, Guid assignee, string stored = "Assigned")
+    {
+        var number = await UnitRequestAsync(client, connectionString, scene, title, stored);
+        await RequestApi.SetAssigneeAsync(connectionString, number, assignee);
+        return number;
+    }
+
+    private static List<Choice> ChoicesOf(JsonDocument page) =>
+        page.RootElement.GetProperty("assignees").EnumerateArray()
+            .Select(c => new Choice(
+                c.GetProperty("id").GetGuid(),
+                c.GetProperty("fullName").GetString()!,
+                c.GetProperty("email").GetString()!,
+                c.GetProperty("canAssign").GetBoolean()))
+            .ToList();
+
+    private sealed record Choice(Guid Id, string FullName, string Email, bool CanAssign);
+
+    private static string Query(string? status = null, string? search = null, string? assignee = null)
     {
         var parts = new List<string>();
+        if (assignee is not null)
+        {
+            parts.Add($"assignee={Uri.EscapeDataString(assignee)}");
+        }
+
         if (status is not null)
         {
             parts.Add($"status={Uri.EscapeDataString(status)}");

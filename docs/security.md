@@ -95,6 +95,13 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     talep sahibi olarak görebildiği kendi talebi dahil — hiçbir birleşimde dönmez; Talep No'su ya da
     başlığıyla yapılan arama, var olmayan bir ifadeyle yapılanla aynı boş sonucu verir. Durum ve arama
     doğrulaması birimden önce yapılır; yanıt soranın birimi olup olmamasına bağlı değildir.
+    Atanana göre süzme (spec 0017) de aynı sorguda, birim koşulundan sonra uygulanır: öbür birimin
+    personeliyle ya da birimle ilgisi olmayan bir kişiyle yapılan istek, var olmayan bir kişiyle yapılanla
+    aynı boş sonucu verir. Seçenek listesi (`assignees`) süzmeden bağımsızdır ve yalnızca birimin aktif
+    personeli ile birimin bir talebine şu an atanmış kişilerden oluşur
+    (`IItUnitDirectory.ListAssigneeChoicesAsync`); öbür birimin personeli ancak bu birimde kendisine atanmış
+    talep varsa yer alır. Atanan değeri `unassigned` ya da kullanıcı kimliğidir; başkası, birimden önce,
+    doğrulama hatası alır.
   - Dahili notlar yalnızca BT rollerine (SoftwareStaff, SystemStaff, ItUnitManager, Admin) döner.
     Bugünkü durum (spec 0012): BT rolü erişim token'ından değil, her istekte veritabanından okunur
     (`ItUnitStanding.HoldsItRole`); rolü kaldırılan kullanıcı dahili notları bir sonraki istekten itibaren

@@ -115,14 +115,20 @@ export function useCreateRequest() {
 }
 
 /** One page of the requests of the unit the user manages, newest first (spec 0010, R-3). */
-export function useUnitRequests({ status, search, page }: ListFilters & { page: number }) {
+export function useUnitRequests({
+  status,
+  search,
+  assignee,
+  page,
+}: ListFilters & { page: number }) {
   return useQuery({
-    queryKey: [...requestsQueryKey, 'unit', { status, search, page }],
+    queryKey: [...requestsQueryKey, 'unit', { status, search, assignee, page }],
     queryFn: async ({ signal }): Promise<UnitRequestPage> => {
       const query = {
         page,
         ...(status ? { status } : {}),
         ...(search ? { search } : {}),
+        ...(assignee ? { assignee } : {}), // spec 0017
       };
       const { data, response } = await call(signal, (s) =>
         apiClient.GET('/api/requests/unit', { params: { query }, signal: s }),

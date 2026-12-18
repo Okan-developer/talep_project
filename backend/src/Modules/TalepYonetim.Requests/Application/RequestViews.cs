@@ -83,9 +83,25 @@ public sealed record UnitRequestSummaryView(
 /// <summary>
 /// One page of "Birim Talepleri", newest first, 20 a page (spec 0010, R-3). <see cref="Unit"/> is the unit the
 /// viewer manages; <c>null</c> means they manage none, and the page is empty. <see cref="HasAnyInUnit"/> says whether
-/// the unit has any request at all, whatever the status and the search (spec 0016, AC-7).
+/// the unit has any request at all, whatever the status, the search and the assignee (spec 0016, AC-7; spec 0017).
+/// <see cref="Assignees"/> are the "Atanan" choices, worked out from the unfiltered unit (spec 0017, R-2); empty when
+/// the viewer manages no unit.
 /// </summary>
-public sealed record UnitRequestPageView(UnitRequestSummaryView[] Items, int Page, int PageSize, int TotalCount, ItUnit? Unit, bool HasAnyInUnit);
+public sealed record UnitRequestPageView(
+    UnitRequestSummaryView[] Items,
+    int Page,
+    int PageSize,
+    int TotalCount,
+    ItUnit? Unit,
+    bool HasAnyInUnit,
+    UnitAssigneeChoiceView[] Assignees);
+
+/// <summary>
+/// A person of the "Atanan" choice of "Birim Talepleri" (spec 0017, R-2): the unit's active staff
+/// (<see cref="CanAssign"/>) and the people currently assigned to one of the unit's requests who are no longer its
+/// active staff ("(artık atanamaz)"). The e-mail tells apart people of the same name.
+/// </summary>
+public sealed record UnitAssigneeChoiceView(Guid Id, string FullName, string Email, bool CanAssign);
 
 /// <summary>A row of "Bana Atanan İşler" (spec 0011, R-1): the assignee is the viewer, so there is no assignee column.</summary>
 public sealed record AssignedRequestSummaryView(

@@ -337,6 +337,31 @@ describe('Birim Talepleri routing (spec 0010, AC-2)', () => {
     expect(Object.fromEntries(asked.at(-1)!)).toEqual({ page: '1' });
   });
 
+  it('spec 0017, AC-5: the "Birim Talepleri" menu item brings the assignee back to "Tümü" too', async () => {
+    const bora = '019aa000-0000-7000-8000-0000000000b1';
+    const asked: URLSearchParams[] = [];
+    server.use(
+      unitRequestsResponse(
+        () => unitSummaries(3),
+        'software',
+        asked,
+        () => [{ id: bora, fullName: 'Bora Kaya', email: 'bora@test.local', canAssign: true }],
+      ),
+    );
+    const { user, router } = renderApp(`/birim-talepleri?atanan=${bora}&durum=completed`, {
+      user: userWith(['ItUnitManager'], 'Mert Yönetici'),
+    });
+    expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Atanan' })).toHaveValue(bora);
+
+    await user.click(screen.getByRole('link', { name: 'Birim Talepleri' }));
+
+    expect(await screen.findByText('3 talep bulundu')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('combobox', { name: 'Atanan' })).toHaveValue('');
+    expect(Object.fromEntries(asked.at(-1)!)).toEqual({ page: '1' });
+  });
+
   it.each([['Requester'], ['SoftwareStaff']])(
     'a %s does not see it in the menu, and its address says "yetki yok"',
     async (role) => {

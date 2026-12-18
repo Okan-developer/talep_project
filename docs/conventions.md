@@ -76,6 +76,11 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   seçin — from bootstrap.
 - Npgsql `timestamptz` yalnızca UTC kabul eder — `DateTimeOffset` ya da `DateTime` (Kind=Utc)
   kullanın; `DateTime.Now` kullanmayın, saati `TimeProvider`'dan alın — from bootstrap.
+- TanStack Query `keepPreviousData` altında yeni anahtar yüklenirken `data` önceki anahtarın yanıtıdır
+  (`isPlaceholderData`) — ekran adresten bir değeri kendisi düşürüyorsa (ör. bilinmeyen kişi → "Tümü") o
+  yanıtı "sonuç yok" diye çizmeyin: yeni anahtarın ilk gerçek yanıtına ya da hataya kadar iskeleti tutun ve
+  testte DOM'u yeni istek gönderilip tutulurken doğrulayın; adres değişti diye ekranın da değiştiğini
+  varsaymayın — from spec 0017, review round 1 (M-1).
 - Vitest varsayılan olarak izleme (watch) modunda açılır — check içinde her zaman `vitest run`
   kullanın — from bootstrap.
 - react-router `setSearchParams(fn)` `fn`'e çağrıldığı render'daki parametreleri verir, adresin o anki

@@ -269,6 +269,11 @@ export const tr = {
       noMatchTitle: 'Aramanızla eşleşen talep yok',
       noMatchDescription: 'Başka bir durum seçin ya da aramayı değiştirin.',
       clearFilters: 'Filtreleri temizle',
+      // spec 0017
+      assignee: 'Atanan',
+      anyAssignee: 'Tümü',
+      unassignedOption: 'Atanmamış',
+      cannotAssign: '(artık atanamaz)',
     },
     unit: {
       loading: 'Birim talepleri yükleniyor',
