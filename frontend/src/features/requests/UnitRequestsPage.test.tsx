@@ -641,6 +641,34 @@ describe('UnitRequestsPage assignee filter (spec 0017)', () => {
     expect(router.state.location.search).toBe('?atanan=unassigned');
   });
 
+  it('AC-2: on page 2, choosing a person who has a page 2 of their own lists their page 1', async () => {
+    // VERIFY 0017 round 1, F-1: with more than 20 of the person's requests, only the page reset itself brings page 1
+    const rows = Array.from({ length: 44 }, (_, i) =>
+      assigned(44 - i, `Talep ${44 - i}`, i % 2 === 0 ? 'Bora Kaya' : null),
+    );
+    const asked: URLSearchParams[] = [];
+    server.use(
+      unitRequestsResponse(
+        () => rows,
+        'software',
+        asked,
+        () => staff,
+      ),
+    );
+    const { user, router } = renderApp('/birim-talepleri', { user: manager });
+    await screen.findByText('44 talep bulundu');
+    await user.click(screen.getByRole('button', { name: 'Sonraki sayfa' }));
+    await screen.findByText('Sayfa 2 / 3');
+
+    await user.selectOptions(assigneeSelect(), 'Bora Kaya');
+
+    expect(await screen.findByText('22 talep bulundu')).toBeInTheDocument();
+    expect(screen.getByText('Sayfa 1 / 2')).toBeInTheDocument();
+    expect(shownNumbers()[0]).toBe('TLP-2026-000044');
+    expect(lastAsked(asked)).toEqual({ page: '1', assignee: BORA });
+    expect(router.state.location.search).toBe(`?atanan=${BORA}`);
+  });
+
   it('AC-3: a person who can no longer be assigned lists their requests; back from the detail where their last one went to someone else, the choice is "Tümü" without an error', async () => {
     const rows = [...work];
     let choices = staff;
