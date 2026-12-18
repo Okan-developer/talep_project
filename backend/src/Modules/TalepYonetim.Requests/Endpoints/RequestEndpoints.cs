@@ -124,7 +124,9 @@ public static class RequestEndpoints
     /// <summary>
     /// Spec 0010, R-3 and spec 0016, R-1 / R-2 / R-7: one page of the requests of the unit the user manages, optionally
     /// of one status and matching a search term. An unknown status or a term over 100 characters is refused, also for
-    /// a user who manages no unit: the answer does not depend on who asks (plan 0016, Risk 6).
+    /// a user who manages no unit: the answer does not depend on who asks (plan 0016, Risk 6). Spec 0017, R-8: the
+    /// assignee is "unassigned" or a user id; anything else is refused the same way. A well-formed id of nobody in
+    /// the unit is not an error: it matches nothing (R-7).
     /// </summary>
     private static async Task<Results<Ok<UnitRequestPageView>, ValidationProblem>> UnitAsync(
         UnitRequestsQuery query,
@@ -133,7 +135,8 @@ public static class RequestEndpoints
         CancellationToken cancellationToken,
         int? page = null,
         string? status = null,
-        string? search = null)
+        string? search = null,
+        string? assignee = null)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var requested = page ?? 1;
@@ -143,12 +146,39 @@ public static class RequestEndpoints
         }
 
         var filter = ReadFilter(status, search, errors);
+        var assigneeFilter = ReadAssignee(assignee, errors);
         if (errors.Count > 0)
         {
             return Invalid(errors);
         }
 
-        return TypedResults.Ok(await query.ExecuteAsync(filter, requested, await actors.ResolveAsync(principal, cancellationToken), cancellationToken));
+        var actor = await actors.ResolveAsync(principal, cancellationToken);
+        return TypedResults.Ok(await query.ExecuteAsync(filter, assigneeFilter, requested, actor, cancellationToken));
+    }
+
+    /// <summary>
+    /// Spec 0017, R-8: the "Atanan" choice as the client sent it. Empty means every assignee; "unassigned" the
+    /// requests with none; a user id in its 36-character form that person. Anything else adds a field error.
+    /// </summary>
+    private static UnitAssigneeFilter ReadAssignee(string? assignee, Dictionary<string, string[]> errors)
+    {
+        if (string.IsNullOrEmpty(assignee))
+        {
+            return UnitAssigneeFilter.Any;
+        }
+
+        if (string.Equals(assignee, UnitAssigneeFilter.UnassignedValue, StringComparison.Ordinal))
+        {
+            return UnitAssigneeFilter.Unassigned;
+        }
+
+        if (Guid.TryParseExact(assignee, "D", out var id))
+        {
+            return UnitAssigneeFilter.Person(id);
+        }
+
+        errors["assignee"] = [ValidationMessages.InvalidChoice];
+        return UnitAssigneeFilter.Any;
     }
 
     private static async Task<Results<Ok<RequestDetailView>, ProblemHttpResult>> DetailAsync(

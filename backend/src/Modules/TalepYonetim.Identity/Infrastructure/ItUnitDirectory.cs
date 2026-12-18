@@ -54,6 +54,25 @@ internal sealed class ItUnitDirectory(IdentityDbContext db) : IItUnitDirectory
             .Select(u => new StaffMember(u.Id, u.FullName, u.Email ?? string.Empty))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<AssigneeChoice>> ListAssigneeChoicesAsync(ItUnit unit, IReadOnlyCollection<Guid> assignedIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(assignedIds);
+        var role = StaffRoleOf(unit);
+        return await db.Users.AsNoTracking()
+            .Select(u => new
+            {
+                User = u,
+                IsStaff = u.IsActive && db.UserRoles.Any(ur => ur.UserId == u.Id
+                    && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == role)),
+            })
+            .Where(x => x.IsStaff || assignedIds.Contains(x.User.Id))
+            .OrderBy(x => EF.Functions.Collate(x.User.FullName, UserListQuery.TurkishCollation))
+            .ThenBy(x => EF.Functions.Collate(x.User.Email!, UserListQuery.TurkishCollation))
+            .ThenBy(x => x.User.Id)
+            .Select(x => new AssigneeChoice(x.User.Id, x.User.FullName, x.User.Email ?? string.Empty, x.IsStaff))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<StaffMember?> FindStaffAsync(Guid userId, ItUnit unit, CancellationToken cancellationToken) =>
         await Staff(unit)
             .Where(u => u.Id == userId)
