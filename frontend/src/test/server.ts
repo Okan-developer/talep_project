@@ -326,6 +326,8 @@ export function unitSummaries(count: number): UnitRequestSummary[] {
  * search (spec 0016) and by assignee (spec 0017), 20 a page; `unit: null` manages none and gets nothing.
  * `hasAnyInUnit` says whether any row is there before the filter; `assignees` are the choices it answers with.
  * An assignee filter keeps the rows whose assignee has the chosen person's name, or none for "unassigned".
+ * Rows carry only a name, so two people of the same name get each other's rows here (the real server matches
+ * by id): a test that filters by one of them needs rows only one of them has (review 0017 round 1, I-1).
  */
 export function unitPageBody(
   rows: UnitRequestSummary[],
