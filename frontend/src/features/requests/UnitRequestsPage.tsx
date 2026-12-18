@@ -63,6 +63,12 @@ export function UnitRequestsPage() {
     filters.assignee !== '' &&
     filters.assignee !== UNASSIGNED &&
     !answered.assignees.some((choice) => choice.id.toLowerCase() === filters.assignee);
+  // While "Tümü" loads, the screen keeps the person's empty answer as its placeholder: the skeleton stays until
+  // the first real answer or an error (review 0017 round 1, M-1).
+  const [dropping, setDropping] = useState(false);
+  if (unknownAssignee && !dropping) setDropping(true);
+  if (dropping && (requests.isError || (answered !== undefined && !unknownAssignee)))
+    setDropping(false);
   useEffect(() => {
     if (unknownAssignee) chooseAssignee('');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the answer says the person is unknown
@@ -92,7 +98,7 @@ export function UnitRequestsPage() {
         />
       ) : null}
 
-      {requests.isPending || pastTheEnd || unknownAssignee ? (
+      {requests.isPending || pastTheEnd || unknownAssignee || dropping ? (
         <div role="status" aria-label={tr.requests.unit.loading} className="flex flex-col gap-2">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />

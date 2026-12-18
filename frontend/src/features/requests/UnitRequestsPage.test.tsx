@@ -812,6 +812,10 @@ describe('UnitRequestsPage assignee filter (spec 0017)', () => {
     });
 
     await waitFor(() => expect(router.state.location.search).toBe('?ara=titr'));
+    // the screen is checked once "Tümü" is asked for and held: the person's empty answer, kept on screen
+    // meanwhile, is never shown as "no match" (review 0017 round 1, M-1)
+    await waitFor(() => expect(asked).toHaveLength(2));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(screen.getByRole('status', { name: 'Birim talepleri yükleniyor' })).toBeInTheDocument();
     expect(screen.queryByText('Aramanızla eşleşen talep yok')).not.toBeInTheDocument();
     expect(screen.queryByText('0 talep bulundu')).not.toBeInTheDocument();
