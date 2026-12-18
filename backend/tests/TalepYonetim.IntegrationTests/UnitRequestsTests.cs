@@ -106,7 +106,10 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
         using var client = host.CreateHttpsClient();
         var scene = await UnitScene.CreateAsync(host, client);
 
-        foreach (var token in new[] { scene.Requester.Token, scene.Ayse.Token })
+        // the unit's staff open it since spec 0018 (R-2): StaffView_* below
+        var (_, departmentManager) = await RequestApi.SignedInNamedAsync(
+            host, client, "Deniz Müdür", "deniz@test.local", UserAdminApi.Accounting, "DepartmentManager");
+        foreach (var token in new[] { scene.Requester.Token, departmentManager })
         {
             using var response = await RequestApi.GetAsync(client, token, RequestApi.UnitPath);
             response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -450,10 +453,9 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
         var scene = await UnitScene.CreateAsync(host, client);
         var (_, departmentManager) = await RequestApi.SignedInNamedAsync(
             host, client, "Deniz Müdür", "deniz@test.local", UserAdminApi.Accounting, "DepartmentManager");
-        var (_, systemStaff) = await RequestApi.SignedInNamedAsync(
-            host, client, "Sena Sistem", "sena@test.local", RequestApi.ItSystem, "SystemStaff");
 
-        foreach (var token in new[] { scene.Requester.Token, departmentManager, scene.Ayse.Token, systemStaff })
+        // the unit's staff open it since spec 0018 (R-2): StaffView_* below
+        foreach (var token in new[] { scene.Requester.Token, departmentManager })
         {
             using var response = await RequestApi.GetAsync(
                 client, token, RequestApi.UnitPath + Query(status: "forwardedToUnit", search: "Yazıcı"));
@@ -803,10 +805,11 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
         await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
         using var client = host.CreateHttpsClient();
         var scene = await UnitScene.CreateAsync(host, client);
-        var (_, systemStaff) = await RequestApi.SignedInNamedAsync(
-            host, client, "Sena Sistem", "sena@test.local", RequestApi.ItSystem, "SystemStaff");
+        var (_, departmentManager) = await RequestApi.SignedInNamedAsync(
+            host, client, "Deniz Müdür", "deniz@test.local", UserAdminApi.Accounting, "DepartmentManager");
 
-        foreach (var token in new[] { scene.Requester.Token, scene.Ayse.Token, systemStaff })
+        // the unit's staff open it since spec 0018 (R-2): StaffView_* below
+        foreach (var token in new[] { scene.Requester.Token, departmentManager })
         {
             foreach (var assignee in new[] { "unassigned", scene.Ayse.Id.ToString(), "bozuk" })
             {

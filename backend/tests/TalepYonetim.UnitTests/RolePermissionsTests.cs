@@ -11,8 +11,8 @@ public sealed class RolePermissionsTests
     {
         { Roles.Requester, [] },
         { Roles.DepartmentManager, [Permissions.ApprovalsView] },
-        { Roles.SoftwareStaff, [Permissions.AssignmentsViewOwn] },
-        { Roles.SystemStaff, [Permissions.AssignmentsViewOwn] },
+        { Roles.SoftwareStaff, [Permissions.RequestsViewUnit, Permissions.AssignmentsViewOwn] }, // spec 0018, R-2
+        { Roles.SystemStaff, [Permissions.RequestsViewUnit, Permissions.AssignmentsViewOwn] },
         {
             Roles.ItUnitManager,
             [Permissions.ApprovalsView, Permissions.RequestsViewUnit, Permissions.AssignmentsViewOwn, Permissions.RequestsViewAll, Permissions.ReportsView]
@@ -44,7 +44,7 @@ public sealed class RolePermissionsTests
     {
         var permissions = RolePermissions.For([Roles.SoftwareStaff, Roles.DepartmentManager]);
 
-        permissions.ShouldBe([Permissions.ApprovalsView, Permissions.AssignmentsViewOwn]);
+        permissions.ShouldBe([Permissions.ApprovalsView, Permissions.RequestsViewUnit, Permissions.AssignmentsViewOwn]);
     }
 
     [Fact]
