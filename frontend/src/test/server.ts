@@ -355,6 +355,7 @@ export function unitPageBody(
     unit,
     hasAnyInUnit: all.length > 0,
     assignees: choices,
+    scope: unit === null ? null : 'managed',
   };
 }
 

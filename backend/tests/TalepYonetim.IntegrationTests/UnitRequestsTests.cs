@@ -1,13 +1,17 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
+using TalepYonetim.Identity.Infrastructure;
 
 namespace TalepYonetim.IntegrationTests;
 
 /// <summary>
 /// Spec 0010, AC-1 / AC-2 (R-1, R-3): "Birim Talepleri" — the managed unit's requests, and who gets none.
-/// Spec 0016: its status filter and search. Spec 0017: its assignee filter and choices.
+/// Spec 0016: its status filter and search. Spec 0017: its assignee filter and choices. Spec 0018: the staff's
+/// forwarded view (R-2…R-4, R-6; StaffView_* and the role tests below).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
@@ -865,6 +869,280 @@ public sealed class UnitRequestsTests(PostgresFixture postgres) : IClassFixture<
             using var response = await RequestApi.GetAsync(client, scene.Manager.Token, RequestApi.UnitPath + "?assignee=" + value);
             response.StatusCode.ShouldBe(HttpStatusCode.OK, value);
         }
+    }
+
+    [Fact]
+    public async Task Staff_SeeOnlyTheirUnitsForwardedUnassignedRequests()
+    {
+        // spec 0018, AC-1: the unit's forwarded, unassigned requests, newest first; nothing else of the unit or the other
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var (_, systemStaff) = await RequestApi.SignedInNamedAsync(
+            host, client, "Sena Sistem", "sena@test.local", RequestApi.ItSystem, "SystemStaff");
+        var older = await UnitRequestAsync(client, connectionString, scene, "Bekleyen eski");
+        var assigned = await UnitRequestAsync(client, connectionString, scene, "Atanmış");
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, assigned, scene.Bora.Id)).EnsureSuccessStatusCode();
+        var inProgress = await AssignedRequestAsync(client, connectionString, scene, "İşlemde", scene.Ayse.Id, "InProgress");
+        var completed = await AssignedRequestAsync(client, connectionString, scene, "Tamamlanmış", scene.Ayse.Id, "Completed");
+        var system = await RequestApi.CreateSystemAsync(client, scene.Requester.Token);
+        var newer = await UnitRequestAsync(client, connectionString, scene, "Bekleyen yeni");
+
+        foreach (var token in new[] { scene.Ayse.Token, scene.Bora.Token })
+        {
+            using var page = await PageAsync(client, token, "");
+            page.RootElement.GetProperty("scope").GetString().ShouldBe("forwarded");
+            page.RootElement.GetProperty("unit").ValueKind.ShouldBe(JsonValueKind.Null);
+            RequestApi.NumbersOf(page).ShouldBe([newer, older]);
+            page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(2);
+            page.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeTrue();
+            page.RootElement.GetProperty("assignees").GetArrayLength().ShouldBe(0);
+            page.RootElement.GetProperty("items")[0].GetProperty("assigneeName").ValueKind.ShouldBe(JsonValueKind.Null);
+        }
+
+        using var systems = await PageAsync(client, systemStaff, "");
+        RequestApi.NumbersOf(systems).ShouldBe([system]);
+
+        using var managed = await PageAsync(client, scene.Manager.Token, "");
+        managed.RootElement.GetProperty("scope").GetString().ShouldBe("managed");
+        RequestApi.NumbersOf(managed).ShouldBe([newer, completed, inProgress, assigned, older]);
+    }
+
+    [Fact]
+    public async Task Staff_Paging21()
+    {
+        // spec 0018, AC-1: 20 a page; one assigned leaves exactly 20 and no second page
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var oldest = await RequestApi.CreateAsync(client, scene.Requester.Token, "En eski");
+        for (var i = 0; i < 20; i++)
+        {
+            await RequestApi.CreateAsync(client, scene.Requester.Token, $"Talep {i}");
+        }
+
+        using var first = await PageAsync(client, scene.Ayse.Token, "");
+        using var second = await PageAsync(client, scene.Ayse.Token, "?page=2");
+        first.RootElement.GetProperty("items").GetArrayLength().ShouldBe(20);
+        first.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(21);
+        RequestApi.NumbersOf(second).ShouldBe([oldest]);
+
+        (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, oldest, scene.Bora.Id)).EnsureSuccessStatusCode();
+        using var twenty = await PageAsync(client, scene.Ayse.Token, "");
+        using var none = await PageAsync(client, scene.Ayse.Token, "?page=2");
+        twenty.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(20);
+        none.RootElement.GetProperty("items").GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Staff_SearchApplies_StatusAndAssigneeIgnored()
+    {
+        // spec 0018, AC-2 / AC-6 (G3): the search narrows as in 0016; a status or an assignee changes nothing
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var printer = await UnitRequestAsync(client, connectionString, scene, "Yazıcı İSTANBUL");
+        var screen = await UnitRequestAsync(client, connectionString, scene, "Ekran titriyor");
+
+        using (var byTitle = await PageAsync(client, scene.Ayse.Token, Query(search: "  istanbul ")))
+        {
+            RequestApi.NumbersOf(byTitle).ShouldBe([printer]);
+            byTitle.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(1);
+        }
+
+        using (var byNumber = await PageAsync(client, scene.Ayse.Token, Query(search: screen[^6..])))
+        {
+            RequestApi.NumbersOf(byNumber).ShouldBe([screen]);
+        }
+
+        var unfiltered = await RawPageAsync(client, scene.Ayse.Token, "");
+        foreach (var (api, _) in AllStatusNames)
+        {
+            (await RawPageAsync(client, scene.Ayse.Token, Query(status: api))).ShouldBe(unfiltered, api);
+        }
+
+        foreach (var assignee in new[] { "unassigned", scene.Ayse.Id.ToString(), scene.Bora.Id.ToString() })
+        {
+            (await RawPageAsync(client, scene.Ayse.Token, Query(assignee: assignee))).ShouldBe(unfiltered, assignee);
+        }
+
+        // validated the same way: a malformed value is still a field error (plan 0018, Risk 5)
+        foreach (var query in new[] { Query(status: "unknown"), Query(assignee: "bozuk"), Query(search: new string('a', 101)) })
+        {
+            using var invalid = await RequestApi.GetAsync(client, scene.Ayse.Token, RequestApi.UnitPath + query);
+            invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest, query);
+        }
+    }
+
+    [Fact]
+    public async Task Staff_NothingForwarded_HasAnyInUnitFalse()
+    {
+        // spec 0018, AC-3: "nothing waits" and "no match" differ by whether anything waits at all
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+
+        using (var empty = await PageAsync(client, scene.Ayse.Token, ""))
+        {
+            empty.RootElement.GetProperty("scope").GetString().ShouldBe("forwarded");
+            empty.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeFalse();
+        }
+
+        // the unit's requests that do not wait (assigned, in progress) do not count
+        await AssignedRequestAsync(client, connectionString, scene, "Atanmış", scene.Bora.Id);
+        await UnitRequestAsync(client, connectionString, scene, "İşlemde", "InProgress");
+        using (var stillEmpty = await PageAsync(client, scene.Ayse.Token, Query(search: "Atanmış")))
+        {
+            stillEmpty.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeFalse();
+        }
+
+        await UnitRequestAsync(client, connectionString, scene, "Bekleyen");
+        using var noMatch = await PageAsync(client, scene.Ayse.Token, Query(search: "yok böyle bir şey"));
+        noMatch.RootElement.GetProperty("hasAnyInUnit").GetBoolean().ShouldBeTrue();
+        noMatch.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Staff_OtherUnitAndOutOfScope_NeverReturned()
+    {
+        // spec 0018, AC-6: no search, status or assignee reaches a request outside the view, and its number or title
+        // answers like a term that matches nothing
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var hidden = new[]
+        {
+            await RequestApi.CreateSystemAsync(client, scene.Requester.Token, "Sunucu gizli"),
+            await AssignedRequestAsync(client, connectionString, scene, "Atanmış gizli", scene.Bora.Id),
+            await UnitRequestAsync(client, connectionString, scene, "Durum gizli", "Cancelled"),
+        };
+        var titles = new[] { "Sunucu gizli", "Atanmış gizli", "Durum gizli" };
+
+        var nothing = await RawPageAsync(client, scene.Ayse.Token, Query(search: "hiçbir talepte geçmeyen"));
+        foreach (var term in hidden.Concat(titles))
+        {
+            (await RawPageAsync(client, scene.Ayse.Token, Query(search: term))).ShouldBe(nothing, term);
+        }
+
+        foreach (var (api, _) in AllStatusNames)
+        {
+            foreach (var assignee in new[] { null, "unassigned", scene.Bora.Id.ToString() })
+            {
+                using var page = await PageAsync(client, scene.Ayse.Token, Query(status: api, assignee: assignee));
+                RequestApi.NumbersOf(page).ShouldBeEmpty();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DualStaff_SeeBothUnits()
+    {
+        // spec 0018, AC-8 (G4): staff of both units see both units' forwarded requests in one list
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var (_, both) = await RequestApi.SignedInNamedAsync(
+            host, client, "Çift Rol", "cift@test.local", RequestApi.ItSystem, "SoftwareStaff", "SystemStaff");
+        var software = await UnitRequestAsync(client, connectionString, scene, "Yazılım bekleyen");
+        var system = await RequestApi.CreateSystemAsync(client, scene.Requester.Token);
+
+        using var page = await PageAsync(client, both, "");
+        page.RootElement.GetProperty("scope").GetString().ShouldBe("forwarded");
+        RequestApi.NumbersOf(page).ShouldBe([system, software]);
+    }
+
+    [Fact]
+    public async Task ManagerAndStaff_KeepManagerView()
+    {
+        // spec 0018, AC-8 (G5): a manager who is also the other unit's staff keeps the manager's view; the other unit's
+        // forwarded request is not listed, its detail is theirs to see
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var (_, managerAndStaff) = await RequestApi.SignedInNamedAsync(
+            host, client, "Yönetici Personel", "yp@test.local", RequestApi.ItSoftware, "ItUnitManager", "SystemStaff");
+        var assigned = await AssignedRequestAsync(client, connectionString, scene, "Atanmış", scene.Bora.Id);
+        var system = await RequestApi.CreateSystemAsync(client, scene.Requester.Token);
+
+        using var page = await PageAsync(client, managerAndStaff, "");
+        page.RootElement.GetProperty("scope").GetString().ShouldBe("managed");
+        page.RootElement.GetProperty("unit").GetString().ShouldBe("software");
+        RequestApi.NumbersOf(page).ShouldBe([assigned]);
+        (await RequestApi.GetAsync(client, managerAndStaff, $"{RequestApi.RequestsPath}/{system}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Admin_StillNoUnit()
+    {
+        // spec 0018, AC-8: neither manager nor staff of a unit — no view, as in spec 0010 AC-2
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        await RequestApi.CreateAsync(client, scene.Requester.Token);
+        var (_, outside) = await RequestApi.SignedInNamedAsync(host, client, "Finans Yöneticisi", "finans@test.local", UserAdminApi.Finance, "ItUnitManager");
+        var (_, admin) = await UserAdminApi.SignedInAdminAsync(host, client);
+
+        foreach (var token in new[] { outside, admin })
+        {
+            using var page = await PageAsync(client, token, "");
+            page.RootElement.GetProperty("scope").ValueKind.ShouldBe(JsonValueKind.Null);
+            page.RootElement.GetProperty("unit").ValueKind.ShouldBe(JsonValueKind.Null);
+            RequestApi.NumbersOf(page).ShouldBeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task Staff_Deactivated_Or_RoleRemoved_ListEmpty()
+    {
+        // spec 0018, AC-7 (G6): the still valid session opens the screen and lists nothing
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        await UnitRequestAsync(client, connectionString, scene, "Bekleyen");
+
+        await RequestApi.RemoveRoleAsync(host, scene.Ayse.Id, "SoftwareStaff");
+        await UserAdminApi.SetActiveDirectlyAsync(host, scene.Bora.Id, isActive: false);
+
+        foreach (var token in new[] { scene.Ayse.Token, scene.Bora.Token })
+        {
+            using var page = await PageAsync(client, token, "");
+            page.RootElement.GetProperty("scope").ValueKind.ShouldBe(JsonValueKind.Null);
+            RequestApi.NumbersOf(page).ShouldBeEmpty();
+            page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        }
+    }
+
+    [Fact]
+    public async Task Staff_RoleGranted_ListAfterNewSession()
+    {
+        // spec 0018, AC-7: the role given later opens the screen with the next session
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var waiting = await UnitRequestAsync(client, connectionString, scene, "Bekleyen");
+        var (deniz, before) = await RequestApi.SignedInNamedAsync(
+            host, client, "Deniz Yeni", "deniz@test.local", RequestApi.ItSoftware, "Requester");
+        (await RequestApi.GetAsync(client, before, RequestApi.UnitPath)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var user = await users.FindByIdAsync(deniz.ToString());
+            user.ShouldNotBeNull();
+            (await users.AddToRoleAsync(user, "SoftwareStaff")).Succeeded.ShouldBeTrue();
+        }
+
+        var (after, _) = await AuthClient.SignInAsync(client, "deniz@test.local");
+        using var page = await PageAsync(client, after, "");
+        RequestApi.NumbersOf(page).ShouldBe([waiting]);
     }
 
     private static readonly (string Api, string Stored)[] AllStatusNames =
