@@ -707,6 +707,81 @@ describe('UnitRequestsPage assignee filter (spec 0017)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('AC-5: back from the detail, the list is read again with the same assignee, status and search; a request assigned to someone else there leaves the person’s list', async () => {
+    // review 0017 round 1, M-2
+    const rows = [
+      assigned(4, 'Yazıcı kağıt sıkıştı', 'Bora Kaya'),
+      assigned(3, 'Monitör titriyor', 'Bora Kaya'),
+      assigned(2, 'Fare imleci titriyor', 'Bora Kaya'),
+      assigned(1, 'Ekran titriyor', 'Çağla Er'),
+    ];
+    const asked: URLSearchParams[] = [];
+    let detail: RequestDetail = requestDetail({
+      number: 'TLP-2026-000002',
+      status: 'assigned',
+      canAssign: true,
+      assignee: { id: BORA, name: 'Bora Kaya' },
+    });
+    server.use(
+      unitRequestsResponse(
+        () => rows,
+        'software',
+        asked,
+        () => staff,
+      ),
+      http.get(requestUrl, () => HttpResponse.json(detail)),
+      http.get(assignableStaffUrl, () =>
+        HttpResponse.json([{ id: CAGLA, name: 'Çağla Er', email: 'cagla@test.local' }]),
+      ),
+      http.post(assignmentUrl, () => {
+        rows[2] = { ...rows[2]!, assigneeName: 'Çağla Er' };
+        detail = {
+          ...detail,
+          version: detail.version + 1,
+          assignee: { id: CAGLA, name: 'Çağla Er' },
+        };
+        return HttpResponse.json(detail);
+      }),
+    );
+    const { user, router } = renderApp('/birim-talepleri', { user: manager });
+    await screen.findByText('4 talep bulundu');
+    await user.selectOptions(assigneeSelect(), 'Bora Kaya');
+    await screen.findByText('3 talep bulundu');
+    await user.selectOptions(statusSelect(), 'assigned');
+    await user.type(searchBox(), 'TİTR');
+    await screen.findByText('2 talep bulundu');
+    expect(shownNumbers()).toEqual(['TLP-2026-000003', 'TLP-2026-000002']);
+
+    await user.click(screen.getByRole('link', { name: 'TLP-2026-000002' }));
+    const assignment = await screen.findByRole('region', { name: 'Atama' });
+    await user.selectOptions(
+      await within(assignment).findByRole('combobox', { name: 'Personel' }),
+      CAGLA,
+    );
+    await user.click(within(assignment).getByRole('button', { name: 'Yeniden ata' }));
+    await screen.findByText('Talep atandı');
+
+    await act(() => router.navigate(-1));
+
+    expect(await screen.findByText('1 talep bulundu')).toBeInTheDocument();
+    expect(shownNumbers()).toEqual(['TLP-2026-000003']);
+    expect(assigneeSelect()).toHaveValue(BORA);
+    expect(statusSelect()).toHaveValue('assigned');
+    expect(searchBox()).toHaveValue('TİTR');
+    expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({
+      atanan: BORA,
+      durum: 'assigned',
+      ara: 'TİTR',
+    });
+    expect(lastAsked(asked)).toEqual({
+      page: '1',
+      status: 'assigned',
+      search: 'TİTR',
+      assignee: BORA,
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('AC-4: the assignee, the status and the search apply together; without a match, "Filtreleri temizle" clears all three', async () => {
     const asked: URLSearchParams[] = [];
     server.use(
