@@ -2,7 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
-import { requestDetail, requestNotFoundProblem, requestUrl, server } from '@/test/server';
+import { requestDetail, requestNotFoundProblem, requestUrl, server, userWith } from '@/test/server';
 
 const path = '/talepler/TLP-2026-000001';
 
@@ -221,5 +221,28 @@ describe('RequestDetailPage, assignment (spec 0010)', () => {
     expect(lines[1]).toHaveTextContent('Yorum eklendi');
     expect(lines[1]).toHaveTextContent('Rana Talep · 01.12.2026 12:00 · Atandı');
     expect(lines[2]).toHaveTextContent('Dahili not eklendi');
+  });
+});
+
+describe('RequestDetailPage for the unit staff (spec 0018)', () => {
+  it('AC-4: staff on a forwarded request see no Atama or İşlem part', async () => {
+    // what the server answers the unit's staff for a forwarded, unassigned request (R-5)
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(requestDetail({ canWriteInternalNote: true, canComment: true })),
+      ),
+    );
+    renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Yorumlar' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Dahili not (yalnızca BT rolleri görür)' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Atama' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ata' })).not.toBeInTheDocument();
   });
 });

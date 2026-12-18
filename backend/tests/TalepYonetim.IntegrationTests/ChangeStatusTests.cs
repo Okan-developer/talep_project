@@ -194,6 +194,28 @@ public sealed class ChangeStatusTests(PostgresFixture postgres) : IClassFixture<
     }
 
     [Fact]
+    public async Task Staff_CannotStartForwarded()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
+        var version = await RequestApi.VersionOfAsync(client, scene.Ayse.Token, number); // sees it (spec 0018, R-1)
+        var before = await RequestApi.FootprintAsync(connectionString, number);
+
+        // sees the forwarded request, is not its assignee: 403 (spec 0018, R-5; BR-12)
+        foreach (var status in new[] { "inProgress", "completed" })
+        {
+            using var forbidden = await RequestApi.ChangeStatusAsync(client, scene.Ayse.Token, number, status, version);
+            forbidden.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await UserAdminApi.CodeOf(forbidden)).ShouldBe("status_change_not_allowed");
+        }
+
+        (await RequestApi.FootprintAsync(connectionString, number)).ShouldBe(before);
+    }
+
+    [Fact]
     public async Task TheFormerAssignee_AndAnAssigneeWhoLostTheStaffRole_GetNotFound()
     {
         var connectionString = await postgres.CreateDatabaseAsync();

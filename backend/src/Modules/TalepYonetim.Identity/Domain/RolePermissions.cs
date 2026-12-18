@@ -12,8 +12,9 @@ public static class RolePermissions
     {
         [Roles.Requester] = [],
         [Roles.DepartmentManager] = [Permissions.ApprovalsView],
-        [Roles.SoftwareStaff] = [Permissions.AssignmentsViewOwn],
-        [Roles.SystemStaff] = [Permissions.AssignmentsViewOwn],
+        // the unit's staff open "Birim Talepleri" for its forwarded, unassigned requests (spec 0018, R-2)
+        [Roles.SoftwareStaff] = [Permissions.RequestsViewUnit, Permissions.AssignmentsViewOwn],
+        [Roles.SystemStaff] = [Permissions.RequestsViewUnit, Permissions.AssignmentsViewOwn],
         [Roles.ItUnitManager] =
         [
             Permissions.ApprovalsView, Permissions.RequestsViewUnit, Permissions.AssignmentsViewOwn,

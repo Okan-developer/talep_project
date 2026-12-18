@@ -687,7 +687,10 @@ export interface components {
             unit: null | components["schemas"]["ItUnit"];
             hasAnyInUnit: boolean;
             assignees: components["schemas"]["UnitAssigneeChoiceView"][];
+            scope: null | components["schemas"]["UnitRequestsScope"];
         };
+        /** @enum {unknown} */
+        UnitRequestsScope: "managed" | "forwarded" | null;
         UnitRequestSummaryView: {
             number: string;
             title: string;

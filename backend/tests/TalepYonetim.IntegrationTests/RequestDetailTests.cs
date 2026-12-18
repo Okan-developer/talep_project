@@ -48,7 +48,8 @@ public sealed class RequestDetailTests(PostgresFixture postgres) : IClassFixture
         using var client = host.CreateHttpsClient();
         var (_, owner) = await RequestApi.SignedInUserAsync(host, client, "sahibi@test.local");
         var (_, other) = await RequestApi.SignedInUserAsync(host, client, "diger@test.local", role);
-        var number = await RequestApi.CreateAsync(client, owner);
+        // BT Yazılım's staff see its forwarded, unassigned requests (spec 0018, R-1): theirs is the other unit's
+        var number = role == "SoftwareStaff" ? await RequestApi.CreateSystemAsync(client, owner) : await RequestApi.CreateAsync(client, owner);
 
         var someoneElses = await NotFoundBodyAsync(client, other, number);
         var missing = await NotFoundBodyAsync(client, other, "TLP-2026-999999");
