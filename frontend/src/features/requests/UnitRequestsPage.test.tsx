@@ -906,6 +906,40 @@ describe('UnitRequestsPage assignee filter (spec 0017)', () => {
     ]);
   });
 
+  it('AC-5 / AC-9: when "Tümü" fails while a person who is not a choice drops, the Turkish error and retry show, never an endless loading', async () => {
+    // review 0017 round 2, L-1
+    let fail = true;
+    const asked: URLSearchParams[] = [];
+    server.use(
+      heldResponse(
+        work,
+        (query) => (query.has('assignee') || !fail ? undefined : 'fail'),
+        () => staff,
+        asked,
+      ),
+    );
+    const { user, router } = renderApp(`/birim-talepleri?atanan=${STRANGER}`, { user: manager });
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Birim talepleri alınamadı. Sunucuya şu anda ulaşılamıyor.');
+    expect(
+      screen.queryByRole('status', { name: 'Birim talepleri yükleniyor' }),
+    ).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    expect(assigneeSelect()).toHaveValue('');
+
+    fail = false;
+    await user.click(within(alert).getByRole('button', { name: 'Tekrar dene' }));
+
+    expect(await screen.findByText('6 talep bulundu')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(asked.map((q) => Object.fromEntries(q))).toEqual([
+      { page: '1', assignee: STRANGER },
+      { page: '1' },
+      { page: '1' },
+    ]);
+  });
+
   it('AC-5: a person who is a choice again is kept when chosen, even though an older answer kept from before said they were not', async () => {
     // review 0017 round 1, L-1: only a fresh answer decides that a person is not a choice
     let choices = staff.filter((c) => c.id !== BORA);
