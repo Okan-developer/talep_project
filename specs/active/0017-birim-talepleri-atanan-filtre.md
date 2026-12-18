@@ -1,6 +1,6 @@
 # Spec 0017 — Birim Talepleri'nde atanan kişiye göre süzme
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0017-plan.md`
 - Self-critique: done (G1–G4, 2026-12-18, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-18)
