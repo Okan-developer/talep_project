@@ -24,16 +24,18 @@ type Paged = { page: number; pageSize: number; totalCount: number };
  * Spec 0009 (Taleplerim) and spec 0013 (Bana Atanan İşler): a request list's status filter and search, its page,
  * and where the focus goes. The status and the search live in the address (R-5); the page number does not
  * (spec 0004, G3) and goes back to 1 whenever they change (R-4). `useList` loads one page for the filters; it is
- * called on every render, as a hook.
+ * called on every render, as a hook. Spec 0017: `withAssignee` adds Birim Talepleri's assignee, which behaves
+ * like the status; without it an assignee in the address is ignored.
  */
 export function useListFilters<T extends Paged>(
   options: readonly RequestStatus[],
   useList: (query: ListFilters & { page: number }) => UseQueryResult<T>,
+  withAssignee = false,
 ) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const filters = readFilters(params, options);
-  const filterKey = `${filters.status}\n${filters.search}`;
+  const filters = readFilters(params, options, withAssignee);
+  const filterKey = `${filters.status}\n${filters.search}\n${filters.assignee}`;
 
   // The page belongs to one set of filters: other filters start again from page 1 (R-4; plan 0009, Risk 8).
   // The page is reset, not only ignored, so filters used before do not bring their old page back
@@ -114,11 +116,13 @@ export function useListFilters<T extends Paged>(
 
   const chooseStatus = (status: ListFilters['status']) => applyFilters({ status });
 
+  const chooseAssignee = (assignee: string) => applyFilters({ assignee });
+
   const clearFilters = () => {
     focusListWhenLoaded.current = true;
     clearTimeout(searchTimer.current);
     setTerm('');
-    applyFilters({ status: '', search: '' });
+    applyFilters({ status: '', search: '', ...(withAssignee ? { assignee: '' } : {}) });
   };
 
   // A page button can disappear on the new page; the focus moves to the list instead of falling to the
@@ -168,6 +172,7 @@ export function useListFilters<T extends Paged>(
     setTerm,
     submitSearch,
     chooseStatus,
+    chooseAssignee,
     clearFilters,
     changePage,
     pastTheEnd,

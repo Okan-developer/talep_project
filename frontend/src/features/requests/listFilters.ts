@@ -36,12 +36,33 @@ export const SEARCH_DELAY_MS = 300;
 /** The address keys (spec 0009, R-5). The page is not one of them (spec 0004, R-7). */
 export const STATUS_PARAM = 'durum';
 export const SEARCH_PARAM = 'ara';
+/** Spec 0017, R-6: Birim Talepleri's assignee; the other lists have none and leave it alone. */
+export const ASSIGNEE_PARAM = 'atanan';
+
+/** Spec 0017, R-2: the "Atanmamış" choice, as the address and the API write it. */
+export const UNASSIGNED = 'unassigned';
+
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ListFilters {
   /** `''` is "Tümü". */
   status: RequestStatus | '';
   /** Trimmed, at most {@link SEARCH_MAX} characters; `''` is no search. */
   search: string;
+  /**
+   * Spec 0017: `''` is "Tümü", {@link UNASSIGNED} "Atanmamış", otherwise a user id in lower case. Always `''` on
+   * a list without the assignee choice.
+   */
+  assignee: string;
+}
+
+/**
+ * Spec 0017, R-6 / R-8: the assignee an address holds, as the API takes it; anything malformed is "Tümü" without
+ * an error, and never sent. Whether a well-formed id is one of the choices only the answer can tell.
+ */
+export function readAssignee(value: string | null): string {
+  if (value === UNASSIGNED) return UNASSIGNED;
+  return value !== null && USER_ID.test(value) ? value.toLowerCase() : '';
 }
 
 /**
@@ -60,6 +81,7 @@ export function normalizeSearch(value: string): string {
 export function readFilters(
   params: URLSearchParams,
   options: readonly RequestStatus[] = statusOptions,
+  withAssignee = false,
 ): ListFilters {
   const status = params.get(STATUS_PARAM);
   return {
@@ -68,6 +90,7 @@ export function readFilters(
         ? (status as RequestStatus)
         : '',
     search: normalizeSearch(params.get(SEARCH_PARAM) ?? ''),
+    assignee: withAssignee ? readAssignee(params.get(ASSIGNEE_PARAM)) : '',
   };
 }
 
@@ -83,5 +106,6 @@ export function withFilters(
   };
   if (changes.status !== undefined) set(STATUS_PARAM, changes.status);
   if (changes.search !== undefined) set(SEARCH_PARAM, normalizeSearch(changes.search));
+  if (changes.assignee !== undefined) set(ASSIGNEE_PARAM, changes.assignee);
   return next;
 }

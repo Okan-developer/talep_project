@@ -669,6 +669,13 @@ export interface components {
             /** Format: int32 */
             departmentCount: null | number;
         };
+        UnitAssigneeChoiceView: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            email: string;
+            canAssign: boolean;
+        };
         UnitRequestPageView: {
             items: components["schemas"]["UnitRequestSummaryView"][];
             /** Format: int32 */
@@ -679,6 +686,7 @@ export interface components {
             totalCount: number;
             unit: null | components["schemas"]["ItUnit"];
             hasAnyInUnit: boolean;
+            assignees: components["schemas"]["UnitAssigneeChoiceView"][];
         };
         UnitRequestSummaryView: {
             number: string;
@@ -1245,6 +1253,7 @@ export interface operations {
                 page?: number;
                 status?: string;
                 search?: string;
+                assignee?: string;
             };
             header?: never;
             path?: never;

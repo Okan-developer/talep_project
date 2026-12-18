@@ -1,5 +1,5 @@
 import { LoaderCircle, SearchX } from 'lucide-react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { tr } from '@/shared/i18n/tr';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -11,7 +11,8 @@ const texts = tr.requests.filters;
 
 /**
  * Spec 0009 and spec 0013: the search box and the status choice of a request list, each with a visible label
- * (Accessibility). `idPrefix` keeps the ids apart between lists.
+ * (Accessibility). `idPrefix` keeps the ids apart between lists. Spec 0017: `assignee` is a third field, after the
+ * status (Birim Talepleri only).
  */
 export function ListFilterBar({
   idPrefix,
@@ -21,6 +22,7 @@ export function ListFilterBar({
   onTermChange,
   onSubmit,
   onStatusChange,
+  assignee,
 }: {
   idPrefix: string;
   options: readonly RequestStatus[];
@@ -29,9 +31,13 @@ export function ListFilterBar({
   onTermChange: (term: string) => void;
   onSubmit: (event: FormEvent) => void;
   onStatusChange: (status: ListFilters['status']) => void;
+  assignee?: ReactNode;
 }) {
   return (
-    <section aria-label={texts.filters} className="grid gap-3 sm:grid-cols-2">
+    <section
+      aria-label={texts.filters}
+      className={assignee ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-2'}
+    >
       <form role="search" onSubmit={onSubmit} className="flex flex-col gap-1.5">
         <label htmlFor={`${idPrefix}-search`} className="text-sm font-medium">
           {texts.search}
@@ -62,6 +68,7 @@ export function ListFilterBar({
           ))}
         </Select>
       </div>
+      {assignee}
     </section>
   );
 }
