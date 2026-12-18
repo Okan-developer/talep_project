@@ -136,3 +136,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   personelin işlerini ya da kimseye verilmemiş talepleri ayrı göremez — Source: spec 0016, netleştirme S1 —
   Severity: Info — Recommendation: durum filtresinin yanına atanan seçimi ("Tümü", "Atanmamış", birimin
   personeli); görünürlük 0016 R-6 ile aynı — Deferred by: Okan Özkan, 2026-12-17, spec 0016 kapsamı dışında
+- **B-39** — frontend-test bir `--fast` koşusunda bir kez kırmızı oldu, çıktı kaydedilmedi; düşen test bilinmiyor,
+  14 koşuda yeniden üretilemedi (ara sıra düşen bir test olabilir) — Source: spec 0017, review round 4
+  (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
+  kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
+  Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
