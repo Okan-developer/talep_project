@@ -132,10 +132,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   gizli sekmede 60 sn ilerletip okunmamış sayısı isteklerini sayan bir assert eklemek ve
   `refetchIntervalInBackground: true` kırmasıyla kırmızıya döndüğünü göstermek — Deferred by: Okan Özkan,
   2026-12-15, spec 0015 SHIP; görünür sekmedeki yenileme kanıtlı, hiçbir AC kanıtsız değil
-- **B-36** — Birim Talepleri'nde atanan kişiye göre süzme yok ("atanmamış", "personele göre"); yönetici bir
-  personelin işlerini ya da kimseye verilmemiş talepleri ayrı göremez — Source: spec 0016, netleştirme S1 —
-  Severity: Info — Recommendation: durum filtresinin yanına atanan seçimi ("Tümü", "Atanmamış", birimin
-  personeli); görünürlük 0016 R-6 ile aynı — Deferred by: Okan Özkan, 2026-12-17, spec 0016 kapsamı dışında
 - **B-37** — BT personeli birimine iletilen talebi kendisine alamıyor ("üstlen"); atamayı yalnızca birim
   yöneticisi yapıyor (BR-11) — Source: spec 0018, netleştirme S5 — Severity: Info — Recommendation: personelin
   biriminin "Birime İletildi" talebini kendisine atayabilmesi için ayrı bir spec; BR-11'in değişmesi gerekir,
@@ -144,3 +140,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Yöneticileri bildirim alıyor (0015) — Source: spec 0018, netleştirme S6 — Severity: Info — Recommendation:
   0015'teki "birime iletildi" olayının alıcılarına birimin aktif personelini eklemek — Deferred by: Okan Özkan,
   2026-12-18, spec 0018 kapsamı dışında
+- **B-39** — frontend-test bir `--fast` koşusunda bir kez kırmızı oldu, çıktı kaydedilmedi; düşen test bilinmiyor,
+  14 koşuda yeniden üretilemedi (ara sıra düşen bir test olabilir) — Source: spec 0017, review round 4
+  (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
+  kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
+  Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez

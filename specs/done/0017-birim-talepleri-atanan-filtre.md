@@ -1,6 +1,6 @@
 # Spec 0017 — Birim Talepleri'nde atanan kişiye göre süzme
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0017-plan.md`
 - Self-critique: done (G1–G4, 2026-12-18, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-18)
@@ -117,59 +117,59 @@ güncellenir, ayrı yükleme ya da hata durumu yoktur (G2, G3); seçili kişi se
 - Split: değerlendirildi, gerekmedi — tek kullanıcı yeteneği (listeyi atanana göre süzmek).
 
 ## Acceptance criteria
-- [ ] AC-1 — Birim Talepleri açıldığında atanan "Tümü"dür ve liste 0016'daki gibidir. Seçenekler sırayla
+- [x] AC-1 — Birim Talepleri açıldığında atanan "Tümü"dür ve liste 0016'daki gibidir. Seçenekler sırayla
   "Tümü", "Atanmamış" ve kişilerdir: birimin aktif personeli ve birimin bir talebine şu an atanmış eski
   personel, tek listede Türkçe alfabetik (ör. "Çağla" "Cem"den sonra, "Ömer" "Oya"dan sonra); aynı adlı iki
   kişi e-postalarıyla ayrılır. Bu birimde talebi olmayan öbür birim personeli, birimin hiçbir talebine
   atanmamış pasif kullanıcı ve rolü olmayan kullanıcı listede yoktur; personel rolü de olan yönetici
   listededir. BT Yazılım rolü kaldırılıp yalnızca BT Sistem personeli kalan ve BT Yazılım'da hâlâ talebi olan
   kişi BT Yazılım yöneticisinin listesinde "(artık atanamaz)" notuyla yer alır (G1).
-- [ ] AC-2 — Bir personel seçilince yalnızca şu an ona atanmış birim talepleri, hemen ve 1. sayfadan
+- [x] AC-2 — Bir personel seçilince yalnızca şu an ona atanmış birim talepleri, hemen ve 1. sayfadan
   listelenir; ondan başkasına yeniden atanmış talep listelenmez. "Atanmamış" seçilince yalnızca atanan kişisi
   olmayan talepler listelenir (Birime İletildi'nin yanında, test verisiyle hazırlanan atanmamış başka
   durumdaki talep dahil).
-- [ ] AC-3 — Pasifleşmiş ya da birimin personel rolü kaldırılmış, birimde hâlâ talebi olan kişi listede
+- [x] AC-3 — Pasifleşmiş ya da birimin personel rolü kaldırılmış, birimde hâlâ talebi olan kişi listede
   "(artık atanamaz)" notuyla görünür ve seçilince talepleri listelenir. Bu kişi seçiliyken son talebi detayda
   başka birine atanınca, detaydan dönüşte kişi seçeneklerden çıkmıştır ve seçim hatasız "Tümü"ye döner
   (G2, G4).
-- [ ] AC-4 — Atanan, durum ve arama birlikte uygulanınca yalnızca üçüne de uyan talepler listelenir; sayfada
+- [x] AC-4 — Atanan, durum ve arama birlikte uygulanınca yalnızca üçüne de uyan talepler listelenir; sayfada
   20, en yeni üstte (21 eşleşmede 2. sayfada 1). Eşleşen talep sayısı bütün sayfaların toplamıdır; eşleşme
   yokken "Aramanızla eşleşen talep yok", "0 talep bulundu" ve **Filtreleri temizle** görünür. 2. sayfadayken
   atanan değişirse liste 1. sayfaya döner.
-- [ ] AC-5 — Seçilen atanan adres çubuğundadır: detaydan geri dönen kullanıcı aynı atanan, durum ve aramayı
+- [x] AC-5 — Seçilen atanan adres çubuğundadır: detaydan geri dönen kullanıcı aynı atanan, durum ve aramayı
   görür; detayda başka personele yeniden atanan talep dönüşte önceki personelin listesinde yoktur. Adres yeni
   sekmede aynı süzmeyle açılır. Adreste bozuk değer, öbür birimin personeli ya da var olmayan kişi olan sayfa
   "Tümü" ile hatasız açılır. Menüden Birim Talepleri'ne tıklamak ve **Filtreleri temizle** atananı "Tümü"ye
   döndürür.
-- [ ] AC-6 — Biriminde hiç talep olmayan yönetici atanan seçimini görür ve seçenekler en az "Tümü" ile
+- [x] AC-6 — Biriminde hiç talep olmayan yönetici atanan seçimini görür ve seçenekler en az "Tümü" ile
   "Atanmamış"tır; seçim yapınca "Biriminizde henüz talep yok" görünür. Birimde aktif personel yoksa kişi
   seçeneği yoktur (varsa yalnızca "(artık atanamaz)" notlu kişiler). Yönettiği birim olmayan kullanıcı
   adreste atanan olsa da "Yönettiğiniz bir BT birimi yok" görür; atanan seçimi gösterilmez.
-- [ ] AC-7 — Hiçbir atanan/durum/arama birleşimi öbür birimin talebini döndürmez. Öbür birimin personeliyle
+- [x] AC-7 — Hiçbir atanan/durum/arama birleşimi öbür birimin talebini döndürmez. Öbür birimin personeliyle
   ya da birimle ilgisi olmayan bir kişiyle yapılan doğrudan istek, var olmayan bir kişiyle yapılan istekle
   aynı boş sonucu verir; yöneticinin öbür birimde açtığı kendi talebi de hiçbir birleşimde gelmez. Departmanı
   BT Yazılım'dan BT Sistem'e geçen yönetici sonraki isteğinde BT Yazılım personelini seçeneklerde, taleplerini
   listede görmez. Yönettiği birim olmayan kullanıcı filtreli doğrudan istekte talep ve seçenek almaz;
   `requests.view_unit` izni olmayan roller filtreli istekte ve seçenek isteğinde 403 alır.
-- [ ] AC-8 — Doğrudan istekte biçimi bozuk atanan değeri Türkçe doğrulama hatasıyla reddedilir; "Atanmamış"
+- [x] AC-8 — Doğrudan istekte biçimi bozuk atanan değeri Türkçe doğrulama hatasıyla reddedilir; "Atanmamış"
   değeri ve geçerli biçimdeki her kişi değeri kabul edilir.
-- [ ] AC-9 — Atanan değişince önceki liste ve seçenekler yükleniyor göstergesiyle görünür kalır; yükleme
+- [x] AC-9 — Atanan değişince önceki liste ve seçenekler yükleniyor göstergesiyle görünür kalır; yükleme
   başarısız olursa 0016'daki Türkçe hata ve yeniden dene görünür, atanan seçimi son bilinen seçenekleriyle
   kalır ve yeniden dene aynı atanan, durum ve aramayla yükler. Atanan seçiminin görünür etiketi vardır ve
   yalnızca klavyeyle kullanılabilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra spec metni değişmedi) |
+| Fix rounds | 3 (fix-1: review r1 M-1, M-2, L-1, I-1; fix-2: review r2 L-1, yalnızca test; fix-3: VERIFY r1 F-1, F-2, yalnızca test) |
+| Review findings: real / noise / deferred | 7 / 3 / 1 (review r1: 4 real; r2: 1 real, 1 noise; r3: temiz; r4: 1 deferred → B-39; VERIFY r1: 2 real, 2 noise; VERIFY r2: temiz) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
