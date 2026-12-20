@@ -154,6 +154,8 @@ public sealed class RequestVisibilityTests(PostgresFixture postgres) : IClassFix
         using var client = host.CreateHttpsClient();
         var scene = await UnitScene.CreateAsync(host, client);
         var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
+        using var forwarded = await UserAdminApi.GetJsonAsync(client, RequestApi.UnitPath, scene.Ayse.Token);
+        RequestApi.NumbersOf(forwarded).ShouldBe([number]);
 
         (await RequestApi.AssignFreshAsync(client, scene.Manager.Token, number, scene.Ayse.Id)).EnsureSuccessStatusCode();
 
@@ -161,6 +163,8 @@ public sealed class RequestVisibilityTests(PostgresFixture postgres) : IClassFix
         detail.RootElement.GetProperty("canStartWork").GetBoolean().ShouldBeTrue();
         using var mine = await UserAdminApi.GetJsonAsync(client, RequestApi.AssignedPath, scene.Ayse.Token);
         RequestApi.NumbersOf(mine).ShouldBe([number]);
+        using var unitList = await UserAdminApi.GetJsonAsync(client, RequestApi.UnitPath, scene.Ayse.Token);
+        RequestApi.NumbersOf(unitList).ShouldBeEmpty();
     }
 
     [Theory]
