@@ -1,6 +1,6 @@
 # Spec 0019 — Birime iletilen talep için birim personeline bildirim
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0019-plan.md`
 - Self-critique: done (G1–G5, 2026-12-21, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-21)
