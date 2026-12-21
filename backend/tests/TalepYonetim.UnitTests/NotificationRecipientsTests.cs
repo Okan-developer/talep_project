@@ -3,7 +3,10 @@ using TalepYonetim.Notifications.Domain;
 
 namespace TalepYonetim.UnitTests;
 
-/// <summary>Spec 0015, R-2: who is notified of a request event, and with what (AC-1, AC-2, AC-3).</summary>
+/// <summary>
+/// Spec 0015, R-2: who is notified of a request event, and with what (AC-1, AC-2, AC-3). Spec 0019, R-1…R-3: a request
+/// forwarded to its unit also notifies the unit's staff (AC-1…AC-3).
+/// </summary>
 public sealed class NotificationRecipientsTests
 {
     private static readonly Guid Manager = Guid.NewGuid();
@@ -11,11 +14,13 @@ public sealed class NotificationRecipientsTests
     private static readonly Guid Requester = Guid.NewGuid();
     private static readonly Guid Assignee = Guid.NewGuid();
     private static readonly Guid PreviousAssignee = Guid.NewGuid();
+    private static readonly Guid Staff = Guid.NewGuid();
+    private static readonly Guid OtherStaff = Guid.NewGuid();
 
     [Fact]
     public void Created_ForwardedToUnit_NotifiesTheUnitManagers()
     {
-        var recipients = NotificationRecipients.ForCreated("forwardedToUnit", [Manager, OtherManager], Requester);
+        var recipients = NotificationRecipients.ForCreated("forwardedToUnit", [Manager, OtherManager], [], Requester);
 
         recipients.ShouldBe([new Recipient(Manager, NotificationKind.NewRequestInUnit), new Recipient(OtherManager, NotificationKind.NewRequestInUnit)]);
     }
@@ -23,7 +28,7 @@ public sealed class NotificationRecipientsTests
     [Fact]
     public void Created_ByAManagerOfTheUnit_LeavesThatManagerOut()
     {
-        var recipients = NotificationRecipients.ForCreated("forwardedToUnit", [Manager, OtherManager], Manager);
+        var recipients = NotificationRecipients.ForCreated("forwardedToUnit", [Manager, OtherManager], [], Manager);
 
         recipients.ShouldBe([new Recipient(OtherManager, NotificationKind.NewRequestInUnit)]);
     }
@@ -31,7 +36,41 @@ public sealed class NotificationRecipientsTests
     [Fact]
     public void Created_AwaitingApproval_NotifiesNobody()
     {
-        NotificationRecipients.ForCreated("pendingApproval", [Manager], Requester).ShouldBeEmpty();
+        NotificationRecipients.ForCreated("pendingApproval", [Manager], [], Requester).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Created_ForwardedToUnit_AlsoNotifiesTheUnitStaff()
+    {
+        var recipients = NotificationRecipients.ForCreated("forwardedToUnit", [Manager], [Staff, OtherStaff], Requester);
+
+        recipients.ShouldBe([
+            new Recipient(Manager, NotificationKind.NewRequestInUnit),
+            new Recipient(Staff, NotificationKind.NewRequestInUnit),
+            new Recipient(OtherStaff, NotificationKind.NewRequestInUnit),
+        ]);
+    }
+
+    [Fact]
+    public void Created_ByUnitStaff_LeavesThatStaffOut()
+    {
+        var recipients = NotificationRecipients.ForCreated("forwardedToUnit", [Manager], [Staff, OtherStaff], Staff);
+
+        recipients.ShouldBe([new Recipient(Manager, NotificationKind.NewRequestInUnit), new Recipient(OtherStaff, NotificationKind.NewRequestInUnit)]);
+    }
+
+    [Fact]
+    public void Created_ManagerWhoIsAlsoStaff_GetsOneNotification()
+    {
+        var recipients = NotificationRecipients.ForCreated("forwardedToUnit", [Manager], [Manager, Staff], Requester);
+
+        recipients.ShouldBe([new Recipient(Manager, NotificationKind.NewRequestInUnit), new Recipient(Staff, NotificationKind.NewRequestInUnit)]);
+    }
+
+    [Fact]
+    public void Created_AwaitingApproval_NotifiesNoStaff()
+    {
+        NotificationRecipients.ForCreated("pendingApproval", [Manager], [Staff, OtherStaff], Requester).ShouldBeEmpty();
     }
 
     [Fact]

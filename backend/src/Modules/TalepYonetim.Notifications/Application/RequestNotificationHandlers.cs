@@ -10,7 +10,8 @@ namespace TalepYonetim.Notifications.Application;
 /// <summary>
 /// Spec 0015, R-1 / R-2 / R-9: turns the request events into notifications, inside the transaction that published
 /// them. The rule picks the recipients (<see cref="NotificationRecipients"/>); inactive users are left out here; the
-/// actor's name is read now, at the event (R-3, G4).
+/// actor's name is read now, at the event (R-3, G4). A request forwarded to its unit also tells the unit's active staff
+/// (spec 0019, R-1): the same staff the visibility rule lets see it (spec 0018, R-1).
 /// </summary>
 internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotificationChannel channel)
     : IDomainEventSubscriber<RequestCreated>, IDomainEventSubscriber<RequestAssigned>, IDomainEventSubscriber<RequestStatusChanged>
@@ -24,8 +25,9 @@ internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotif
         }
 
         var managers = await units.ListManagersAsync(domainEvent.ItUnit, cancellationToken);
+        var staff = await units.ListStaffAsync(domainEvent.ItUnit, cancellationToken);
         await DeliverAsync(
-            NotificationRecipients.ForCreated(domainEvent.Status, managers, domainEvent.ActorUserId),
+            NotificationRecipients.ForCreated(domainEvent.Status, managers, staff.Select(s => s.UserId), domainEvent.ActorUserId),
             domainEvent.RequestId,
             domainEvent.RequestNumber,
             domainEvent.Title,
