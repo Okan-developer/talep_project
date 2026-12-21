@@ -64,7 +64,8 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     Rol → izin eşlemesi Kimlik modülündedir; endpoint'ler rol adı değil izin ister.
   - Kayıt bazlı erişim (BR-17), tüm sorgulara sunucuda tek bir görünürlük filtresiyle uygulanır.
     Talep Sahibi kendi taleplerini; Onaycı onayına gelen ve onayladığı talepleri; BT personeli
-    biriminin kendisine atanmış taleplerini; BT Birim Yöneticisi biriminin tüm taleplerini; Admin
+    biriminin kendisine atanmış taleplerini ve biriminin "Birime İletildi", atanmamış taleplerini
+    (spec 0018); BT Birim Yöneticisi biriminin tüm taleplerini; Admin
     her şeyi görür. Liste, detay, dashboard, rapor ve Excel çıktısı aynı filtreden geçer.
     Bugünkü durum (spec 0010, spec 0018): filtre (`RequestVisibility`) dört kural uygular. Talep Sahibi
     kendi taleplerini görür. BT Birim Yöneticisi, yönettiği birimin bütün taleplerini her durumda görür.
