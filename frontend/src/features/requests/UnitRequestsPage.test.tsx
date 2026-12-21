@@ -1195,6 +1195,9 @@ describe('UnitRequestsPage forwarded view (spec 0018)', () => {
 
     expect(await screen.findByText('Aramanızla eşleşen talep yok')).toBeInTheDocument();
     expect(screen.getByText('0 talep bulundu')).toBeInTheDocument();
+    // B-40: the forwarded view has no status choice (spec 0018, G3), so its hint names the search only
+    expect(screen.getByText('Aramayı değiştirin.')).toBeInTheDocument();
+    expect(screen.queryByText(/durum seçin/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Filtreleri temizle' }));
 
