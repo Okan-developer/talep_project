@@ -173,8 +173,10 @@ public sealed class NotificationEventTests(PostgresFixture postgres) : IClassFix
             raw.ShouldNotContain(secret);
         }
 
+        var unreadBefore = await NotificationApi.UnreadCountAsync(client, scene.Bora.Token);
         using var read = await NotificationApi.MarkReadAsync(client, scene.Bora.Token, item.GetProperty("id").GetGuid());
         read.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await NotificationApi.UnreadCountAsync(client, scene.Bora.Token)).ShouldBe(unreadBefore - 1); // review r1 I-1
         using var open = await RequestApi.GetAsync(client, scene.Bora.Token, $"{RequestApi.RequestsPath}/{number}");
         open.StatusCode.ShouldBe(HttpStatusCode.OK);
 
