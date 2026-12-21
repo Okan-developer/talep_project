@@ -50,14 +50,15 @@ public sealed class NotificationEndpointTests(PostgresFixture postgres) : IClass
         }
 
         using var ayse = await NotificationApi.ListAsync(client, scene.Ayse.Token);
-        ayse.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()).ShouldBe(["assignedToYou"]);
+        ayse.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString())
+            .ShouldBe(["assignedToYou", "newRequestInUnit"]); // staff of the unit: told of the forwarded request too (spec 0019)
         using var manager = await NotificationApi.ListAsync(client, scene.Manager.Token);
         manager.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()).ShouldBe(["newRequestInUnit"]);
         using var system = await NotificationApi.ListAsync(client, scene.SystemManager.Token);
         system.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
 
         (await NotificationApi.UnreadCountAsync(client, scene.Requester.Token)).ShouldBe(2);
-        (await NotificationApi.UnreadCountAsync(client, scene.Ayse.Token)).ShouldBe(1);
+        (await NotificationApi.UnreadCountAsync(client, scene.Ayse.Token)).ShouldBe(2);
         (await NotificationApi.UnreadCountAsync(client, scene.SystemManager.Token)).ShouldBe(0);
     }
 
@@ -117,7 +118,7 @@ public sealed class NotificationEndpointTests(PostgresFixture postgres) : IClass
         all.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         nothingLeft.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await NotificationApi.UnreadCountAsync(client, scene.Requester.Token)).ShouldBe(0);
-        (await NotificationApi.UnreadCountAsync(client, scene.Ayse.Token)).ShouldBe(1);
+        (await NotificationApi.UnreadCountAsync(client, scene.Ayse.Token)).ShouldBe(2); // assigned + forwarded (spec 0019)
         (await NotificationApi.UnreadCountAsync(client, scene.Manager.Token)).ShouldBe(1);
     }
 

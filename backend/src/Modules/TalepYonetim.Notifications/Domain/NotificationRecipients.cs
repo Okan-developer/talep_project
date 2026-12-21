@@ -6,8 +6,9 @@ public sealed record Recipient(Guid UserId, NotificationKind Kind);
 /// <summary>
 /// Spec 0015, R-2: who is notified of a request event, and with what. Pure: the candidates come in the order of the
 /// spec's table; the actor is left out, and a person who matches more than one row keeps the first (G1). Every
-/// candidate must see the request just before or just after the event (R-4): the unit's managers, the requester and
-/// the new assignee (staff of the unit, checked by the assignment) do; the previous assignee is passed in only when
+/// candidate must see the request just before or just after the event (R-4): the unit's managers, the requester, the
+/// unit's staff on a forwarded, unassigned request (spec 0019, R-1; spec 0018, R-1) and the new assignee (staff of the
+/// unit, checked by the assignment) do; the previous assignee is passed in only when
 /// they still could just before (the caller checks, review r1 M-1). Whether a candidate is active is the caller's
 /// to check too.
 /// </summary>
@@ -18,10 +19,13 @@ public static class NotificationRecipients
     public const string InProgress = "inProgress";
     public const string Completed = "completed";
 
-    /// <summary>A created request: its unit's managers, only when it went straight to the unit (0-step flow).</summary>
-    public static IReadOnlyList<Recipient> ForCreated(string status, IEnumerable<Guid> unitManagers, Guid actorId) =>
+    /// <summary>
+    /// A created request, only when it went straight to the unit (0-step flow): its managers, then its staff (spec 0019,
+    /// R-1), all with the same text; one who is both is told once (R-2).
+    /// </summary>
+    public static IReadOnlyList<Recipient> ForCreated(string status, IEnumerable<Guid> unitManagers, IEnumerable<Guid> unitStaff, Guid actorId) =>
         string.Equals(status, ForwardedToUnit, StringComparison.Ordinal)
-            ? Pick(unitManagers.Select(id => new Recipient(id, NotificationKind.NewRequestInUnit)), actorId)
+            ? Pick(unitManagers.Concat(unitStaff).Select(id => new Recipient(id, NotificationKind.NewRequestInUnit)), actorId)
             : [];
 
     /// <summary>An assignment or reassignment: the new assignee, the requester, then the previous assignee.</summary>
