@@ -1,6 +1,6 @@
 # Spec 0018 — Birim personelinin birimine iletilen talepleri görmesi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0018-plan.md`
 - Self-critique: done (G1–G6, 2026-12-18, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-18)
@@ -124,53 +124,53 @@ talepleri listeye eklenmez (G5); rolü kaldırılan ya da pasifleşen personelin
 - Split: değerlendirildi, gerekmedi — tek kullanıcı yeteneği (birime iletilen talepleri görmek), 9 kabul kriteri.
 
 ## Acceptance criteria
-- [ ] AC-1 — BT Yazılım personeli menüde **Birim Talepleri**'ni görür; ekranda yalnızca BT Yazılım'ın "Birime
+- [x] AC-1 — BT Yazılım personeli menüde **Birim Talepleri**'ni görür; ekranda yalnızca BT Yazılım'ın "Birime
   İletildi" ve atanmamış talepleri, en yeni üstte, sayfada 20 talep olarak listelenir (21 talepte 2. sayfada 1).
   Birimin Atandı, İşlemde ve Tamamlandı talepleri ve BT Sistem'in talepleri listelenmez. BT Sistem personeli
   için aynısı geçerlidir.
-- [ ] AC-2 — Personel görünümünde başlığın altında "Biriminize iletilen, atanmayı bekleyen talepler" yazar;
+- [x] AC-2 — Personel görünümünde başlığın altında "Biriminize iletilen, atanmayı bekleyen talepler" yazar;
   Atanan sütunu, durum seçimi, Atanan seçimi ve atama bölümü yoktur. Adreste durum ya da atanan değeri olan sayfa
   hatasız açılır ve aynı listeyi gösterir. Arama 0016'daki kurallarla çalışır: Talep No ve başlık parçası bulur,
   Türkçe büyük/küçük harf eşleşir, 100 karakter sınırı, eşleşen talep sayısı, adres çubuğunda tutulur, menüden
   açınca sıfırlanır.
-- [ ] AC-3 — Kapsamda talep yokken "Biriminize iletilen, atanmayı bekleyen talep yok" görünür ve sayı yazılmaz;
+- [x] AC-3 — Kapsamda talep yokken "Biriminize iletilen, atanmayı bekleyen talep yok" görünür ve sayı yazılmaz;
   arama eşleşmezse "Aramanızla eşleşen talep yok", **Filtreleri temizle** ve "0 talep bulundu" görünür. Yükleme
   başarısız olursa Türkçe hata ve yeniden dene görünür; yeniden dene aynı aramayla yükler.
-- [ ] AC-4 — Personel listedeki talebin detayında talep bilgilerini, geçmişi, yorumları ve dahili notları görür;
+- [x] AC-4 — Personel listedeki talebin detayında talep bilgilerini, geçmişi, yorumları ve dahili notları görür;
   yorum ve dahili not yazar ve bunlar talep sahibine 0012'deki kurallarla görünür. Atama bölümü ve İşlemde /
   Tamamlandı düğmeleri görünmez; doğrudan istekte atama ve durum değişikliği reddedilir, talep, geçmiş ve
   denetim kaydı değişmez.
-- [ ] AC-5 — Talep başka personele atandıktan sonra personel listeye dönünce talebi görmez; detayı yeniden açınca
+- [x] AC-5 — Talep başka personele atandıktan sonra personel listeye dönünce talebi görmez; detayı yeniden açınca
   ve doğrudan istekte (detay, yorumlar, yorum yazma) "bulunamadı" alır. Talep kendisine atanırsa Bana Atanan
   İşler'de ve detayda görmeye devam eder, Birim Talepleri listesinde yer almaz.
-- [ ] AC-6 — Personel (ekranda ve doğrudan istekte) öbür birimin iletilen talebini, biriminin başkasına atanmış ya
+- [x] AC-6 — Personel (ekranda ve doğrudan istekte) öbür birimin iletilen talebini, biriminin başkasına atanmış ya
   da Birime İletildi dışındaki talebini hiçbir arama, durum ya da atanan değeriyle almaz; bu taleplerin detayı ve
   yorumları "bulunamadı" verir; Talep No'su ya da başlığıyla yapılan arama, var olmayan bir ifadeyle yapılanla
   aynı boş sonucu verir.
-- [ ] AC-7 — Pasifleşen ya da personel rolü kaldırılan kullanıcı, açık oturumunun sonraki isteğinde iletilen
+- [x] AC-7 — Pasifleşen ya da personel rolü kaldırılan kullanıcı, açık oturumunun sonraki isteğinde iletilen
   talepleri listede görmez ve detayları "bulunamadı" verir. Personel rolü sonradan verilen kullanıcı, oturumu
   yenilendikten sonra ekranı ve birimin iletilen taleplerini görür.
-- [ ] AC-8 — Rol birleşimleri: hem SoftwareStaff hem SystemStaff olan kullanıcı iki birimin iletilen taleplerini
+- [x] AC-8 — Rol birleşimleri: hem SoftwareStaff hem SystemStaff olan kullanıcı iki birimin iletilen taleplerini
   tek listede görür. Bir birimin yöneticisi olan kullanıcı (personel rolü de olsa) yönetici görünümünü 0010, 0016
   ve 0017'deki gibi görür. Sistem Yöneticisi ve departmanı BT birimi olmayan yönetici "Yönettiğiniz bir BT birimi
   yok" görür. Talep Sahibi ve Departman Yöneticisi menüde ekranı görmez, adresi açınca yetkisiz sayfasını,
   doğrudan istekte ret alır.
-- [ ] AC-9 — Personel görünümünde arama alanının görünür etiketi vardır; eşleşen talep sayısı ekran okuyucuya
+- [x] AC-9 — Personel görünümünde arama alanının görünür etiketi vardır; eşleşen talep sayısı ekran okuyucuya
   duyurulur; arama, Filtreleri temizle, liste, sayfalama, detaydaki yorum ve dahili not yalnızca klavyeyle
   kullanılabilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed (`docs/security.md` görünürlük kuralı, `docs/domain.md`)
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed (`docs/security.md` görünürlük kuralı, `docs/domain.md`)
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra spec metni değişmedi; plan A-1…A-3 test güncellemeleri) |
+| Fix rounds | 1 (fix-1: review r1 L-2, I-1, I-2; L-1 A-3 olarak plana yazıldı) |
+| Review findings: real / noise / deferred | 4 / 3 / 1 (review r1: 4 real; r2: 1 noise; VERIFY r1: F-1 deferred → B-40, F-2 ve F-3 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
