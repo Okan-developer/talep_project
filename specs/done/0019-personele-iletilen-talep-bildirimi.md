@@ -1,6 +1,6 @@
 # Spec 0019 — Birime iletilen talep için birim personeline bildirim
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0019-plan.md`
 - Self-critique: done (G1–G5, 2026-12-21, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-21)
@@ -92,37 +92,37 @@ aynı türdedir (G4); geriye dönük yokluğun kanıtı netleşti (G5).
   kriteri (S7).
 
 ## Acceptance criteria
-- [ ] AC-1 — 0 adımlı akışla oluşturulup birime iletilen BT Yazılım talebi için BT Yazılım biriminin bütün aktif
+- [x] AC-1 — 0 adımlı akışla oluşturulup birime iletilen BT Yazılım talebi için BT Yazılım biriminin bütün aktif
   `SoftwareStaff` kullanıcıları "Biriminize yeni talep geldi" bildirimi alır; BT Sistem talebinde aynısı
   `SystemStaff` kullanıcıları için geçerlidir. Öbür birimin personeli, pasif personel ve personel rolü kaldırılmış
   kullanıcı almaz. Öbür birimin yöneticisi olup bu birimin personeli olan kullanıcı alır. Birimin aktif BT Birim
   Yöneticileri bugünkü gibi bildirim almaya devam eder.
-- [ ] AC-2 — Talebi birimin personeli oluşturursa kendisi bildirim almaz, birimin diğer aktif personeli alır. Aynı
+- [x] AC-2 — Talebi birimin personeli oluşturursa kendisi bildirim almaz, birimin diğer aktif personeli alır. Aynı
   birimin hem yöneticisi hem personeli olan kullanıcı tek bildirim alır.
-- [ ] AC-3 — Onay bekleyen bir talep için birimin personeli de yöneticisi de bildirim almaz.
-- [ ] AC-4 — Personelin bildirimi olay metnini, Talep No'yu, başlığı, talebi oluşturanın adını ve zamanı
+- [x] AC-3 — Onay bekleyen bir talep için birimin personeli de yöneticisi de bildirim almaz.
+- [x] AC-4 — Personelin bildirimi olay metnini, Talep No'yu, başlığı, talebi oluşturanın adını ve zamanı
   gösterir; yanıtta talebin açıklaması, yorumu ya da dahili notu yer almaz. Bildirime tıklamak onu okundu yapar
   ve talebin detayını açar. Talep o arada başka bir personele atanmışsa tıklayınca "Talep bulunamadı" görünür ve
   bildirim personelin listesinde kalır; personel rolü sonradan kaldırılan kullanıcının bildirimi de listesinde
   kalır ve tıklayınca "Talep bulunamadı" görünür.
-- [ ] AC-5 — Talebin oluşturulması başarısız olursa hiçbir personel bildirimi oluşmaz; personel bildirimi
+- [x] AC-5 — Talebin oluşturulması başarısız olursa hiçbir personel bildirimi oluşmaz; personel bildirimi
   yazılamazsa talep oluşmaz.
-- [ ] AC-6 — Bu spec'ten önce birime iletilmiş talepler için personele geriye dönük bildirim oluşmaz: önceden
+- [x] AC-6 — Bu spec'ten önce birime iletilmiş talepler için personele geriye dönük bildirim oluşmaz: önceden
   iletilmiş bir talep varken yeni bir talep oluşturulunca personel yalnızca yeni talep için bildirim alır; değişiklik
   geçmiş talepler için bildirim üreten bir veri taşıma içermez (G5).
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 (fix-1: review r1 L-1, I-1) |
+| Review findings: real / noise / deferred | 2 / 2 / 0 (round 1: L-1, I-1 real; round 2: temiz; VERIFY: F-1, F-2 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
