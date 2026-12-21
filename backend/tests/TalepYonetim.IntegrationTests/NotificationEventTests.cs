@@ -208,6 +208,9 @@ public sealed class NotificationEventTests(PostgresFixture postgres) : IClassFix
         });
         using var client = host.CreateHttpsClient();
         var scene = await UnitScene.CreateAsync(host, client);
+        // review r1 L-1: the unit's manager is passive, so Ayşe (staff) is the only recipient — without the staff the
+        // channel would not be called at all and the creation would succeed
+        await UserAdminApi.SetActiveDirectlyAsync(host, scene.Manager.Id, isActive: false);
         var before = await RequestApi.ScalarAsync<long>(connectionString, "SELECT count(*) FROM requests.request");
         fault.On = true;
 
