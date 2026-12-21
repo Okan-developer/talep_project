@@ -108,13 +108,22 @@ export function ListResultLine({
   );
 }
 
-/** "Aramanızla eşleşen talep yok" and "Filtreleri temizle" (spec 0009, AC-7; spec 0013, AC-7). */
-export function NoMatch({ onClear }: { onClear: () => void }) {
+/**
+ * "Aramanızla eşleşen talep yok" and "Filtreleri temizle" (spec 0009, AC-7; spec 0013, AC-7). A list without a status
+ * choice passes its own description (B-40: the forwarded view of spec 0018).
+ */
+export function NoMatch({
+  onClear,
+  description = texts.noMatchDescription,
+}: {
+  onClear: () => void;
+  description?: string;
+}) {
   return (
     <EmptyState
       icon={SearchX}
       title={texts.noMatchTitle}
-      description={texts.noMatchDescription}
+      description={description}
       action={
         <Button size="sm" variant="outline" onClick={onClear}>
           {texts.clearFilters}

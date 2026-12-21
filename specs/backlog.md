@@ -141,7 +141,3 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
   kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
   Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
-- **B-40** — Birim Talepleri'nin personel (iletilen) görünümünde "eşleşme yok" açıklaması "Başka bir durum seçin ya
-  da aramayı değiştirin." diyor; bu görünümde durum seçimi yok (0018 G3) — Source: spec 0018, VERIFY F-1 —
-  Severity: Low — Recommendation: iletilen görünüme özel açıklama (ör. "Aramayı değiştirin ya da temizleyin.") ve
-  bir FE assert'i — Deferred by: Okan Özkan, 2026-12-21, hassas alanda tek cümlelik metin için ayrı fix turu açılmadı

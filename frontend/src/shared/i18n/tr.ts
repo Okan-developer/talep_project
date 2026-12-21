@@ -287,6 +287,8 @@ export const tr = {
       forwardedDescription: 'Biriminize iletilen, atanmayı bekleyen talepler',
       forwardedEmptyTitle: 'Biriminize iletilen, atanmayı bekleyen talep yok',
       forwardedEmptyDescription: 'Biriminize iletilen talepler, atanana kadar burada listelenir.',
+      // B-40: the forwarded view has no status choice (spec 0018, G3)
+      forwardedNoMatchDescription: 'Aramayı değiştirin.',
     },
     assignment: {
       title: 'Atama',

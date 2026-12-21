@@ -171,7 +171,14 @@ export function UnitRequestsPage() {
             />
           </div>
           {requests.data.totalCount === 0 ? (
-            <NoMatch onClear={clearFilters} />
+            <NoMatch
+              onClear={clearFilters}
+              description={
+                requests.data.scope === 'forwarded'
+                  ? tr.requests.unit.forwardedNoMatchDescription
+                  : undefined
+              }
+            />
           ) : (
             <>
               {/* The scroll box would clip a ring drawn around the focused table, so the box draws it
