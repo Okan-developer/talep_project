@@ -132,12 +132,15 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   gizli sekmede 60 sn ilerletip okunmamış sayısı isteklerini sayan bir assert eklemek ve
   `refetchIntervalInBackground: true` kırmasıyla kırmızıya döndüğünü göstermek — Deferred by: Okan Özkan,
   2026-12-15, spec 0015 SHIP; görünür sekmedeki yenileme kanıtlı, hiçbir AC kanıtsız değil
-- **B-37** — BT personeli birimine iletilen talebi kendisine alamıyor ("üstlen"); atamayı yalnızca birim
-  yöneticisi yapıyor (BR-11) — Source: spec 0018, netleştirme S5 — Severity: Info — Recommendation: personelin
-  biriminin "Birime İletildi" talebini kendisine atayabilmesi için ayrı bir spec; BR-11'in değişmesi gerekir,
-  Yetkilendirme hassas alanıdır — Deferred by: Okan Özkan, 2026-12-18, spec 0018 kapsamı dışında
 - **B-39** — frontend-test bir `--fast` koşusunda bir kez kırmızı oldu, çıktı kaydedilmedi; düşen test bilinmiyor,
   14 koşuda yeniden üretilemedi (ara sıra düşen bir test olabilir) — Source: spec 0017, review round 4
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
   kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
   Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
+- **B-41** — Üstlenilen talebi personel bırakamıyor; geri vermek yalnızca yöneticinin yeniden atamasıyla oluyor —
+  Source: spec 0020, netleştirme S4 — Severity: Info — Recommendation: personelin üstlendiği (ya da kendisine
+  atanan) talebi "Birime İletildi"ye geri bırakması için ayrı bir spec; BR-11 ve geçiş tablosu değişir,
+  Yetkilendirme hassas alanıdır — Deferred by: Okan Özkan, 2026-12-22, spec 0020 kapsamı dışında
+- **B-42** — Personel talebi üstlendiğinde birim yöneticisi bildirim almıyor — Source: spec 0020, netleştirme S5 —
+  Severity: Info — Recommendation: üstlenmede birimin aktif BT Birim Yöneticilerine bildirim için ayrı bir spec
+  (BR-15'e yeni alıcı) — Deferred by: Okan Özkan, 2026-12-22, spec 0020 kapsamı dışında

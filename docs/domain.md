@@ -88,7 +88,9 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
 - **BR-10** Bir adımı yalnızca o adımın çözülmüş onaycısı (ya da BR-9 kapsamında Sistem
   Yöneticisi) işleyebilir.
 - **BR-11** Talebi personele yalnızca talebin BT biriminin BT Birim Yöneticisi atayabilir ya da
-  yeniden atayabilir. Atanan kişi o birimin personeli olmalıdır.
+  yeniden atayabilir. Atanan kişi o birimin personeli olmalıdır. Tek istisna üstlenmedir (spec 0020): birimin
+  aktif personeli, biriminin atanmamış "Birime İletildi" talebini kendisine atayabilir; başka birine atayamaz,
+  atanmış talebi alamaz. Üstlenme, işlemi yapan ve atanan aynı kişi olan bir atama olarak kaydedilir.
 - **BR-12** Talebi `İşlemde` ve `Tamamlandı` durumlarına yalnızca atanmış personel taşıyabilir.
 - **BR-13** Talep No, oluşturma anında yılın sırasından atomik olarak üretilir ve tekrar etmez.
 - **BR-14** Her durum, onay, atama, yorum ve ek değişikliği `RequestHistory`'ye; onay, atama, durum,
@@ -121,7 +123,7 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
   değiştirmez: açık ekrandaki atama ve durum işlemleri yorum yüzünden "Talep bu arada değişti" almaz.
 
 ### Talep durum geçişleri (taslak — ilk onay/iş akışı spec'i kesinleştirir)
-Uygulanan geçişler: oluşturma (spec 0004); atama, yeniden atama (spec 0010); Atandı → İşlemde ve
+Uygulanan geçişler: oluşturma (spec 0004); atama, yeniden atama (spec 0010); üstlenme (spec 0020); Atandı → İşlemde ve
 İşlemde → Tamamlandı (spec 0011). Aynı kişiye yeniden atama reddedilir; atanan personel sonradan
 pasifleşse de talep atanmış kalır. İşlemde ve Tamamlandı geçişlerini yalnızca talebin şu anki,
 hâlâ biriminin personeli olan atanan kişisi yapar (BR-12). İşlemde'den Atandı'ya dönüş yalnızca
@@ -134,7 +136,7 @@ yeniden atamayla olur; Tamamlandı'dan yeniden açma yoktur.
 | Onay Bekliyor | Birime İletildi | Son adımın onaylanması (BR-5) |
 | Onay Bekliyor | Reddedildi | Herhangi bir adımın reddedilmesi (BR-6) |
 | Onay Bekliyor · Birime İletildi | İptal Edildi | Talep sahibi |
-| Birime İletildi | Atandı | BT Birim Yöneticisi (BR-11) |
+| Birime İletildi | Atandı | BT Birim Yöneticisi; atanmamışsa üstlenen birim personeli (BR-11) |
 | Atandı · İşlemde | Atandı | Yeniden atama (BR-11) |
 | Atandı | İşlemde | Atanan personel (BR-12) |
 | Birime İletildi · Atandı · İşlemde | Ek Bilgi Bekleniyor | BT Birim Yöneticisi ya da atanan personel |
