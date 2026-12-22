@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/{number}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClaimRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/assigned-to-me": {
         parameters: {
             query?: never;
@@ -501,6 +517,10 @@ export interface components {
             version: null | number;
             resolutionNote?: null | string;
         };
+        ClaimRequestInput: {
+            /** Format: uint32 */
+            version: null | number;
+        };
         /** @enum {unknown} */
         CommentKind: "comment" | "internalNote" | "resolutionNote";
         CreatedUserView: {
@@ -617,6 +637,7 @@ export interface components {
             /** Format: uint32 */
             version: number;
             canAssign: boolean;
+            canClaim: boolean;
             canStartWork: boolean;
             canComplete: boolean;
             canComment: boolean;
@@ -1340,6 +1361,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssignRequestInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ClaimRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimRequestInput"];
             };
         };
         responses: {

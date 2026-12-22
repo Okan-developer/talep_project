@@ -2,7 +2,15 @@ import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
-import { requestDetail, requestNotFoundProblem, requestUrl, server, userWith } from '@/test/server';
+import {
+  assignableStaffUrl,
+  claimUrl,
+  requestDetail,
+  requestNotFoundProblem,
+  requestUrl,
+  server,
+  userWith,
+} from '@/test/server';
 
 const path = '/talepler/TLP-2026-000001';
 
@@ -244,5 +252,45 @@ describe('RequestDetailPage for the unit staff (spec 0018)', () => {
     expect(screen.queryByRole('region', { name: 'Atama' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ata' })).not.toBeInTheDocument();
+  });
+});
+
+describe('RequestDetailPage and claiming (spec 0020)', () => {
+  it('AC-7: a manager who is staff sees assignment and claim', async () => {
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(requestDetail({ canAssign: true, canClaim: true })),
+      ),
+      http.get(assignableStaffUrl, () => HttpResponse.json([])),
+    );
+    renderApp(path, { user: userWith(['ItUnitManager', 'SoftwareStaff'], 'Mert Yönetici') });
+
+    expect(await screen.findByRole('region', { name: 'Atama' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Üstlenme' })).getByRole('button', {
+        name: 'Üstlen',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('AC-8: a claim lost to someone else shows Talep bulunamadı', async () => {
+    let gone = false;
+    server.use(
+      http.get(requestUrl, () =>
+        gone
+          ? HttpResponse.json(requestNotFoundProblem, { status: 404 })
+          : HttpResponse.json(requestDetail({ canClaim: true })),
+      ),
+      http.post(claimUrl, () => {
+        gone = true;
+        return HttpResponse.json(requestNotFoundProblem, { status: 404 });
+      }),
+    );
+    const { user } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await user.click(await screen.findByRole('button', { name: 'Üstlen' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Talep bulunamadı' }),
+    ).toHaveFocus();
   });
 });

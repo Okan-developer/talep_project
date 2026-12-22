@@ -51,6 +51,7 @@ export const requestUrl = '*/api/requests/:number';
 export const unitRequestsUrl = '*/api/requests/unit';
 export const assignableStaffUrl = '*/api/requests/:number/assignable-staff';
 export const assignmentUrl = '*/api/requests/:number/assignment';
+export const claimUrl = '*/api/requests/:number/claim'; // spec 0020
 // spec 0011
 export const assignedToMeUrl = '*/api/requests/assigned-to-me';
 export const changeStatusUrl = '*/api/requests/:number/status';
@@ -228,6 +229,7 @@ export function requestDetail(overrides: Partial<RequestDetail> = {}): RequestDe
     assignee: null,
     version: 7,
     canAssign: false,
+    canClaim: false,
     canStartWork: false,
     canComplete: false,
     canComment: true,

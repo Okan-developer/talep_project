@@ -304,6 +304,14 @@ export const tr = {
       failed: 'Talep atanamadı. Sunucuya şu anda ulaşılamıyor.',
       current: 'şu an atanan',
     },
+    /** Spec 0020, R-7: a staff member claims a forwarded request on its detail. */
+    claim: {
+      title: 'Üstlenme',
+      claim: 'Üstlen',
+      claiming: 'Üstleniliyor…',
+      claimed: 'Talebi üstlendiniz',
+      failed: 'Talep üstlenilemedi. Sunucuya şu anda ulaşılamıyor.',
+    },
     /** Spec 0011, R-1: Bana Atanan İşler. */
     assigned: {
       loading: 'Atanan işler yükleniyor',

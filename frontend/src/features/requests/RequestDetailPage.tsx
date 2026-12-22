@@ -11,6 +11,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import type { RequestDetail } from '@/shared/api/client';
 import { useRequest } from './api';
 import { AssignmentSection } from './AssignmentSection';
+import { ClaimSection } from './ClaimSection';
 import { CommentsSection } from './CommentsSection';
 import type { CreatedState } from './NewRequestPage';
 import { PriorityText, StatusText } from './RequestBadges';
@@ -48,7 +49,7 @@ function historyText(line: RequestDetail['history'][number]) {
 
 /**
  * Spec 0004, R-8 and User experience: Talep detayı; spec 0010: the assignee and the "Atama" part; spec 0011:
- * the assignee's "İşlem" part; spec 0012: the "Yorumlar" part.
+ * the assignee's "İşlem" part; spec 0012: the "Yorumlar" part; spec 0020: the "Üstlenme" part.
  */
 export function RequestDetailPage() {
   const { requestNumber = '' } = useParams();
@@ -65,6 +66,10 @@ export function RequestDetailPage() {
   const [workedFor, setWorkedFor] = useState<string | null>(null);
   if (canWork && assigneeId !== workedFor) setWorkedFor(assigneeId);
   const showWork = canWork || (workedFor !== null && workedFor === assigneeId);
+  // Spec 0020: once the claim was offered, its part stays to show the result of the claim (R-7, AC-8).
+  const [claimOffered, setClaimOffered] = useState(false);
+  if (request.data?.canClaim && !claimOffered) setClaimOffered(true);
+  const showClaim = !!request.data && (request.data.canClaim || claimOffered);
 
   if (request.isPending) {
     return (
@@ -125,6 +130,7 @@ export function RequestDetailPage() {
       </Card>
 
       {detail.canAssign && <AssignmentSection request={detail} />}
+      {showClaim && <ClaimSection request={detail} />}
       {showWork && <WorkSection request={detail} />}
       <CommentsSection request={detail} />
 
