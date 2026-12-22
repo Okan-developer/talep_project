@@ -25,6 +25,9 @@ public static class RequestErrors
     /// <summary>R-5 / BR-2: the status does not allow an assignment.</summary>
     public const string StatusNotAssignable = "Talep bu durumda atanamaz.";
 
+    /// <summary>Spec 0020, R-3: the request is assigned, or not "Birime İletildi".</summary>
+    public const string StatusNotClaimable = "Talep bu durumda üstlenilemez.";
+
     /// <summary>Spec 0011, R-4: the user sees the request but is not the assignee working on it.</summary>
     public static readonly Error StatusChangeNotAllowed = new("status_change_not_allowed", "Bu talebin durumunu değiştirme yetkiniz yok.");
 

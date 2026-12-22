@@ -798,6 +798,56 @@
         }
       }
     },
+    "/api/requests/{number}/claim": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "ClaimRequest",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimRequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests/assigned-to-me": {
       "get": {
         "tags": [
@@ -1294,6 +1344,21 @@
           }
         }
       },
+      "ClaimRequestInput": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
       "CommentKind": {
         "enum": [
           "comment",
@@ -1735,6 +1800,7 @@
           "assignee",
           "version",
           "canAssign",
+          "canClaim",
           "canStartWork",
           "canComplete",
           "canComment",
@@ -1784,6 +1850,9 @@
             "format": "uint32"
           },
           "canAssign": {
+            "type": "boolean"
+          },
+          "canClaim": {
             "type": "boolean"
           },
           "canStartWork": {

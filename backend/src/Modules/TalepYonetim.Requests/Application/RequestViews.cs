@@ -44,7 +44,8 @@ public sealed record RequestPersonView(Guid Id, string Name);
 /// <summary>
 /// The request detail (spec 0004, R-8; spec 0010, R-4 / R-7 / R-8). <see cref="Version"/> is what an assignment
 /// sends back, so a request changed in the meantime is not overwritten; <see cref="CanAssign"/> says whether the
-/// viewer may assign it now (its unit's manager, in an assignable status). <see cref="CanStartWork"/> and
+/// viewer may assign it now (its unit's manager, in an assignable status); <see cref="CanClaim"/> whether the viewer
+/// may claim it now (staff of its unit, "Birime İletildi" and unassigned; spec 0020, R-7). <see cref="CanStartWork"/> and
 /// <see cref="CanComplete"/> say whether the viewer, its assignee, may take the next step now (spec 0011, R-4).
 /// <see cref="CanComment"/> and <see cref="CanWriteInternalNote"/> say whether the viewer may write a comment or an
 /// internal note now (spec 0012, R-4 / R-5). <see cref="Comments"/> and <see cref="History"/> hold no internal note,
@@ -62,6 +63,7 @@ public sealed record RequestDetailView(
     RequestPersonView? Assignee,
     uint Version,
     bool CanAssign,
+    bool CanClaim,
     bool CanStartWork,
     bool CanComplete,
     bool CanComment,

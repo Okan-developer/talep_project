@@ -71,13 +71,40 @@ public sealed class Request
     public bool AcceptsAssignment => Status is RequestStatus.ForwardedToUnit or RequestStatus.Assigned or RequestStatus.InProgress;
 
     /// <summary>Whether the request can be claimed: "Birime İletildi" and unassigned (spec 0020, R-1 / S1).</summary>
-    public bool AcceptsClaim => Status == RequestStatus.ForwardedToUnit && false;
+    public bool AcceptsClaim => Status == RequestStatus.ForwardedToUnit && AssigneeId is null;
 
     /// <summary>
     /// Spec 0020, R-1 / R-2 / R-5 (BR-11): a staff member of the request's unit assigns it to themselves.
     /// </summary>
     /// <returns><c>null</c> when claimed, otherwise why not; a refused call changes nothing.</returns>
-    public ClaimRefusal? Claim(Assignee self, Actor actor, DateTimeOffset now) => AssigneeId is null ? ClaimRefusal.NotClaimable : ClaimRefusal.NotClaimable;
+    public ClaimRefusal? Claim(Assignee self, Actor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(self);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!actor.IsStaffOf(ItUnit) || self.UserId != actor.UserId)
+        {
+            throw new InvalidOperationException("Only staff of the request's unit claim it, for themselves.");
+        }
+
+        if (!AcceptsClaim)
+        {
+            return ClaimRefusal.NotClaimable;
+        }
+
+        AssigneeId = self.UserId;
+        Status = RequestStatus.Assigned;
+        _history.Add(new RequestHistoryEntry(
+            Guid.CreateVersion7(now),
+            Id,
+            now,
+            actor.UserId,
+            actor.FullName,
+            HistoryKind.Assigned,
+            Status,
+            self.FullName,
+            null));
+        return null;
+    }
 
     /// <summary>
     /// Whether <paramref name="actor"/> works on the request (spec 0011, R-4; BR-12): it is assigned to them and they
