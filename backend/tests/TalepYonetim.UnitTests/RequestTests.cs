@@ -112,6 +112,71 @@ public sealed class RequestTests
         return request.AcceptsAssignment;
     }
 
+    // spec 0020: a staff member claims a forwarded request (R-1…R-3, BR-11)
+    private static readonly Actor SystemStaffAyse = new(Ayse.UserId, Ayse.FullName) { StaffUnits = [ItUnit.System] };
+
+    [Fact]
+    public void Claim_AForwardedUnassignedRequest_AssignsTheClaimer_AndRecordsAnAssignment()
+    {
+        var request = NewRequest();
+        request.AcceptsClaim.ShouldBeTrue();
+        var later = Now.AddMinutes(3);
+
+        request.Claim(Ayse, SystemStaffAyse, later).ShouldBeNull();
+
+        request.Status.ShouldBe(RequestStatus.Assigned);
+        request.AssigneeId.ShouldBe(Ayse.UserId);
+        request.AcceptsClaim.ShouldBeFalse();
+        var line = request.History[^1];
+        line.Kind.ShouldBe(HistoryKind.Assigned);
+        line.Status.ShouldBe(RequestStatus.Assigned);
+        line.OccurredAt.ShouldBe(later);
+        line.ActorUserId.ShouldBe(Ayse.UserId);
+        line.ActorName.ShouldBe("Ayşe Yılmaz");
+        line.AssigneeName.ShouldBe("Ayşe Yılmaz");
+        line.PreviousAssigneeName.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(RequestStatus.PendingApproval)]
+    [InlineData(RequestStatus.Assigned)]
+    [InlineData(RequestStatus.InProgress)]
+    [InlineData(RequestStatus.AwaitingInformation)]
+    [InlineData(RequestStatus.Completed)]
+    [InlineData(RequestStatus.Closed)]
+    [InlineData(RequestStatus.Rejected)]
+    [InlineData(RequestStatus.Cancelled)]
+    public void Claim_AnAssignedOrNotForwardedRequest_IsRefused_AndChangesNothing(RequestStatus status)
+    {
+        var request = NewRequest();
+        typeof(Request).GetProperty(nameof(Request.Status))!.SetValue(request, status);
+        request.AcceptsClaim.ShouldBeFalse();
+
+        request.Claim(Ayse, SystemStaffAyse, Now).ShouldBe(ClaimRefusal.NotClaimable);
+
+        request.Status.ShouldBe(status);
+        request.AssigneeId.ShouldBeNull();
+        request.History.Count.ShouldBe(1);
+
+        // forwarded, but already assigned to someone else
+        var taken = NewRequest();
+        taken.Assign(Bora, null, SystemManager, Now).ShouldBeNull();
+        typeof(Request).GetProperty(nameof(Request.Status))!.SetValue(taken, RequestStatus.ForwardedToUnit);
+        taken.AcceptsClaim.ShouldBeFalse();
+        taken.Claim(Ayse, SystemStaffAyse, Now).ShouldBe(ClaimRefusal.NotClaimable);
+        taken.AssigneeId.ShouldBe(Bora.UserId);
+    }
+
+    [Fact]
+    public void Claim_ByAnyoneButStaffOfTheUnit_OrForSomeoneElse_Throws()
+    {
+        var softwareStaff = new Actor(Ayse.UserId, Ayse.FullName) { StaffUnits = [ItUnit.Software] };
+
+        Should.Throw<InvalidOperationException>(() => NewRequest().Claim(Ayse, softwareStaff, Now));
+        Should.Throw<InvalidOperationException>(() => NewRequest().Claim(Ayse, SystemManager with { UserId = Ayse.UserId }, Now));
+        Should.Throw<InvalidOperationException>(() => NewRequest().Claim(Bora, SystemStaffAyse, Now));
+    }
+
     // spec 0011: the assignee's work (R-2…R-4, BR-2, BR-12)
     private static readonly Actor AyseAtWork = new(Ayse.UserId, Ayse.FullName) { StaffUnits = [ItUnit.System] };
 

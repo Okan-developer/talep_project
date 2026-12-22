@@ -12,3 +12,10 @@ public enum AssignmentRefusal
     /// <summary>The request is already assigned to that person.</summary>
     SameAssignee,
 }
+
+/// <summary>Why a claim was refused (spec 0020, R-3).</summary>
+public enum ClaimRefusal
+{
+    /// <summary>The request is assigned, or its status is not "Birime İletildi" (S1).</summary>
+    NotClaimable,
+}

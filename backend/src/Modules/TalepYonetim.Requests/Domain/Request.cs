@@ -70,6 +70,15 @@ public sealed class Request
     /// <summary>Whether the status lets the request be assigned or reassigned (spec 0010, R-4 / R-5; BR-2).</summary>
     public bool AcceptsAssignment => Status is RequestStatus.ForwardedToUnit or RequestStatus.Assigned or RequestStatus.InProgress;
 
+    /// <summary>Whether the request can be claimed: "Birime İletildi" and unassigned (spec 0020, R-1 / S1).</summary>
+    public bool AcceptsClaim => Status == RequestStatus.ForwardedToUnit && false;
+
+    /// <summary>
+    /// Spec 0020, R-1 / R-2 / R-5 (BR-11): a staff member of the request's unit assigns it to themselves.
+    /// </summary>
+    /// <returns><c>null</c> when claimed, otherwise why not; a refused call changes nothing.</returns>
+    public ClaimRefusal? Claim(Assignee self, Actor actor, DateTimeOffset now) => AssigneeId is null ? ClaimRefusal.NotClaimable : ClaimRefusal.NotClaimable;
+
     /// <summary>
     /// Whether <paramref name="actor"/> works on the request (spec 0011, R-4; BR-12): it is assigned to them and they
     /// are still staff of its unit — the same rule that lets the assignee see it (plan 0010, Risk 4).
