@@ -1,6 +1,6 @@
 # Spec 0020 — Personelin birime iletilen talebi üstlenmesi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0020-plan.md`
 - Self-critique: done (G1–G7, 2026-12-22, Okan Özkan, önerilerin tamamı kabul; spec onayı: Okan Özkan, 2026-12-22)
@@ -106,48 +106,48 @@ detayda hem atama bölümünü hem "Üstlen"i görür (G5); talep sahibinin bild
 - Split: değerlendirildi, gerekmedi — tek kullanıcı yeteneği (talebi kendine almak).
 
 ## Acceptance criteria
-- [ ] AC-1 — BT Yazılım biriminin aktif `SoftwareStaff` kullanıcısı, BT Yazılım biriminin atanmamış "Birime
+- [x] AC-1 — BT Yazılım biriminin aktif `SoftwareStaff` kullanıcısı, BT Yazılım biriminin atanmamış "Birime
   İletildi" talebini üstlenir: talep "Atandı" olur, atanan kendisidir; BT Sistem için aynısı `SystemStaff` ile
   geçerlidir. Aynı birimin yöneticisi olup personeli olan kullanıcı ve kendi talebini üstlenen talep sahibi
   personel de üstlenebilir. Hem `SoftwareStaff` hem `SystemStaff` olan kullanıcı iki birimin talebini; BT Sistem
   yöneticisi olup `SoftwareStaff` olan kullanıcı BT Yazılım talebini üstlenir (G4).
-- [ ] AC-2 — Atanmış ya da durumu "Birime İletildi" olmayan (Onay Bekliyor, Atandı, İşlemde, Tamamlandı, İptal
+- [x] AC-2 — Atanmış ya da durumu "Birime İletildi" olmayan (Onay Bekliyor, Atandı, İşlemde, Tamamlandı, İptal
   Edildi) talebin üstlenmesi reddedilir; talep, geçmişi ve denetim kaydı değişmez.
-- [ ] AC-3 — Öbür birimin personeli, birimin yalnızca yöneticisi olan kullanıcı, personel rolü kaldırılmış
+- [x] AC-3 — Öbür birimin personeli, birimin yalnızca yöneticisi olan kullanıcı, personel rolü kaldırılmış
   kullanıcı, talep sahibi (personel değilse), departman yöneticisi ve sistem yöneticisi talebi üstlenemez;
   talebi göremeyen için yanıt "bulunamadı"dır, görebilen için "Bu talebi atama yetkiniz yok." reddidir; talep
   değişmez (G2).
-- [ ] AC-4 — Ekranın okuduğu halinden sonra değişmiş talebin üstlenmesi reddedilir; sürüm bilgisi olmayan istek
+- [x] AC-4 — Ekranın okuduğu halinden sonra değişmiş talebin üstlenmesi reddedilir; sürüm bilgisi olmayan istek
   alan hatasıyla reddedilir (G3). Aynı talebi aynı anda üstlenen iki personelden yalnızca biri atanan olur;
   öbürünün isteği "bulunamadı" ya da "Talep bu arada değişti" ile reddedilir; talep ilk alanın üzerinde kalır,
   tek atama satırı ve tek denetim girdisi yazılır (G1).
-- [ ] AC-5 — Üstlenme geçmişe bir atama satırı ve denetim kaydına bir atama girdisi yazar; ikisinde de işlemi
+- [x] AC-5 — Üstlenme geçmişe bir atama satırı ve denetim kaydına bir atama girdisi yazar; ikisinde de işlemi
   yapan ve atanan üstlenen personeldir. Bu kayıtlardan ya da bildirimden biri yazılamazsa talep değişmez,
   hiçbir kayıt kalmaz.
-- [ ] AC-6 — Üstlenmede talep sahibi "talebiniz atandı" bildirimini alır; üstlenen ve birim yöneticisi bildirim
+- [x] AC-6 — Üstlenmede talep sahibi "talebiniz atandı" bildirimini alır; üstlenen ve birim yöneticisi bildirim
   almaz; talep sahibinin bildirimi mevcut "Talebiniz atandı" türünde ve işlemi yapan olarak üstlenenin adıyla
   görünür (G6). Talep sahibi kendi talebini üstlenirse kimse bildirim almaz.
-- [ ] AC-7 — Talep detayında "Üstlen" düğmesi yalnızca kullanıcı talebi o an üstlenebiliyorsa görünür (AC-1'deki
+- [x] AC-7 — Talep detayında "Üstlen" düğmesi yalnızca kullanıcı talebi o an üstlenebiliyorsa görünür (AC-1'deki
   kullanıcılar ve talepler); diğer bütün hallerde görünmez. Tıklayınca onay sorulmaz; gönderim sürerken düğme
   pasiftir; başarıda detay "Atandı" ve atanan olarak kullanıcının adıyla güncellenir ve talep "Bana Atananlar"
   listesinde görünür, iletilen görünümünde görünmez. Aynı birimin yöneticisi olup personeli olan kullanıcı
   detayda hem atama bölümünü hem "Üstlen"i görür (G5).
-- [ ] AC-8 — Üstlenme reddedilir ve talep hâlâ görünürse hata mesajı `alert` olarak duyurulur ve detay güncel
+- [x] AC-8 — Üstlenme reddedilir ve talep hâlâ görünürse hata mesajı `alert` olarak duyurulur ve detay güncel
   haliyle görünür; talep artık görünmezse "Talep bulunamadı" ekranı görünür (G1). Düğme
   klavyeyle erişilir ve "Üstlen" adıyla okunur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 (fix-1: review r1 M-1, L-1; check'te bulunan ikinci üstlenme basışı) |
+| Review findings: real / noise / deferred | 2 / 1 / 0 (round 1: M-1, L-1 real, I-1 noise; round 2: temiz; VERIFY: bulgu yok; ayrıca fix-1'de check'in yakaladığı 1 kusur düzeltildi) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
