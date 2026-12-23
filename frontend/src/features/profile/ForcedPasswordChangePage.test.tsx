@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { ChangePasswordInput } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
@@ -171,10 +171,12 @@ describe('ForcedPasswordChangePage (spec 0006, R-6)', () => {
 
   it('AC-9: while sending the button is disabled and a double click sends one request; a server error keeps the values', async () => {
     let calls = 0;
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
     server.use(
       http.post(passwordUrl, async () => {
         calls += 1;
-        await delay(50);
+        await hold; // B-43: no timing
         return new HttpResponse(null, { status: 500 });
       }),
     );
@@ -184,6 +186,7 @@ describe('ForcedPasswordChangePage (spec 0006, R-6)', () => {
     await user.dblClick(submit());
 
     expect(screen.getByRole('button', { name: 'Parola değiştiriliyor…' })).toBeDisabled();
+    release();
     expect(
       await screen.findByText(
         'Parola değiştirilemedi. Sunucuya ulaşılamadı; lütfen tekrar deneyin.',
