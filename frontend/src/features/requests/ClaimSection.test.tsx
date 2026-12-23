@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestDetail } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
@@ -16,8 +16,8 @@ function scene(
   options: {
     detail?: Partial<RequestDetail>;
     answer?: () => Response | undefined;
-    /** The claim answers only after a moment, so a second press can come in meanwhile. */
-    slow?: boolean;
+    /** The claim answers only once this settles, so a second press surely comes in meanwhile (no timing). */
+    hold?: Promise<void>;
   } = {},
 ) {
   const calls = { claim: [] as { version: number }[] };
@@ -29,7 +29,7 @@ function scene(
     http.get(requestUrl, () => HttpResponse.json(current)),
     http.post(claimUrl, async ({ request }) => {
       calls.claim.push((await request.json()) as { version: number });
-      if (options.slow) await delay(50);
+      if (options.hold) await options.hold;
       const custom = options.answer?.();
       if (custom) return custom;
       current = {
@@ -75,7 +75,8 @@ describe('ClaimSection (spec 0020)', () => {
   });
 
   it('AC-7: claiming sends the version once and shows the assigned detail', async () => {
-    const { calls } = scene({ slow: true });
+    let release = () => {};
+    const { calls } = scene({ hold: new Promise<void>((resolve) => (release = resolve)) });
     const { user } = renderApp(path, { user: ayse });
     const claim = await within(await screen.findByRole('region', { name: 'Üstlenme' })).findByRole(
       'button',
@@ -85,6 +86,7 @@ describe('ClaimSection (spec 0020)', () => {
     await user.click(claim);
     expect(within(section()).getByRole('button', { name: 'Üstleniliyor…' })).toBeDisabled();
     await user.click(within(section()).getByRole('button', { name: 'Üstleniliyor…' }));
+    release();
 
     const done = await within(section()).findByText('Talebi üstlendiniz');
     expect(done).toHaveFocus();
