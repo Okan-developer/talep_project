@@ -389,6 +389,8 @@ export const tr = {
       reassignedAway: 'Talep başka personele atandı',
       yourRequestInProgress: 'Talebiniz işleme alındı',
       yourRequestCompleted: 'Talebiniz tamamlandı',
+      /** Spec 0021, S2: to the unit's managers, when its staff claim a request. */
+      unitRequestClaimed: 'Biriminizdeki talep üstlenildi',
     },
   },
 } as const;
