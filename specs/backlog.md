@@ -141,9 +141,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   Source: spec 0020, netleştirme S4 — Severity: Info — Recommendation: personelin üstlendiği (ya da kendisine
   atanan) talebi "Birime İletildi"ye geri bırakması için ayrı bir spec; BR-11 ve geçiş tablosu değişir,
   Yetkilendirme hassas alanıdır — Deferred by: Okan Özkan, 2026-12-22, spec 0020 kapsamı dışında
-- **B-42** — Personel talebi üstlendiğinde birim yöneticisi bildirim almıyor — Source: spec 0020, netleştirme S5 —
-  Severity: Info — Recommendation: üstlenmede birimin aktif BT Birim Yöneticilerine bildirim için ayrı bir spec
-  (BR-15'e yeni alıcı) — Deferred by: Okan Özkan, 2026-12-22, spec 0020 kapsamı dışında
 - **B-44** — Talep detayındaki `workedFor` talep numarasına bağlı değil: bir talebin son adımı yapıldıktan sonra
   kullanıcıya atanmış, işlem yapılamayan (ör. tamamlanmış) başka bir talep açılınca düğmesiz ve notsuz boş bir
   "İşlem" kartı görünür (frontend/src/features/requests/RequestDetailPage.tsx, `workedFor`) — Source: B-43

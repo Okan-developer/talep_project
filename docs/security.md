@@ -129,7 +129,7 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     geçer. BT rolü olmayan kullanıcının doğrudan istekle gönderdiği dahili not 403 alır. Talebi göremeyen
     yorum ve dahili not yazamaz (404).
   - Bildirimler (spec 0015): bildirim yalnızca olaydan hemen önce ya da hemen sonra talebi görebilen alıcıya
-    oluşur (birimin yöneticileri, talep sahibi, yeni ve önceki atanan) ve talebin açıklamasını, yorumlarını, dahili
+    oluşur (birimin yöneticileri — personelin üstlenmesinde de, spec 0021 —, talep sahibi, yeni ve önceki atanan) ve talebin açıklamasını, yorumlarını, dahili
     notlarını taşımaz; yalnızca olay türü, Talep No, başlık, işlemi yapanın adı ve zaman. Her bildirim sorgusu
     oturumdaki kullanıcının kimliğiyle (`RecipientId`) süzülür: kullanıcı yalnızca kendi bildirimlerini listeler,
     sayar ve okundu işaretler. Başka kullanıcının bildirimi, var olmayan bir bildirimle aynı 404'ü alır ve okunmamış

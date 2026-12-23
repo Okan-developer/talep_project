@@ -326,8 +326,9 @@ public sealed class ClaimRequestTests(PostgresFixture postgres) : IClassFixture<
     }
 
     [Fact]
-    public async Task AClaim_NotifiesTheRequesterOnly_WithTheClaimersName()
+    public async Task AClaim_NotifiesTheRequesterAndTheUnitManager_WithTheClaimersName()
     {
+        // Spec 0021 (G6): the unit's manager is told of the claim too; the requester's notice is as spec 0020 has it
         var connectionString = await postgres.CreateDatabaseAsync();
         await using var host = new AuthTestHost(connectionString);
         using var client = host.CreateHttpsClient();
@@ -337,14 +338,13 @@ public sealed class ClaimRequestTests(PostgresFixture postgres) : IClassFixture<
         (await RequestApi.ClaimFreshAsync(client, scene.Bora.Token, number)).EnsureSuccessStatusCode();
 
         var ofTheClaim = (await NotificationApi.OfRequestAsync(connectionString, number)).Where(n => n.Kind != NewRequestInUnit).ToList();
-        var notice = ofTheClaim.ShouldHaveSingleItem();
-        notice.RecipientId.ShouldBe(scene.Requester.Id);
-        notice.Kind.ShouldBe("YourRequestAssigned");
-        notice.ActorName.ShouldBe(UnitScene.BoraName);
+        ofTheClaim.Select(n => (n.RecipientId, n.Kind)).ShouldBe(
+            [(scene.Requester.Id, "YourRequestAssigned"), (scene.Manager.Id, "UnitRequestClaimed")], ignoreOrder: true);
+        ofTheClaim.ShouldAllBe(n => n.ActorName == UnitScene.BoraName);
     }
 
     [Fact]
-    public async Task AClaimOfTheirOwnRequest_NotifiesNoOne()
+    public async Task AClaimOfTheirOwnRequest_NotifiesOnlyTheUnitManager()
     {
         var connectionString = await postgres.CreateDatabaseAsync();
         await using var host = new AuthTestHost(connectionString);
@@ -354,7 +354,9 @@ public sealed class ClaimRequestTests(PostgresFixture postgres) : IClassFixture<
 
         (await RequestApi.ClaimFreshAsync(client, scene.Bora.Token, number)).EnsureSuccessStatusCode();
 
-        (await NotificationApi.OfRequestAsync(connectionString, number)).Where(n => n.Kind != NewRequestInUnit).ShouldBeEmpty();
+        // Spec 0021, R-4 (G6): requester and claimer are one, so only the unit's manager is told
+        (await NotificationApi.OfRequestAsync(connectionString, number)).Where(n => n.Kind != NewRequestInUnit)
+            .Select(n => (n.RecipientId, n.Kind)).ShouldBe([(scene.Manager.Id, "UnitRequestClaimed")]);
     }
 
     [Fact]

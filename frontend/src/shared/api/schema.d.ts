@@ -585,7 +585,7 @@ export interface components {
             password: null | string;
         };
         /** @enum {unknown} */
-        NotificationKind: "newRequestInUnit" | "assignedToYou" | "yourRequestAssigned" | "reassignedAway" | "yourRequestInProgress" | "yourRequestCompleted";
+        NotificationKind: "newRequestInUnit" | "assignedToYou" | "yourRequestAssigned" | "reassignedAway" | "yourRequestInProgress" | "yourRequestCompleted" | "unitRequestClaimed";
         NotificationPageView: {
             items: components["schemas"]["NotificationView"][];
             /** Format: int32 */

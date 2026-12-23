@@ -136,7 +136,8 @@ public sealed class AssignRequestHandler(
                     now,
                     request.Title,
                     request.RequesterId,
-                    request.ItUnit),
+                    request.ItUnit,
+                    ByClaim: false),
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

@@ -23,4 +23,7 @@ public enum NotificationKind
 
     /// <summary>"Talebiniz tamamlandı": to the requester.</summary>
     YourRequestCompleted,
+
+    /// <summary>"Biriminizdeki talep üstlenildi": to the unit's managers, when its staff claim a request (spec 0021).</summary>
+    UnitRequestClaimed,
 }

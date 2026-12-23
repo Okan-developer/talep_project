@@ -99,9 +99,10 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
 - **BR-15** Bildirim oluşturan olaylar: talep oluşturulması, yeni onay beklenmesi (sıradaki
   onaycıya), onay, ret, personel ataması, ek bilgi istenmesi, durum değişikliği, tamamlanma.
   Bildirim, okunma durumuyla birlikte alıcı başına tutulur.
-  Bugünkü durum (spec 0015, 0019): uygulama içi bildirim dört olayda oluşur — 0 adımlı akışla birime iletilen talep
+  Bugünkü durum (spec 0015, 0019, 0021): uygulama içi bildirim dört olayda oluşur — 0 adımlı akışla birime iletilen talep
   (birimin aktif BT Birim Yöneticilerine ve aktif personeline, aynı metinle; spec 0019), atama ve yeniden atama (atanan personele, talep sahibine, yeniden
-  atamada önceki personele), İşlemde ve Tamamlandı (talep sahibine). İşlemi yapan kendi işlemi için, pasif
+  atamada önceki personele; personelin üstlenmesinde ayrıca birimin aktif BT Birim Yöneticilerine "Biriminizdeki talep
+  üstlenildi", spec 0021), İşlemde ve Tamamlandı (talep sahibine). İşlemi yapan kendi işlemi için, pasif
   kullanıcı hiç bildirim almaz; birden çok satıra uyan kişi tek bildirim alır. Okundu işareti geri alınmaz,
   bildirimler silinmez (temizlik: B-34). Onay, ret, ek bilgi ve yorum bildirimleri kendi spec'leriyle eklenir.
   Son onayla birime iletilen talebin (BR-5) bildirim alıcıları onay motoru spec'inde belirlenir (0019 S5).
