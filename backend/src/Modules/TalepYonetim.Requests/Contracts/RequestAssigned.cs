@@ -13,6 +13,8 @@ namespace TalepYonetim.Requests.Contracts;
 /// <param name="Title">The request's title, for notifications (spec 0015).</param>
 /// <param name="RequesterId">Who opened the request, for notifications (spec 0015).</param>
 /// <param name="ItUnit">The request's unit: whether the previous assignee could see it (spec 0015, R-4; review r1 M-1).</param>
+/// <param name="ByClaim">Whether the assignee claimed the request themselves (spec 0020): the unit's managers are told
+/// (spec 0021, R-1). Said, never inferred: a manager who is staff may assign the request to themselves (G3).</param>
 public sealed record RequestAssigned(
     Guid RequestId,
     string RequestNumber,
@@ -26,4 +28,5 @@ public sealed record RequestAssigned(
     DateTimeOffset OccurredAt,
     string Title,
     Guid RequesterId,
-    ItUnit ItUnit) : IDomainEvent;
+    ItUnit ItUnit,
+    bool ByClaim) : IDomainEvent;

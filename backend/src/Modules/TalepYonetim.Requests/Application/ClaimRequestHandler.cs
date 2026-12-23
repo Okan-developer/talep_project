@@ -111,7 +111,8 @@ public sealed class ClaimRequestHandler(
                     now,
                     request.Title,
                     request.RequesterId,
-                    request.ItUnit),
+                    request.ItUnit,
+                    ByClaim: true),
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

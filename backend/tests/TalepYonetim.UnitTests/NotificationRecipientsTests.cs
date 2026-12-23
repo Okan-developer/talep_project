@@ -5,7 +5,8 @@ namespace TalepYonetim.UnitTests;
 
 /// <summary>
 /// Spec 0015, R-2: who is notified of a request event, and with what (AC-1, AC-2, AC-3). Spec 0019, R-1…R-3: a request
-/// forwarded to its unit also notifies the unit's staff (AC-1…AC-3).
+/// forwarded to its unit also notifies the unit's staff (AC-1…AC-3). Spec 0021, R-1…R-4: a claim also notifies the
+/// unit's managers (AC-1, AC-2).
 /// </summary>
 public sealed class NotificationRecipientsTests
 {
@@ -117,6 +118,52 @@ public sealed class NotificationRecipientsTests
         var recipients = NotificationRecipients.ForAssigned(Assignee, Manager, null, Manager);
 
         recipients.ShouldBe([new Recipient(Assignee, NotificationKind.AssignedToYou)]);
+    }
+
+    [Fact]
+    public void Claimed_NotifiesTheRequesterThenTheUnitManagers_NotTheClaimer()
+    {
+        // Spec 0021, R-1 / R-4: the claimer is the actor and the assignee
+        var recipients = NotificationRecipients.ForClaimed(Staff, Requester, [Manager, OtherManager], Staff);
+
+        recipients.ShouldBe([
+            new Recipient(Requester, NotificationKind.YourRequestAssigned),
+            new Recipient(Manager, NotificationKind.UnitRequestClaimed),
+            new Recipient(OtherManager, NotificationKind.UnitRequestClaimed),
+        ]);
+    }
+
+    [Fact]
+    public void Claimed_ByAManagerWhoIsStaff_LeavesThatManagerOut()
+    {
+        // Spec 0021, R-2: the claimer is told of nothing, manager or not
+        var recipients = NotificationRecipients.ForClaimed(Manager, Requester, [Manager, OtherManager], Manager);
+
+        recipients.ShouldBe([
+            new Recipient(Requester, NotificationKind.YourRequestAssigned),
+            new Recipient(OtherManager, NotificationKind.UnitRequestClaimed),
+        ]);
+    }
+
+    [Fact]
+    public void Claimed_ARequesterWhoManagesTheUnit_GetsOneNotification_TheirRequestsText()
+    {
+        // Spec 0021, S3: one who matches two rows keeps the first
+        var recipients = NotificationRecipients.ForClaimed(Staff, Manager, [Manager, OtherManager], Staff);
+
+        recipients.ShouldBe([
+            new Recipient(Manager, NotificationKind.YourRequestAssigned),
+            new Recipient(OtherManager, NotificationKind.UnitRequestClaimed),
+        ]);
+    }
+
+    [Fact]
+    public void Claimed_TheirOwnRequest_NotifiesOnlyTheUnitManagers()
+    {
+        // Spec 0021, R-4: requester, assignee and actor are one
+        var recipients = NotificationRecipients.ForClaimed(Staff, Staff, [Manager], Staff);
+
+        recipients.ShouldBe([new Recipient(Manager, NotificationKind.UnitRequestClaimed)]);
     }
 
     [Theory]

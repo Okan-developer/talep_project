@@ -44,6 +44,13 @@ public static class NotificationRecipients
         return Pick(candidates, actorId);
     }
 
+    /// <summary>
+    /// A claim (spec 0021, R-1…R-4): the assignee, the requester, then the unit's managers. The claimer is the actor, so
+    /// is left out; a requester who manages the unit keeps "Talebiniz atandı" (S3).
+    /// </summary>
+    public static IReadOnlyList<Recipient> ForClaimed(Guid assigneeId, Guid requesterId, IEnumerable<Guid> unitManagers, Guid actorId) =>
+        [];
+
     /// <summary>A step of the work: the requester, on "İşlemde" and on "Tamamlandı" only.</summary>
     public static IReadOnlyList<Recipient> ForStatusChanged(string status, Guid requesterId, Guid actorId)
     {

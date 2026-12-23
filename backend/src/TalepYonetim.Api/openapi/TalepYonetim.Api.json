@@ -1646,7 +1646,8 @@
           "yourRequestAssigned",
           "reassignedAway",
           "yourRequestInProgress",
-          "yourRequestCompleted"
+          "yourRequestCompleted",
+          "unitRequestClaimed"
         ]
       },
       "NotificationPageView": {

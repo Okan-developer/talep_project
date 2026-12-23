@@ -1,6 +1,6 @@
 # Spec 0021 — Üstlenilen talep için birim yöneticisine bildirim
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0021-plan.md`
 - Self-critique: done (G1–G6, 2026-12-23, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-23, ön onay)
