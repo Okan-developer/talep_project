@@ -11,7 +11,8 @@ namespace TalepYonetim.Notifications.Application;
 /// Spec 0015, R-1 / R-2 / R-9: turns the request events into notifications, inside the transaction that published
 /// them. The rule picks the recipients (<see cref="NotificationRecipients"/>); inactive users are left out here; the
 /// actor's name is read now, at the event (R-3, G4). A request forwarded to its unit also tells the unit's active staff
-/// (spec 0019, R-1): the same staff the visibility rule lets see it (spec 0018, R-1).
+/// (spec 0019, R-1): the same staff the visibility rule lets see it (spec 0018, R-1). A claim also tells the unit's
+/// active managers (spec 0021, R-1).
 /// </summary>
 internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotificationChannel channel)
     : IDomainEventSubscriber<RequestCreated>, IDomainEventSubscriber<RequestAssigned>, IDomainEventSubscriber<RequestStatusChanged>
@@ -39,6 +40,20 @@ internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotif
     public async Task HandleAsync(RequestAssigned domainEvent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
+        if (domainEvent.ByClaim)
+        {
+            // Spec 0021, R-1: a claim also tells the unit's managers; a claim has no previous assignee (spec 0020, S1)
+            var managers = await units.ListManagersAsync(domainEvent.ItUnit, cancellationToken);
+            await DeliverAsync(
+                NotificationRecipients.ForClaimed(domainEvent.AssigneeId, domainEvent.RequesterId, managers, domainEvent.ActorUserId),
+                domainEvent.RequestId,
+                domainEvent.RequestNumber,
+                domainEvent.Title,
+                domainEvent.ActorUserId,
+                domainEvent.OccurredAt,
+                cancellationToken);
+            return;
+        }
 
         // R-4: the previous assignee is told only if they could see the request just before the reassignment — still
         // staff (or manager) of its unit. One who left the unit saw it no more (review r1 M-1).
