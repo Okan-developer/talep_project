@@ -26,8 +26,8 @@ function scene(
     detail?: Partial<RequestDetail>;
     staff?: AssignableStaff[] | 'error';
     answer?: (body: { assigneeId: string; version: number }) => Response | undefined;
-    /** The assignment answers only after a moment, so a second press can come in meanwhile. */
-    slow?: boolean;
+    /** The answer waits until this settles, so a second press surely comes in meanwhile (no timing; B-43). */
+    hold?: Promise<void>;
   } = {},
 ) {
   const calls = { detail: 0, staff: 0, assign: [] as { assigneeId: string; version: number }[] };
@@ -46,7 +46,7 @@ function scene(
     http.post(assignmentUrl, async ({ request }) => {
       const body = (await request.json()) as { assigneeId: string; version: number };
       calls.assign.push(body);
-      if (options.slow) await delay(50);
+      if (options.hold) await options.hold;
       const custom = options.answer?.(body);
       if (custom) return custom;
       const person = [ayse, bora].find((p) => p.id === body.assigneeId)!;
@@ -316,7 +316,9 @@ describe('AssignmentSection (spec 0010)', () => {
   });
 
   it('AC-10: while sending, the button waits and a second press sends nothing', async () => {
-    const calls = scene({ slow: true });
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    const calls = scene({ hold });
     const { user } = renderApp(path, { user: manager });
     const staff = await within(
       await screen.findByRole('region', { name: 'Atama' }),
@@ -325,6 +327,7 @@ describe('AssignmentSection (spec 0010)', () => {
 
     await user.dblClick(within(section()).getByRole('button', { name: 'Ata' }));
     expect(within(section()).getByRole('button', { name: 'Atanıyor…' })).toBeDisabled();
+    release();
 
     await within(section()).findByText('Talep atandı');
     expect(calls.assign).toHaveLength(1);

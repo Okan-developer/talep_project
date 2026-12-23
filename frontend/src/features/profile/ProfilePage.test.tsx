@@ -170,8 +170,10 @@ describe('ProfilePage (spec 0007)', () => {
   );
 
   it('AC-9: while sending the button is disabled and a double click sends one request', async () => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
     const bodies = passwordAnswers(async () => {
-      await delay(100);
+      await hold; // B-43: no timing
       return new HttpResponse(null, { status: 204 });
     });
     const { user } = renderApp('/profil', { user: requester });
@@ -180,6 +182,7 @@ describe('ProfilePage (spec 0007)', () => {
     await user.dblClick(submit());
 
     expect(screen.getByRole('button', { name: 'Parola değiştiriliyor…' })).toBeDisabled();
+    release();
     expect(await screen.findByText('Parolanız değiştirildi.')).toBeInTheDocument();
     expect(bodies).toHaveLength(1);
   });

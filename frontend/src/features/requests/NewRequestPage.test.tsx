@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { CreateRequestInput } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
@@ -219,10 +219,12 @@ describe('NewRequestPage (spec 0004)', () => {
 
   it('AC-14: while sending the button is unavailable and a double click sends one request', async () => {
     let posts = 0;
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
     server.use(
       http.post(requestsUrl, async () => {
         posts++;
-        await delay(50);
+        await hold; // B-43: no timing
         return HttpResponse.json(requestDetail(), { status: 201 });
       }),
       http.get(requestUrl, () => HttpResponse.json(requestDetail())),
@@ -233,6 +235,7 @@ describe('NewRequestPage (spec 0004)', () => {
     await user.dblClick(submitButton());
 
     expect(screen.getByRole('button', { name: 'Oluşturuluyor…' })).toBeDisabled();
+    release();
     await screen.findByText('Talebiniz oluşturuldu: TLP-2026-000001');
     expect(posts).toBe(1);
   });

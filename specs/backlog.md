@@ -144,11 +144,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
 - **B-42** — Personel talebi üstlendiğinde birim yöneticisi bildirim almıyor — Source: spec 0020, netleştirme S5 —
   Severity: Info — Recommendation: üstlenmede birimin aktif BT Birim Yöneticilerine bildirim için ayrı bir spec
   (BR-15'e yeni alıcı) — Deferred by: Okan Özkan, 2026-12-22, spec 0020 kapsamı dışında
-- **B-43** — Çift basış testleri sunucu yanıtını sabit 50 ms geciktirmeye dayanıyor; yük altında ikinci basış istek
-  bittikten sonra düşebilir ve test ara ara kırmızı olur (`AssignmentSection.test.tsx`, `WorkSection.test.tsx`,
-  `CommentsSection.test.tsx`, `slow: true` + `delay(50)`) — Source: spec 0020, fix-1 (`ClaimSection.test.tsx` aynı
-  desenle `scripts/check`'te kırmızı oldu, 57587ff ile açık beklemeye geçti); B-39'daki adı bilinmeyen kırmızı da
-  bu olabilir — Severity: Low — Recommendation: her testte gecikmeyi testin kendisinin bıraktığı bir beklemeyle
-  (`hold` promise) değiştirmek; bileşenlerde 0020'deki "istek bitip detay çizilene dek düğme yeniden etkin" penceresi
-  var mı bakmak; kanıt üst üste 5 yeşil tam frontend koşusu — Deferred by: Okan Özkan, 2026-12-23, spec 0020
-  kapsamı dışında
+- **B-44** — Talep detayındaki `workedFor` talep numarasına bağlı değil: bir talebin son adımı yapıldıktan sonra
+  kullanıcıya atanmış, işlem yapılamayan (ör. tamamlanmış) başka bir talep açılınca düğmesiz ve notsuz boş bir
+  "İşlem" kartı görünür (frontend/src/features/requests/RequestDetailPage.tsx, `workedFor`) — Source: B-43
+  review round 2 L-1 (main'de de var; B-43 öncesinde bu kartta öbür talebin notu görünüyordu) — Severity: Low —
+  Recommendation: `workedFor`'u `claimOfferedFor` gibi talep numarasına bağlamak; "A tamamlandıktan sonra Ayşe'ye
+  atanmış tamamlanmış B'de İşlem bölümü yok" testi, önce kırmızı — Deferred by: Okan Özkan, 2026-12-23, B-43
+  kapsamı dışında (kriter, güvenlik ve veri etkisi yok)

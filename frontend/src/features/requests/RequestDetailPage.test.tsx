@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import {
   assignableStaffUrl,
+  changeStatusUrl,
   claimUrl,
   requestDetail,
   requestNotFoundProblem,
@@ -371,5 +372,53 @@ describe('RequestDetailPage and claiming (spec 0020)', () => {
     expect(within(part).getByRole('button', { name: 'Üstlen' })).toBeInTheDocument();
     expect(within(part).queryByRole('button', { name: 'Tekrar dene' })).not.toBeInTheDocument();
     expect(within(part).queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('RequestDetailPage and the work steps (B-43)', () => {
+  // Review round 1, M-1: the "İşlem" part's note must not carry over to another cached request, where it would hide
+  // that request's own step.
+  it('after starting one request, another cached request still offers "İşleme al" and shows no note', async () => {
+    const mine = { assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' }, status: 'assigned' as const };
+    let started = false;
+    server.use(
+      http.get(requestUrl, ({ params }) =>
+        params.number === 'TLP-2026-000002'
+          ? HttpResponse.json(
+              requestDetail({
+                ...mine,
+                number: 'TLP-2026-000002',
+                title: 'Ekran titriyor',
+                canStartWork: true,
+              }),
+            )
+          : HttpResponse.json(
+              started
+                ? requestDetail({ ...mine, status: 'inProgress', version: 8, canComplete: true })
+                : requestDetail({ ...mine, canStartWork: true }),
+            ),
+      ),
+      http.post(changeStatusUrl, () => {
+        started = true;
+        return HttpResponse.json(
+          requestDetail({ ...mine, status: 'inProgress', version: 8, canComplete: true }),
+        );
+      }),
+    );
+    const other = '/talepler/TLP-2026-000002';
+    const { user, router } = renderApp(other, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' });
+    await act(() => router.navigate(path));
+    await user.click(await screen.findByRole('button', { name: 'İşleme al' }));
+    expect(await screen.findByText('Talep işleme alındı')).toBeInTheDocument();
+
+    await act(() => router.navigate(other));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' }),
+    ).toBeInTheDocument();
+    const part = screen.getByRole('region', { name: 'İşlem' });
+    expect(within(part).getByRole('button', { name: 'İşleme al' })).toBeInTheDocument();
+    expect(within(part).queryByText('Talep işleme alındı')).not.toBeInTheDocument();
   });
 });

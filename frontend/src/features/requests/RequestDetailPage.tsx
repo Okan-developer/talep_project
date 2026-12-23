@@ -134,7 +134,7 @@ export function RequestDetailPage() {
 
       {detail.canAssign && <AssignmentSection request={detail} />}
       {showClaim && <ClaimSection key={detail.number} request={detail} />}
-      {showWork && <WorkSection request={detail} />}
+      {showWork && <WorkSection key={detail.number} request={detail} />}
       <CommentsSection request={detail} />
 
       <Card aria-labelledby="request-history-title">

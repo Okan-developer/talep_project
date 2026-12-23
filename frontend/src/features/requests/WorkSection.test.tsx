@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestDetail } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
@@ -23,8 +23,8 @@ function scene(
   options: {
     detail?: Partial<RequestDetail>;
     answer?: (body: Body) => Response | undefined;
-    /** The change answers only after a moment, so a second press can come in meanwhile. */
-    slow?: boolean;
+    /** The answer waits until this settles, so a second press surely comes in meanwhile (no timing; B-43). */
+    hold?: Promise<void>;
   } = {},
 ) {
   const calls = { detail: 0, change: [] as Body[] };
@@ -40,7 +40,7 @@ function scene(
     http.post(changeStatusUrl, async ({ request }) => {
       const body = (await request.json()) as Body;
       calls.change.push(body);
-      if (options.slow) await delay(50);
+      if (options.hold) await options.hold;
       const custom = options.answer?.(body);
       if (custom) return custom;
       current = {
@@ -287,8 +287,58 @@ describe('WorkSection (spec 0011)', () => {
     expect(calls.change.map((c) => c.status)).toEqual(['inProgress', 'inProgress']);
   });
 
+  // B-43: a step may end before the page draws the moved request: for that moment the detail on screen still offers
+  // the step. A second press then must not send the old version again (same window as spec 0020 fix-1).
+  it('B-43: once started, no "İşleme al" is offered even while the detail still offers it', async () => {
+    const { calls } = scene({
+      answer: () =>
+        HttpResponse.json(requestDetail({ ...assigned, status: 'inProgress', version: 8 })),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'İşleme al',
+      }),
+    );
+
+    expect(await within(section()).findByText('Talep işleme alındı')).toBeInTheDocument();
+    expect(within(section()).queryByRole('button', { name: 'İşleme al' })).not.toBeInTheDocument();
+    expect(calls.change).toEqual([{ status: 'inProgress', version: 7 }]);
+  });
+
+  it('B-43: once completed, no "Tamamla" is offered even while the detail still offers it', async () => {
+    const { calls } = scene({
+      detail: { status: 'inProgress', canStartWork: false, canComplete: true },
+      answer: () =>
+        HttpResponse.json(
+          requestDetail({
+            ...assigned,
+            status: 'completed',
+            version: 8,
+            canStartWork: false,
+            canComplete: true,
+          }),
+        ),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'Tamamla',
+      }),
+    );
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tamamla' }),
+    );
+
+    expect(await within(section()).findByText('Talep tamamlandı')).toBeInTheDocument();
+    expect(within(section()).queryByRole('button', { name: 'Tamamla' })).not.toBeInTheDocument();
+    expect(calls.change).toEqual([{ status: 'completed', version: 7 }]);
+  });
+
   it('AC-9: while sending, the button waits and a second press sends nothing', async () => {
-    const { calls } = scene({ slow: true });
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    const { calls } = scene({ hold });
     const { user } = renderApp(path, { user: ayse });
     const start = await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole(
       'button',
@@ -297,15 +347,18 @@ describe('WorkSection (spec 0011)', () => {
 
     await user.dblClick(start);
     expect(within(section()).getByRole('button', { name: 'İşleme alınıyor…' })).toBeDisabled();
+    release();
 
     await within(section()).findByText('Talep işleme alındı');
     expect(calls.change).toHaveLength(1);
   });
 
   it('AC-4 / AC-9: after confirming, "Tamamla" waits as "Tamamlanıyor…" and sends once (review 1 L-2)', async () => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
     const { calls } = scene({
       detail: { status: 'inProgress', canStartWork: false, canComplete: true },
-      slow: true,
+      hold,
     });
     const { user } = renderApp(path, { user: ayse });
     await user.click(
@@ -318,6 +371,7 @@ describe('WorkSection (spec 0011)', () => {
     );
 
     expect(await within(section()).findByRole('button', { name: 'Tamamlanıyor…' })).toBeDisabled();
+    release();
     await within(section()).findByText('Talep tamamlandı');
     expect(calls.change).toEqual([{ status: 'completed', version: 7 }]);
   });

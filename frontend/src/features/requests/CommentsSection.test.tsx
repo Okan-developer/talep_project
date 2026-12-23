@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestComment, RequestDetail } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
@@ -27,8 +27,8 @@ function scene(
   options: {
     detail?: Partial<RequestDetail>;
     answer?: (body: Body) => Response | undefined;
-    /** The comment answers only after a moment, so a second press can come in meanwhile. */
-    slow?: boolean;
+    /** The answer waits until this settles, so a second press surely comes in meanwhile (no timing; B-43). */
+    hold?: Promise<void>;
     author?: string;
   } = {},
 ) {
@@ -42,7 +42,7 @@ function scene(
     http.post(commentsUrl, async ({ request }) => {
       const body = (await request.json()) as Body;
       calls.add.push(body);
-      if (options.slow) await delay(50);
+      if (options.hold) await options.hold;
       const custom = options.answer?.(body);
       if (custom) return custom;
       current = {
@@ -276,13 +276,16 @@ describe('CommentsSection (spec 0012)', () => {
   });
 
   it('AC-9: while sending, the button waits and a second press sends nothing', async () => {
-    const calls = scene({ slow: true });
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    const calls = scene({ hold });
     const { user } = renderApp(path, { user: rana });
     await screen.findByRole('region', { name: 'Yorumlar' });
     await user.type(field(), 'Yorum');
 
     await user.dblClick(within(section()).getByRole('button', { name: 'Gönder' }));
     expect(within(section()).getByRole('button', { name: 'Gönderiliyor…' })).toBeDisabled();
+    release();
 
     await within(section()).findByText('Yorum eklendi');
     expect(calls.add).toHaveLength(1);
