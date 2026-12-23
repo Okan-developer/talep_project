@@ -2,7 +2,15 @@ import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
-import { requestDetail, requestNotFoundProblem, requestUrl, server, userWith } from '@/test/server';
+import {
+  assignableStaffUrl,
+  claimUrl,
+  requestDetail,
+  requestNotFoundProblem,
+  requestUrl,
+  server,
+  userWith,
+} from '@/test/server';
 
 const path = '/talepler/TLP-2026-000001';
 
@@ -244,5 +252,124 @@ describe('RequestDetailPage for the unit staff (spec 0018)', () => {
     expect(screen.queryByRole('region', { name: 'Atama' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ata' })).not.toBeInTheDocument();
+  });
+});
+
+describe('RequestDetailPage and claiming (spec 0020)', () => {
+  it('AC-7: a manager who is staff sees assignment and claim', async () => {
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(requestDetail({ canAssign: true, canClaim: true })),
+      ),
+      http.get(assignableStaffUrl, () => HttpResponse.json([])),
+    );
+    renderApp(path, { user: userWith(['ItUnitManager', 'SoftwareStaff'], 'Mert Yönetici') });
+
+    expect(await screen.findByRole('region', { name: 'Atama' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Üstlenme' })).getByRole('button', {
+        name: 'Üstlen',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('AC-8: a claim lost to someone else shows Talep bulunamadı', async () => {
+    let gone = false;
+    server.use(
+      http.get(requestUrl, () =>
+        gone
+          ? HttpResponse.json(requestNotFoundProblem, { status: 404 })
+          : HttpResponse.json(requestDetail({ canClaim: true })),
+      ),
+      http.post(claimUrl, () => {
+        gone = true;
+        return HttpResponse.json(requestNotFoundProblem, { status: 404 });
+      }),
+    );
+    const { user } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await user.click(await screen.findByRole('button', { name: 'Üstlen' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Talep bulunamadı' }),
+    ).toHaveFocus();
+  });
+
+  // Review round 1, L-1: the detail route is not remounted between requests (the notification bell moves to another),
+  // and a request read before is shown from the cache at once, with no loading step in between.
+  const other = '/talepler/TLP-2026-000002';
+  function twoRequests(otherCanClaim: boolean, claim: () => Response) {
+    let claimed = false;
+    server.use(
+      http.get(requestUrl, ({ params }) =>
+        params.number === 'TLP-2026-000002'
+          ? HttpResponse.json(
+              requestDetail({
+                number: 'TLP-2026-000002',
+                title: 'Ekran titriyor',
+                canClaim: otherCanClaim,
+              }),
+            )
+          : HttpResponse.json(
+              claimed
+                ? requestDetail({
+                    status: 'assigned',
+                    version: 2,
+                    assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+                    canClaim: false,
+                  })
+                : requestDetail({ canClaim: true }),
+            ),
+      ),
+      http.post(claimUrl, () => {
+        const answer = claim();
+        claimed = answer.ok;
+        return answer;
+      }),
+    );
+  }
+
+  it('L-1: after claiming one request, another request shows no claim part', async () => {
+    twoRequests(false, () =>
+      HttpResponse.json(
+        requestDetail({
+          status: 'assigned',
+          version: 2,
+          assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+          canClaim: false,
+        }),
+      ),
+    );
+    const { user, router } = renderApp(other, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' });
+    await act(() => router.navigate(path));
+    await user.click(await screen.findByRole('button', { name: 'Üstlen' }));
+    expect(await screen.findByText('Talebi üstlendiniz')).toBeInTheDocument();
+
+    await act(() => router.navigate(other));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Üstlenme' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Talebi üstlendiniz')).not.toBeInTheDocument();
+  });
+
+  it('L-1: a failed claim of one request leaves no retry on another', async () => {
+    twoRequests(true, () => HttpResponse.error());
+    const { user, router } = renderApp(other, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' });
+    await act(() => router.navigate(path));
+    await user.click(await screen.findByRole('button', { name: 'Üstlen' }));
+    expect(await screen.findByRole('button', { name: 'Tekrar dene' })).toBeInTheDocument();
+
+    await act(() => router.navigate(other));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' }),
+    ).toBeInTheDocument();
+    const part = screen.getByRole('region', { name: 'Üstlenme' });
+    expect(within(part).getByRole('button', { name: 'Üstlen' })).toBeInTheDocument();
+    expect(within(part).queryByRole('button', { name: 'Tekrar dene' })).not.toBeInTheDocument();
+    expect(within(part).queryByRole('alert')).not.toBeInTheDocument();
   });
 });

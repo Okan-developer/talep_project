@@ -149,6 +149,14 @@ public static class RequestApi
     public static async Task<HttpResponseMessage> AssignFreshAsync(HttpClient client, string token, string number, Guid assigneeId) =>
         await AssignAsync(client, token, number, assigneeId, await VersionOfAsync(client, token, number));
 
+    /// <summary>POSTs a claim (spec 0020) with an explicit version.</summary>
+    public static Task<HttpResponseMessage> ClaimAsync(HttpClient client, string token, string number, uint? version) =>
+        UserAdminApi.SendAsync(client, HttpMethod.Post, $"{RequestsPath}/{number}/claim", token, new { version });
+
+    /// <summary>Reads the current version as <paramref name="token"/>'s user, then claims with it.</summary>
+    public static async Task<HttpResponseMessage> ClaimFreshAsync(HttpClient client, string token, string number) =>
+        await ClaimAsync(client, token, number, await VersionOfAsync(client, token, number));
+
     /// <summary>Sets a request's assignee straight in the database (test data for statuses the app cannot reach yet).</summary>
     public static async Task SetAssigneeAsync(string connectionString, string number, Guid? assigneeId)
     {

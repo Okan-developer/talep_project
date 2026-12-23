@@ -247,6 +247,54 @@ export function useAssignedToMe({ status, search, page }: ListFilters & { page: 
   });
 }
 
+export type ClaimOutcome =
+  | { kind: 'claimed'; request: RequestDetail }
+  /** Refused with a message for the user: no longer claimable, not the unit's staff, or changed meanwhile. */
+  | { kind: 'refused'; message: string }
+  | { kind: 'failed' };
+
+/**
+ * Claims a forwarded request for the user with the version the screen shows (spec 0020, R-1…R-4). Unless the server
+ * could not be reached, the request and its lists are read again, so the screen shows what is true now: a request
+ * someone else took meanwhile, which the user no longer sees, turns into "Talep bulunamadı" (G1).
+ */
+export function useClaimRequest(number: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { version: number }): Promise<ClaimOutcome> => {
+      try {
+        const timeout = withTimeout(undefined);
+        const { data, error, response } = await timeout
+          .race(
+            apiClient.POST('/api/requests/{number}/claim', {
+              params: { path: { number } },
+              body: input,
+              signal: timeout.signal,
+            }),
+          )
+          .finally(() => timeout.dispose());
+        if (response.ok && data) return { kind: 'claimed', request: data };
+        const problem = (error ?? {}) as { detail?: string; errors?: unknown };
+        const message = firstError(problem.errors) ?? problem.detail;
+        if ([400, 403, 404, 409].includes(response.status) && message)
+          return { kind: 'refused', message };
+        return { kind: 'failed' };
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    onSuccess: async (outcome) => {
+      if (outcome.kind === 'claimed')
+        queryClient.setQueryData([...requestsQueryKey, 'detail', number], outcome.request);
+      if (outcome.kind === 'failed') return;
+      await queryClient.invalidateQueries({
+        queryKey: requestsQueryKey,
+        predicate: (query) => outcome.kind !== 'claimed' || query.queryKey[1] !== 'detail',
+      });
+    },
+  });
+}
+
 /** The two steps of the assignee's work (spec 0011, R-2 / R-3). */
 export type WorkTarget = 'inProgress' | 'completed';
 

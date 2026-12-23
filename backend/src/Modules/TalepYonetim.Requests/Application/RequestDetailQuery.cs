@@ -70,6 +70,7 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
         request.AssigneeId is { } id ? new RequestPersonView(id, assigneeName ?? string.Empty) : null,
         request.Version,
         actor.Manages(request.ItUnit) && request.AcceptsAssignment,
+        actor.IsStaffOf(request.ItUnit) && request.AcceptsClaim,
         request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.InProgress,
         request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.Completed,
         request.AcceptsComments,

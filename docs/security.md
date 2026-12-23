@@ -74,7 +74,8 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     "Birime İletildi" durumundaki ve atanmamış taleplerini görür (spec 0018); talep atanınca ya da
     durumu değişince, personel pasifleşince ya da rolü kaldırılınca bir sonraki istekten itibaren
     görmez. Bu kural yalnızca görmeyi açar: atama yalnızca birim yöneticisinin, İşlemde/Tamamlandı
-    yalnızca atananın kalır; talebi gören personel ikisinde de 403 alır. Admin'in ve onaycının kuralları kendi
+    yalnızca atananın kalır; talebi gören personel ikisinde de 403 alır. Tek istisna, personelin
+    atanmamış talebi kendine üstlenmesidir (spec 0020, aşağıda "Üstlenme"). Admin'in ve onaycının kuralları kendi
     ekranlarının spec'leriyle eklenir; bugün Admin yalnızca kendi talebini görür.
     Birim üyeliği (`IItUnitDirectory`, `docs/domain.md` Roller) ve bu kurallar her istekte
     veritabanından okunur; ekran izni (`requests.view_unit`) ise erişim token'ındaki rollerden gelir
@@ -86,6 +87,12 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
   - Atama (spec 0010): yalnızca talebin biriminin yöneticisi atar. Talebi göremeyen 404, görüp
     atayamayan (talep sahibi, atanan personel) 403 alır. Atanan kişinin birimin aktif personeli
     olduğu sunucuda, atama anında yeniden kontrol edilir.
+  - Üstlenme (spec 0020): talebin biriminin aktif personeli, "Birime İletildi" durumundaki atanmamış
+    talebi yalnızca kendine atayabilir (BR-11 istisnası); yöneticilik ya da talep sahipliği tek başına
+    yetmez. Talebi göremeyen 404, görüp birimin personeli olmayan (talep sahibi, personel olmayan birim
+    yöneticisi) 403 alır. İstek ekranın okuduğu sürümü taşımak zorundadır (yoksa 400); sürüm farkı ya da
+    eşzamanlı ikinci üstlenme 409 ile reddedilir ve yalnızca biri kazanır. Personellik ve aktiflik
+    üstlenme anında veritabanından yeniden okunur.
   - Durum değişikliği (spec 0011): İşlemde ve Tamamlandı geçişlerini yalnızca talebin şu anki
     atanan kişisi, o birimin personeli olarak yapar (BR-12). Talebi göremeyen (eski personel,
     rolü kaldırılan personel, başka personel, Admin) 404; görüp atanan olmayan (talep sahibi,

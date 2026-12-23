@@ -18,6 +18,7 @@ namespace TalepYonetim.Requests.Endpoints;
 /// the user manages, which the handler checks against the database (R-1, R-4).
 /// Spec 0011: "Bana Atanan İşler" needs <c>assignments.view_own</c>; moving the work on needs the user to be the
 /// request's assignee, staff of its unit, which the handler checks against the database (R-4).
+/// Spec 0020: claiming needs the user to be staff of the request's unit, which the handler checks the same way.
 /// </summary>
 public static class RequestEndpoints
 {
@@ -43,6 +44,7 @@ public static class RequestEndpoints
         requests.MapGet("/{number}", DetailAsync).WithName("GetRequest");
         requests.MapGet("/{number}/assignable-staff", AssignableStaffAsync).WithName("GetAssignableStaff");
         requests.MapPost("/{number}/assignment", AssignAsync).WithName("AssignRequest");
+        requests.MapPost("/{number}/claim", ClaimAsync).WithName("ClaimRequest");
         requests.MapGet("/assigned-to-me", AssignedToMeAsync).WithName("GetAssignedToMe").RequirePermission(Permissions.AssignmentsViewOwn);
         requests.MapPost("/{number}/status", ChangeStatusAsync).WithName("ChangeRequestStatus");
         requests.MapPost("/{number}/comments", AddCommentAsync).WithName("AddRequestComment");
@@ -197,6 +199,35 @@ public static class RequestEndpoints
         return outcome.Staff is { } staff ? TypedResults.Ok(staff)
             : outcome.NotFound ? NotFound()
             : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, RequestErrors.NotAllowed);
+    }
+
+    /// <summary>
+    /// Spec 0020, R-1…R-4: a staff member of the request's unit claims it — the same answers as an assignment:
+    /// the detail, 400 for the fields or the status, 403 for someone who sees it but is not its unit's staff,
+    /// 404 for someone who does not see it, 409 when it changed since the screen read it.
+    /// </summary>
+    private static async Task<Results<Ok<RequestDetailView>, ValidationProblem, ProblemHttpResult>> ClaimAsync(
+        string number,
+        ClaimRequestInput input,
+        ClaimRequestHandler handler,
+        ActorResolver actors,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await handler.HandleAsync(number, input, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
+        if (outcome.Assigned is { } claimed)
+        {
+            return TypedResults.Ok(claimed);
+        }
+
+        if (outcome.Errors is { } errors)
+        {
+            return Invalid(errors);
+        }
+
+        return outcome.NotFound ? NotFound()
+            : outcome.Failure == RequestErrors.Changed ? Problem(StatusCodes.Status409Conflict, RequestErrors.ChangedTitle, RequestErrors.Changed)
+            : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, outcome.Failure!);
     }
 
     /// <summary>Spec 0010, R-4…R-7: assigns or reassigns the request.</summary>
