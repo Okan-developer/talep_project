@@ -66,10 +66,13 @@ export function RequestDetailPage() {
   const [workedFor, setWorkedFor] = useState<string | null>(null);
   if (canWork && assigneeId !== workedFor) setWorkedFor(assigneeId);
   const showWork = canWork || (workedFor !== null && workedFor === assigneeId);
-  // Spec 0020: once the claim was offered, its part stays to show the result of the claim (R-7, AC-8).
-  const [claimOffered, setClaimOffered] = useState(false);
-  if (request.data?.canClaim && !claimOffered) setClaimOffered(true);
-  const showClaim = !!request.data && (request.data.canClaim || claimOffered);
+  // Spec 0020: once the claim was offered, its part stays to show the result of the claim (R-7, AC-8), but only on
+  // that request: the route is not remounted when moving to another one (review 1 L-1).
+  const [claimOfferedFor, setClaimOfferedFor] = useState<string | null>(null);
+  const claimNumber = request.data?.number ?? null;
+  if (request.data?.canClaim && claimOfferedFor !== claimNumber) setClaimOfferedFor(claimNumber);
+  const showClaim =
+    !!request.data && (request.data.canClaim || claimOfferedFor === request.data.number);
 
   if (request.isPending) {
     return (
@@ -130,7 +133,7 @@ export function RequestDetailPage() {
       </Card>
 
       {detail.canAssign && <AssignmentSection request={detail} />}
-      {showClaim && <ClaimSection request={detail} />}
+      {showClaim && <ClaimSection key={detail.number} request={detail} />}
       {showWork && <WorkSection request={detail} />}
       <CommentsSection request={detail} />
 
