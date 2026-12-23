@@ -100,6 +100,31 @@ describe('ClaimSection (spec 0020)', () => {
     ).toBeInTheDocument();
   });
 
+  // The claim may end before the page draws the claimed detail: for that moment the detail on screen still offers the
+  // claim. A second press then must not send the old version again (AC-7; found by scripts/check under load).
+  it('AC-7: once claimed, no claim button is offered even while the detail still offers it', async () => {
+    const { calls } = scene({
+      answer: () =>
+        HttpResponse.json(
+          requestDetail({
+            canClaim: true,
+            version: 8,
+            assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+          }),
+        ),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'Üstlenme' })).findByRole('button', {
+        name: 'Üstlen',
+      }),
+    );
+
+    expect(await within(section()).findByText('Talebi üstlendiniz')).toBeInTheDocument();
+    expect(within(section()).queryByRole('button')).not.toBeInTheDocument();
+    expect(calls.claim).toEqual([{ version: 7 }]);
+  });
+
   it('AC-8: a refused claim is announced as an alert', async () => {
     const { set } = scene({
       answer: () => {

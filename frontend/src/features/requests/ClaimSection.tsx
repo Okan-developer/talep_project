@@ -56,7 +56,8 @@ export function ClaimSection({ request }: { request: RequestDetail }) {
         <CardTitle id="request-claim-title">{text.title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3">
-        {request.canClaim && note?.kind !== 'failed' && (
+        {/* Once claimed, no button: the page may still draw the old detail for a moment (canClaim, old version). */}
+        {request.canClaim && note?.kind !== 'failed' && note?.kind !== 'claimed' && (
           <Button type="button" size="sm" disabled={busy} onClick={() => void send()}>
             {busy ? text.claiming : text.claim}
           </Button>
