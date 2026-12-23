@@ -287,6 +287,54 @@ describe('WorkSection (spec 0011)', () => {
     expect(calls.change.map((c) => c.status)).toEqual(['inProgress', 'inProgress']);
   });
 
+  // B-43: a step may end before the page draws the moved request: for that moment the detail on screen still offers
+  // the step. A second press then must not send the old version again (same window as spec 0020 fix-1).
+  it('B-43: once started, no "İşleme al" is offered even while the detail still offers it', async () => {
+    const { calls } = scene({
+      answer: () =>
+        HttpResponse.json(requestDetail({ ...assigned, status: 'inProgress', version: 8 })),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'İşleme al',
+      }),
+    );
+
+    expect(await within(section()).findByText('Talep işleme alındı')).toBeInTheDocument();
+    expect(within(section()).queryByRole('button', { name: 'İşleme al' })).not.toBeInTheDocument();
+    expect(calls.change).toEqual([{ status: 'inProgress', version: 7 }]);
+  });
+
+  it('B-43: once completed, no "Tamamla" is offered even while the detail still offers it', async () => {
+    const { calls } = scene({
+      detail: { status: 'inProgress', canStartWork: false, canComplete: true },
+      answer: () =>
+        HttpResponse.json(
+          requestDetail({
+            ...assigned,
+            status: 'completed',
+            version: 8,
+            canStartWork: false,
+            canComplete: true,
+          }),
+        ),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'Tamamla',
+      }),
+    );
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tamamla' }),
+    );
+
+    expect(await within(section()).findByText('Talep tamamlandı')).toBeInTheDocument();
+    expect(within(section()).queryByRole('button', { name: 'Tamamla' })).not.toBeInTheDocument();
+    expect(calls.change).toEqual([{ status: 'completed', version: 7 }]);
+  });
+
   it('AC-9: while sending, the button waits and a second press sends nothing', async () => {
     const { calls } = scene({ slow: true });
     const { user } = renderApp(path, { user: ayse });
