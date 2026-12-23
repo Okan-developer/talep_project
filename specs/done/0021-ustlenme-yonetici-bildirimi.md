@@ -1,6 +1,6 @@
 # Spec 0021 — Üstlenilen talep için birim yöneticisine bildirim
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0021-plan.md`
 - Self-critique: done (G1–G6, 2026-12-23, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-23, ön onay)
@@ -93,36 +93,36 @@ tıklayınca görünürlük kuralı uygulanır (G4); talep sahibinin ve üstlene
   kriteri (S7).
 
 ## Acceptance criteria
-- [ ] AC-1 — BT Yazılım personeli bir BT Yazılım talebini üstlenince BT Yazılım biriminin bütün aktif BT Birim
+- [x] AC-1 — BT Yazılım personeli bir BT Yazılım talebini üstlenince BT Yazılım biriminin bütün aktif BT Birim
   Yöneticileri "Biriminizdeki talep üstlenildi" bildirimini, işlemi yapan olarak üstlenenin adıyla alır; BT Sistem
   için aynısı geçerlidir. Öbür birimin yöneticisi, pasif yönetici ve öbür birimin yöneticisi olup bu birimin
   personeli olan kullanıcı bu bildirimi almaz. Talep sahibi "Talebiniz atandı" bildirimini almaya devam eder,
   üstlenen bildirim almaz.
-- [ ] AC-2 — Birimin yöneticisi olup personeli de olan kullanıcı üstlenirse kendisi bildirim almaz, birimin öbür
+- [x] AC-2 — Birimin yöneticisi olup personeli de olan kullanıcı üstlenirse kendisi bildirim almaz, birimin öbür
   aktif yöneticileri alır. Talep sahibi birimin yöneticisiyse tek bildirim alır ("Talebiniz atandı"). Talep sahibi
   personel kendi talebini üstlenirse yalnızca birimin yöneticileri bildirim alır.
-- [ ] AC-3 — Yöneticinin yaptığı atama ve yeniden atama — yönetici-personelin kendini atama bölümünden ataması
+- [x] AC-3 — Yöneticinin yaptığı atama ve yeniden atama — yönetici-personelin kendini atama bölümünden ataması
   dahil — "Biriminizdeki talep üstlenildi" bildirimi üretmez; bu işlemlerin alıcıları değişmez.
-- [ ] AC-4 — Yöneticinin bildirimi panelde ve Bildirimler sayfasında "Biriminizdeki talep üstlenildi" metnini,
+- [x] AC-4 — Yöneticinin bildirimi panelde ve Bildirimler sayfasında "Biriminizdeki talep üstlenildi" metnini,
   Talep No'yu, başlığı, üstlenenin adını ve zamanı gösterir; yanıtta talebin açıklaması, yorumu ya da dahili notu
   yer almaz. Bildirime tıklamak onu okundu yapar ve talebin detayını açar. Yöneticiliği sonradan kaldırılan
   kullanıcının bildirimi listesinde kalır ve tıklayınca "Talep bulunamadı" görünür.
-- [ ] AC-5 — Reddedilen ya da eşzamanlı yarışı kaybeden üstlenme yönetici bildirimi oluşturmaz; yönetici bildirimi
+- [x] AC-5 — Reddedilen ya da eşzamanlı yarışı kaybeden üstlenme yönetici bildirimi oluşturmaz; yönetici bildirimi
   yazılamazsa üstlenme olmaz (talep, geçmiş, denetim kaydı ve bildirimler değişmez). Bu spec'ten önceki
   üstlenmeler için geriye dönük bildirim oluşmaz: değişiklik geçmiş için bildirim üreten bir veri taşıma içermez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 (review r1 yalnız Info; I-3 plan kanıt satırıyla kapandı) |
+| Review findings: real / noise / deferred | 1 / 6 / 0 (review r1: I-3 real, I-1, I-2 noise; VERIFY: F-1…F-4 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
