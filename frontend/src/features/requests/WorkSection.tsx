@@ -87,6 +87,8 @@ export function WorkSection({ request }: { request: RequestDetail }) {
   };
 
   const busy = change.isPending;
+  // Once a step is done, its button goes: the page may still draw the old detail for a moment (old version; B-43).
+  const doneStep = note?.kind === 'done' ? note.target : null;
 
   return (
     <Card aria-labelledby="request-work-title">
@@ -94,12 +96,12 @@ export function WorkSection({ request }: { request: RequestDetail }) {
         <CardTitle id="request-work-title">{text.title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3">
-        {request.canStartWork && (
+        {request.canStartWork && doneStep !== 'inProgress' && (
           <Button type="button" size="sm" disabled={busy} onClick={() => void send('inProgress')}>
             {busy ? text.starting : text.start}
           </Button>
         )}
-        {request.canComplete && (
+        {request.canComplete && doneStep !== 'completed' && (
           <AlertDialog
             open={confirming}
             onOpenChange={setConfirming}
