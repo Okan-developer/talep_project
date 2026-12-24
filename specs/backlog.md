@@ -31,10 +31,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   testten kaçabilir — Source: spec 0001, VERIFY G-3 (frontend/src/styles/theme-contrast.test.ts) —
   Severity: Info — Recommendation: review lens'e "yeni renk çifti → listeye ekle" maddesi —
   Deferred by: Okan Özkan, 2026-11-23, bugün hata yok; ilk yeni renk çiftinde ele alınır
-- **B-6** — Bulunamadı sayfasında aynı metinle h1 ve h2 "Sayfa bulunamadı" (yinelenen başlık) —
-  Source: spec 0001, VERIFY G-6 (frontend/src/app/pages/NotFoundPage.tsx) — Severity: Info —
-  Recommendation: EmptyState başlığı bu sayfada başlık rolü taşımasın ya da farklı metin kullansın
-  — Deferred by: Okan Özkan, 2026-11-23, üretim kodu değişikliği; sayfalar işlendiğinde ele alınır
 - **B-7** — `refresh_token` tablosu temizlenmiyor; her yenileme yeni satır ekliyor — Source: spec 0002,
   review round 1 L-5 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/RefreshTokenStore.cs) —
   Severity: Low — Recommendation: süresi 7 günden fazla geçmiş satırları silen periyodik temizlik —
@@ -87,11 +83,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/shared/ui/checkbox.tsx:19) — Severity: Low — Recommendation: `focus-visible:ring-offset-2
   ring-offset-background` eklemek — Deferred by: Okan Özkan, 2026-12-03, kozmetik; boş kutularda halka net, davranış
   doğru
-- **B-22** — Düzenleme sayfasında (`/yonetim/kullanicilar/:userId`) yan menüde "Kullanıcı Yönetimi" seçili görünmüyor;
-  "Kullanıcı bulunamadı" ekranında aynı metin hem h1 hem h2 — Source: spec 0005, VERIFY round 1, Y-3
-  (frontend/src/features/users/UserEditPage.tsx, uygulama kabuğu menüsü) — Severity: Info — Recommendation: menüde alt
-  yolları da etkin saymak; bulunamadı ekranında tek başlık — Deferred by: Okan Özkan, 2026-12-03, kabuk/desen konusu,
-  spec kriteri değil
 - **B-23** — Taleplerim'de 1280×860'ta klavyeyle "Sonraki"ye basılınca sayfa altta kalıyor; odaktaki listenin
   halkasının üst kenarı yapışkan uygulama başlığının (`header.sticky.top-0`, h-14) altına giriyor — Source: spec 0008,
   VERIFY round 1 F-1 (frontend/src/app/AppShell.tsx, frontend/src/features/requests/MyRequestsPage.tsx) — Severity:
