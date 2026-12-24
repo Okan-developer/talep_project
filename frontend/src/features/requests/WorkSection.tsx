@@ -112,8 +112,8 @@ export function WorkSection({
     void send('release');
   };
 
-  // review r1 L-2: claimed again on this page, the request is the user's once more — the release note goes (the detail it was sent from, still on
-  // screen for a moment, keeps it; B-43)
+  // review r1 L-2: claimed again on this page, the request is the user's once more — the release note goes
+  // (the detail it was sent from, still on screen for a moment, keeps it; B-43)
   if (
     note?.kind === 'done' &&
     note.target === 'release' &&
