@@ -49,7 +49,8 @@ function historyText(line: RequestDetail['history'][number]) {
 
 /**
  * Spec 0004, R-8 and User experience: Talep detayı; spec 0010: the assignee and the "Atama" part; spec 0011:
- * the assignee's "İşlem" part; spec 0012: the "Yorumlar" part; spec 0020: the "Üstlenme" part.
+ * the assignee's "İşlem" part; spec 0012: the "Yorumlar" part; spec 0020: the "Üstlenme" part; spec 0023: "Bırak" in
+ * the "İşlem" part.
  */
 export function RequestDetailPage() {
   const { requestNumber = '' } = useParams();
@@ -61,11 +62,18 @@ export function RequestDetailPage() {
   if (request.data && !shown) setShown(true);
   // Once the assignee could act, the "İşlem" part stays to show the result of the last step (spec 0011, G2),
   // but only while that person is still the assignee: reassigned to someone else, it goes (review 1 M-1).
-  const canWork = !!request.data && (request.data.canStartWork || request.data.canComplete);
+  const canWork =
+    !!request.data &&
+    (request.data.canStartWork || request.data.canComplete || request.data.canRelease);
   const assigneeId = request.data?.assignee?.id ?? null;
   const [workedFor, setWorkedFor] = useState<string | null>(null);
   if (canWork && assigneeId !== workedFor) setWorkedFor(assigneeId);
-  const showWork = canWork || (workedFor !== null && workedFor === assigneeId);
+  // Spec 0023: a release leaves no assignee; the part stays for its note on the request it was released from.
+  const [releasedFrom, setReleasedFrom] = useState<string | null>(null);
+  const showWork =
+    canWork ||
+    (workedFor !== null && workedFor === assigneeId) ||
+    (!!request.data && releasedFrom === request.data.number);
   // Spec 0020: once the claim was offered, its part stays to show the result of the claim (R-7, AC-8), but only on
   // that request: the route is not remounted when moving to another one (review 1 L-1).
   const [claimOfferedFor, setClaimOfferedFor] = useState<string | null>(null);
@@ -134,7 +142,13 @@ export function RequestDetailPage() {
 
       {detail.canAssign && <AssignmentSection request={detail} />}
       {showClaim && <ClaimSection key={detail.number} request={detail} />}
-      {showWork && <WorkSection key={detail.number} request={detail} />}
+      {showWork && (
+        <WorkSection
+          key={detail.number}
+          request={detail}
+          onReleased={() => setReleasedFrom(detail.number)}
+        />
+      )}
       <CommentsSection request={detail} />
 
       <Card aria-labelledby="request-history-title">

@@ -7,17 +7,20 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Field } from '@/shared/ui/Field';
 import { Textarea } from '@/shared/ui/textarea';
-import { useChangeStatus, type WorkTarget } from './api';
+import { useChangeStatus, useReleaseRequest, type WorkTarget } from './api';
 import { CharacterCount } from './CharacterCount';
 import { commentProblem } from './commentText';
 
 const text = tr.requests.work;
 
-/** What the last step said, shown in the section. */
+/** A step of the section: the work moved on (spec 0011), or the request given back to its unit (spec 0023). */
+type Step = WorkTarget | 'release';
+
+/** What the last step said, shown in the section. `version` is the one the step was sent with. */
 type Note =
-  | { kind: 'done'; target: WorkTarget }
+  | { kind: 'done'; target: Step; version: number }
   | { kind: 'refused'; message: string }
-  | { kind: 'failed'; target: WorkTarget; resolutionNote?: string };
+  | { kind: 'failed'; target: Step; resolutionNote?: string };
 
 const noteId = 'request-resolution-note';
 const noteCountId = `${noteId}-count`;
@@ -27,10 +30,21 @@ const noteCountId = `${noteId}-count`;
  * request is "Atandı", "Tamamla" (after a confirmation) while it is "İşlemde". The server decides who may move it
  * and where to (`canStartWork`, `canComplete`); once the last step is done the section stays for its note, with
  * no button (G2). Spec 0012, R-7: the dialog takes an optional resolution note; one over 2000 characters keeps the
- * dialog open with its error, and nothing is sent (G2 of spec 0012).
+ * dialog open with its error, and nothing is sent (G2 of spec 0012). Spec 0023, R-7: "Bırak" (after a confirmation)
+ * gives an "Atandı" request back to its unit (`canRelease`); the page keeps the section for its note (`onReleased`).
  */
-export function WorkSection({ request }: { request: RequestDetail }) {
+export function WorkSection({
+  request,
+  onReleased,
+}: {
+  request: RequestDetail;
+  onReleased?: () => void;
+}) {
   const change = useChangeStatus(request.number);
+  const release = useReleaseRequest(request.number);
+  const [releasing, setReleasing] = useState(false);
+  // Set when the release dialog closes by confirming: its result, not the "Bırak" button, then takes the focus.
+  const releaseConfirmed = useRef(false);
   const [note, setNote] = useState<Note | null>(null);
   const [confirming, setConfirming] = useState(false);
   const noteRef = useRef<HTMLParagraphElement>(null);
@@ -50,18 +64,23 @@ export function WorkSection({ request }: { request: RequestDetail }) {
   }, [note]);
 
   // The previous note stays until the new result replaces it, so a retry keeps the focus on its button.
-  const send = async (target: WorkTarget, note?: string) => {
+  const send = async (target: Step, note?: string) => {
     if (sending.current) return; // a second press sends nothing
     sending.current = true;
+    const version = request.version;
     try {
-      const outcome = await change.mutateAsync({
-        status: target,
-        version: request.version,
-        ...(note ? { resolutionNote: note } : {}),
-      });
-      if (outcome.kind === 'moved') {
-        setNote({ kind: 'done', target });
+      const outcome =
+        target === 'release'
+          ? await release.mutateAsync({ version })
+          : await change.mutateAsync({
+              status: target,
+              version,
+              ...(note ? { resolutionNote: note } : {}),
+            });
+      if (outcome.kind === 'moved' || outcome.kind === 'released') {
+        setNote({ kind: 'done', target, version });
         setResolutionNote('');
+        if (outcome.kind === 'released') onReleased?.();
       } else if (outcome.kind === 'failed')
         setNote({ kind: 'failed', target, resolutionNote: note });
       // refused, or the request changed meanwhile: it is read again (R-6)
@@ -86,9 +105,19 @@ export function WorkSection({ request }: { request: RequestDetail }) {
     void send('completed', commentProblem(resolutionNote) === 'empty' ? undefined : resolutionNote);
   };
 
-  const busy = change.isPending;
+  // spec 0023, R-7: the release dialog closes at once; the sending state and the result are shown here
+  const confirmRelease = () => {
+    releaseConfirmed.current = true;
+    setReleasing(false);
+    void send('release');
+  };
+
+  const busy = change.isPending || release.isPending;
   // Once a step is done, its button goes: the page may still draw the old detail for a moment (old version; B-43).
   const doneStep = note?.kind === 'done' ? note.target : null;
+  // A released request can be claimed again: only the detail it was released from offers nothing (spec 0023).
+  const releasedHere =
+    note?.kind === 'done' && note.target === 'release' && note.version === request.version;
 
   return (
     <Card aria-labelledby="request-work-title">
@@ -96,7 +125,7 @@ export function WorkSection({ request }: { request: RequestDetail }) {
         <CardTitle id="request-work-title">{text.title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3">
-        {request.canStartWork && doneStep !== 'inProgress' && (
+        {request.canStartWork && doneStep !== 'inProgress' && !releasedHere && (
           <Button type="button" size="sm" disabled={busy} onClick={() => void send('inProgress')}>
             {busy ? text.starting : text.start}
           </Button>
@@ -155,6 +184,36 @@ export function WorkSection({ request }: { request: RequestDetail }) {
           </AlertDialog>
         )}
 
+        {request.canRelease && !releasedHere && (
+          <AlertDialog
+            open={releasing}
+            onOpenChange={setReleasing}
+            title={text.releaseConfirmTitle}
+            description={text.releaseConfirmDescription}
+            onCloseAutoFocus={(event) => {
+              if (!releaseConfirmed.current) return; // cancel, Esc: back to "Bırak"
+              releaseConfirmed.current = false;
+              event.preventDefault();
+            }}
+            trigger={
+              <Button type="button" size="sm" variant="outline" disabled={busy}>
+                {release.isPending ? text.releasing : text.release}
+              </Button>
+            }
+          >
+            <div className="flex flex-wrap justify-end gap-2">
+              <AlertDialogCancel asChild>
+                <Button type="button" variant="outline">
+                  {text.cancel}
+                </Button>
+              </AlertDialogCancel>
+              <Button type="button" onClick={confirmRelease}>
+                {text.release}
+              </Button>
+            </div>
+          </AlertDialog>
+        )}
+
         {note?.kind === 'done' && (
           <p
             ref={noteRef}
@@ -163,7 +222,11 @@ export function WorkSection({ request }: { request: RequestDetail }) {
             className="flex items-center gap-2 text-sm focus-visible:outline-none"
           >
             <CircleCheck aria-hidden="true" className="size-4 text-success" />
-            {note.target === 'inProgress' ? text.started : text.completed}
+            {note.target === 'inProgress'
+              ? text.started
+              : note.target === 'release'
+                ? text.released
+                : text.completed}
           </p>
         )}
         {note?.kind === 'refused' && (

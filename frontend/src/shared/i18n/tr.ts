@@ -221,6 +221,8 @@ export const tr = {
       completed: 'Tamamlandı',
       commentAdded: 'Yorum eklendi',
       internalNoteAdded: 'Dahili not eklendi',
+      /** Spec 0023, R-5: the assignee gave the request back to its unit. */
+      released: 'Bırakıldı',
     },
     /** Spec 0010, R-6: an assignment line names the person, a reassignment both. */
     assignedTo: (name: string) => `Atandı: ${name}`,
@@ -335,6 +337,13 @@ export const tr = {
       /** Spec 0012, R-7: the optional resolution note in the "Tamamla" dialog. */
       noteLabel: 'Çözüm notu (isteğe bağlı)',
       noteTooLong: 'Çözüm notu en fazla 2000 karakter olabilir.',
+      /** Spec 0023, R-7: the assignee gives an "Atandı" request back to its unit, after a confirmation. */
+      release: 'Bırak',
+      releasing: 'Bırakılıyor…',
+      released: 'Talebi bıraktınız. Talep birime geri döndü.',
+      releaseConfirmTitle: 'Talebi bırak',
+      releaseConfirmDescription:
+        'Talep birime geri döner ve atanmamış olur. Birimin personeli talebi üstlenebilir, yönetici atayabilir.',
     },
     /** Spec 0012: comments, internal notes and resolution notes on the detail. */
     comments: {
@@ -391,6 +400,8 @@ export const tr = {
       yourRequestCompleted: 'Talebiniz tamamlandı',
       /** Spec 0021, S2: to the unit's managers, when its staff claim a request. */
       unitRequestClaimed: 'Biriminizdeki talep üstlenildi',
+      /** Spec 0023, S7: to the unit's managers, when its assignee gives a request back. */
+      unitRequestReleased: 'Biriminizdeki talep bırakıldı',
     },
   },
 } as const;

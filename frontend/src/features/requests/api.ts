@@ -295,6 +295,54 @@ export function useClaimRequest(number: string) {
   });
 }
 
+export type ReleaseOutcome =
+  | { kind: 'released'; request: RequestDetail }
+  /** Refused with a message for the user: no longer releasable, not the assignee, or changed meanwhile. */
+  | { kind: 'refused'; message: string }
+  | { kind: 'failed' };
+
+/**
+ * Gives the request back to its unit with the version the screen shows (spec 0023, R-1…R-4). Unless the server could
+ * not be reached, the request and its lists are read again, so the screen shows what is true now: a request the user
+ * no longer sees turns into "Talep bulunamadı".
+ */
+export function useReleaseRequest(number: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { version: number }): Promise<ReleaseOutcome> => {
+      try {
+        const timeout = withTimeout(undefined);
+        const { data, error, response } = await timeout
+          .race(
+            apiClient.POST('/api/requests/{number}/release', {
+              params: { path: { number } },
+              body: input,
+              signal: timeout.signal,
+            }),
+          )
+          .finally(() => timeout.dispose());
+        if (response.ok && data) return { kind: 'released', request: data };
+        const problem = (error ?? {}) as { detail?: string; errors?: unknown };
+        const message = firstError(problem.errors) ?? problem.detail;
+        if ([400, 403, 404, 409].includes(response.status) && message)
+          return { kind: 'refused', message };
+        return { kind: 'failed' };
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    onSuccess: async (outcome) => {
+      if (outcome.kind === 'released')
+        queryClient.setQueryData([...requestsQueryKey, 'detail', number], outcome.request);
+      if (outcome.kind === 'failed') return;
+      await queryClient.invalidateQueries({
+        queryKey: requestsQueryKey,
+        predicate: (query) => outcome.kind !== 'released' || query.queryKey[1] !== 'detail',
+      });
+    },
+  });
+}
+
 /** The two steps of the assignee's work (spec 0011, R-2 / R-3). */
 export type WorkTarget = 'inProgress' | 'completed';
 
