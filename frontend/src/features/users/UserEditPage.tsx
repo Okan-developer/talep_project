@@ -51,7 +51,6 @@ export function UserEditPage() {
         <h1 className="text-2xl font-semibold tracking-tight">{tr.users.edit.notFoundTitle}</h1>
         <EmptyState
           icon={SearchX}
-          title={tr.users.edit.notFoundTitle}
           description={tr.users.edit.notFoundDescription}
           action={
             <Link to={listLink} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
