@@ -1,6 +1,6 @@
 # Spec 0022 — Menüde alt sayfanın bölümü seçili, "bulunamadı" ekranlarında tek başlık
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0022-plan.md`
 - Self-critique: done (G1–G4, 2026-12-24, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-24, ön onay)
@@ -75,28 +75,28 @@ ekranındaki odak davranışı (talep ekrandayken erişim kaybedilirse odak baş
 - Split: değerlendirildi, gerekmedi — tek kullanıcı yeteneği (sayfada nerede olduğunu okumak), 3 kabul kriteri (S4).
 
 ## Acceptance criteria
-- [ ] AC-1 — Yeni kullanıcı sayfasında, bir kullanıcının düzenleme sayfasında ve bilinmeyen bir kullanıcının
+- [x] AC-1 — Yeni kullanıcı sayfasında, bir kullanıcının düzenleme sayfasında ve bilinmeyen bir kullanıcının
   "Kullanıcı bulunamadı" ekranında yan menüde "Kullanıcı Yönetimi" seçili görünür ve "geçerli konum" olarak
   işaretlidir; başka hiçbir öğe seçili değildir. Kullanıcı listesinde öğe "geçerli sayfa" olarak işaretlidir. Mobil
   menüde de aynısı geçerlidir.
-- [ ] AC-2 — Menü öğeleri kendi sayfalarında "geçerli sayfa" olarak seçili kalır. "Yeni Talep Oluştur" sayfasında
+- [x] AC-2 — Menü öğeleri kendi sayfalarında "geçerli sayfa" olarak seçili kalır. "Yeni Talep Oluştur" sayfasında
   "Tüm Talepler" seçili değildir. Bir talebin detayında ve Bildirimler sayfasında hiçbir menü öğesi seçili değildir.
-- [ ] AC-3 — "Sayfa bulunamadı", "Kullanıcı bulunamadı" ve "Talep bulunamadı" ekranlarında o metinle tek bir başlık
+- [x] AC-3 — "Sayfa bulunamadı", "Kullanıcı bulunamadı" ve "Talep bulunamadı" ekranlarında o metinle tek bir başlık
   vardır (sayfa başlığı); açıklama ve geri dönüş bağlantısı görünür. "Talep bulunamadı" ekrandaki talebin yerine
   geçtiğinde odak sayfa başlığındadır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 (review r1 clean; BUILD içinde bir typecheck düzeltmesi) |
+| Review findings: real / noise / deferred | 0 / 2 / 0 (review r1: I-1, I-2 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
