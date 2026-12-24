@@ -9,7 +9,6 @@ export function NotFoundPage() {
       <h1 className="text-2xl font-semibold tracking-tight">{tr.notFound.title}</h1>
       <EmptyState
         icon={SearchX}
-        title={tr.notFound.title}
         description={tr.notFound.description}
         action={
           <Link

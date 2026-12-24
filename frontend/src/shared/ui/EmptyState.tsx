@@ -8,14 +8,15 @@ export function EmptyState({
   action,
 }: {
   icon: LucideIcon;
-  title: string;
+  /** Left out where the page heading already says it: one heading, not two (spec 0022, R-4). */
+  title?: string;
   description: string;
   action?: ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-10 text-center">
       <Icon aria-hidden="true" className="size-10 text-muted-foreground" />
-      <h2 className="text-lg font-semibold">{title}</h2>
+      {title && <h2 className="text-lg font-semibold">{title}</h2>}
       <p className="max-w-md text-sm text-muted-foreground">{description}</p>
       {action}
     </div>

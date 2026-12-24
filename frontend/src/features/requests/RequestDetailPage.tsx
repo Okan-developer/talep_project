@@ -192,7 +192,6 @@ function NotFound({ replacesRequest }: { replacesRequest: boolean }) {
       </h1>
       <EmptyState
         icon={SearchX}
-        title={tr.requests.detail.notFoundTitle}
         description={tr.requests.detail.notFoundDescription}
         action={
           <Link to="/taleplerim" className={buttonVariants({ variant: 'outline', size: 'sm' })}>

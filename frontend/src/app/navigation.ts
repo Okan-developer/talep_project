@@ -28,6 +28,11 @@ export interface NavItem {
   icon: LucideIcon;
   /** The permission that shows the item (spec 0002, R-11); none = every signed-in user. */
   permission?: Permission;
+  /**
+   * The item's subpages show it selected, as the current location (spec 0022, R-1 / S2). Marked per item, never
+   * by address prefix: /talepler/yeni and a request detail must not select "Tüm Talepler" (S1, G4).
+   */
+  withSubpages?: true;
 }
 
 /**
@@ -63,6 +68,7 @@ export const navItems: readonly NavItem[] = [
     path: '/yonetim/kullanicilar',
     icon: Users,
     permission: 'admin.users',
+    withSubpages: true,
   },
   {
     label: tr.nav.categoryManagement,

@@ -1,6 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { tr } from '@/shared/i18n/tr';
 import { renderApp } from '@/test/renderApp';
 import {
   assignableStaffUrl,
@@ -70,6 +71,23 @@ describe('RequestDetailPage (spec 0004)', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Taleplerim’e dön' }));
     expect(router.state.location.pathname).toBe('/taleplerim');
+  });
+
+  it('AC-3 (spec 0022): "Talep bulunamadı" has one heading, its description and the way back', async () => {
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(requestNotFoundProblem, {
+          status: 404,
+          headers: { 'Content-Type': 'application/problem+json' },
+        }),
+      ),
+    );
+    renderApp('/talepler/TLP-2026-999999');
+
+    await screen.findByRole('heading', { level: 1, name: 'Talep bulunamadı' });
+    expect(screen.getAllByRole('heading', { name: 'Talep bulunamadı' })).toHaveLength(1);
+    expect(screen.getByText(tr.requests.detail.notFoundDescription)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Taleplerim’e dön' })).toBeInTheDocument();
   });
 
   it('AC-4: opened directly (or reloaded) it does not say "Talebiniz oluşturuldu"', async () => {

@@ -97,6 +97,15 @@ describe('routing (spec 0001 AC-2)', () => {
     expect(screen.getByRole('searchbox', { name: 'Ara' })).toHaveValue('Talep 1');
   });
 
+  it('AC-3 (spec 0022): "Sayfa bulunamadı" has one heading, its description and the way back', () => {
+    renderApp('/boyle-bir-sayfa-yok');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sayfa bulunamadı' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Sayfa bulunamadı' })).toHaveLength(1);
+    expect(screen.getByText(/Aradığınız sayfa/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Genel Bakış’a dön' })).toBeInTheDocument();
+  });
+
   it('an unknown address shows "Sayfa bulunamadı" with a way back to Genel Bakış', async () => {
     const { user, router } = renderApp('/boyle-bir-sayfa-yok');
 
