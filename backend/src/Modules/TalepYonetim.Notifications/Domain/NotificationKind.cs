@@ -26,4 +26,7 @@ public enum NotificationKind
 
     /// <summary>"Biriminizdeki talep üstlenildi": to the unit's managers, when its staff claim a request (spec 0021).</summary>
     UnitRequestClaimed,
+
+    /// <summary>"Biriminizdeki talep bırakıldı": to the unit's managers, when its assignee gives a request back (spec 0023).</summary>
+    UnitRequestReleased,
 }

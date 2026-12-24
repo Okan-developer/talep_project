@@ -848,6 +848,56 @@
         }
       }
     },
+    "/api/requests/{number}/release": {
+      "post": {
+        "tags": [
+          "Requests"
+        ],
+        "operationId": "ReleaseRequest",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests/assigned-to-me": {
       "get": {
         "tags": [
@@ -1564,7 +1614,8 @@
           "started",
           "completed",
           "commentAdded",
-          "internalNoteAdded"
+          "internalNoteAdded",
+          "released"
         ]
       },
       "HttpValidationProblemDetails": {
@@ -1647,7 +1698,8 @@
           "reassignedAway",
           "yourRequestInProgress",
           "yourRequestCompleted",
-          "unitRequestClaimed"
+          "unitRequestClaimed",
+          "unitRequestReleased"
         ]
       },
       "NotificationPageView": {
@@ -1764,6 +1816,21 @@
           }
         }
       },
+      "ReleaseRequestInput": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
       "RequestCommentView": {
         "required": [
           "createdAt",
@@ -1804,6 +1871,7 @@
           "canClaim",
           "canStartWork",
           "canComplete",
+          "canRelease",
           "canComment",
           "canWriteInternalNote",
           "history",
@@ -1860,6 +1928,9 @@
             "type": "boolean"
           },
           "canComplete": {
+            "type": "boolean"
+          },
+          "canRelease": {
             "type": "boolean"
           },
           "canComment": {

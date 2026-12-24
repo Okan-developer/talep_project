@@ -47,6 +47,7 @@ public sealed record RequestPersonView(Guid Id, string Name);
 /// viewer may assign it now (its unit's manager, in an assignable status); <see cref="CanClaim"/> whether the viewer
 /// may claim it now (staff of its unit, "Birime İletildi" and unassigned; spec 0020, R-7). <see cref="CanStartWork"/> and
 /// <see cref="CanComplete"/> say whether the viewer, its assignee, may take the next step now (spec 0011, R-4).
+/// <see cref="CanRelease"/> says whether the viewer, its assignee, may give it back to its unit now (spec 0023, R-7).
 /// <see cref="CanComment"/> and <see cref="CanWriteInternalNote"/> say whether the viewer may write a comment or an
 /// internal note now (spec 0012, R-4 / R-5). <see cref="Comments"/> and <see cref="History"/> hold no internal note,
 /// nor its line, for a viewer without an IT role (R-4).
@@ -66,6 +67,7 @@ public sealed record RequestDetailView(
     bool CanClaim,
     bool CanStartWork,
     bool CanComplete,
+    bool CanRelease,
     bool CanComment,
     bool CanWriteInternalNote,
     RequestHistoryView[] History,

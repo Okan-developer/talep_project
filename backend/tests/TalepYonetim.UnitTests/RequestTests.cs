@@ -257,6 +257,68 @@ public sealed class RequestTests
         return request.NextWorkStatus;
     }
 
+    // spec 0023: the assignee releases an "Atandı" request (R-1…R-3, R-5; BR-2, BR-12)
+    [Fact]
+    public void Release_AnAssignedRequest_ReturnsItToTheUnit_AndRecordsTheRelease()
+    {
+        var request = AssignedToAyse();
+        var released = Now.AddHours(1);
+        request.AcceptsRelease.ShouldBeTrue();
+
+        request.Release(AyseAtWork, released).ShouldBeNull();
+
+        request.Status.ShouldBe(RequestStatus.ForwardedToUnit);
+        request.AssigneeId.ShouldBeNull();
+        request.AcceptsRelease.ShouldBeFalse();
+        request.AcceptsClaim.ShouldBeTrue(); // the unit's staff may claim it again (R-2)
+        var line = request.History[^1];
+        line.Kind.ShouldBe(HistoryKind.Released);
+        line.Status.ShouldBe(RequestStatus.ForwardedToUnit);
+        line.ActorUserId.ShouldBe(Ayse.UserId);
+        line.ActorName.ShouldBe("Ayşe Yılmaz");
+        line.OccurredAt.ShouldBe(released);
+    }
+
+    [Theory]
+    [InlineData(RequestStatus.InProgress)]
+    [InlineData(RequestStatus.ForwardedToUnit)]
+    [InlineData(RequestStatus.Completed)]
+    [InlineData(RequestStatus.Closed)]
+    [InlineData(RequestStatus.Cancelled)]
+    [InlineData(RequestStatus.Rejected)]
+    [InlineData(RequestStatus.AwaitingInformation)]
+    [InlineData(RequestStatus.PendingApproval)]
+    public void Release_InAnyOtherStatus_IsRefused_AndChangesNothing(RequestStatus status)
+    {
+        var request = AssignedToAyse();
+        typeof(Request).GetProperty(nameof(Request.Status))!.SetValue(request, status);
+        var lines = request.History.Count;
+        request.AcceptsRelease.ShouldBeFalse();
+
+        request.Release(AyseAtWork, Now).ShouldBe(ReleaseRefusal.NotReleasable);
+
+        request.Status.ShouldBe(status);
+        request.AssigneeId.ShouldBe(Ayse.UserId);
+        request.History.Count.ShouldBe(lines);
+    }
+
+    [Fact]
+    public void Release_ByAnyoneButTheAssignee_StillStaffOfTheUnit_Throws()
+    {
+        var request = AssignedToAyse();
+        var bora = new Actor(Bora.UserId, Bora.FullName) { StaffUnits = [ItUnit.System] };
+        var ayseNoLongerStaff = new Actor(Ayse.UserId, Ayse.FullName);
+        var ayseInTheOtherUnit = new Actor(Ayse.UserId, Ayse.FullName) { StaffUnits = [ItUnit.Software] };
+
+        Should.Throw<InvalidOperationException>(() => request.Release(bora, Now));
+        Should.Throw<InvalidOperationException>(() => request.Release(SystemManager, Now));
+        Should.Throw<InvalidOperationException>(() => request.Release(Requester, Now));
+        Should.Throw<InvalidOperationException>(() => request.Release(ayseNoLongerStaff, Now));
+        Should.Throw<InvalidOperationException>(() => request.Release(ayseInTheOtherUnit, Now));
+        request.Status.ShouldBe(RequestStatus.Assigned);
+        request.AssigneeId.ShouldBe(Ayse.UserId);
+    }
+
     // spec 0012: comments, internal notes and the resolution note (R-1…R-8)
     private static readonly Actor ItManager = SystemManager with { HoldsItRole = true };
 

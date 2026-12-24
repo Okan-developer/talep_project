@@ -26,6 +26,7 @@ public static class NotificationsModule
         services.AddScoped<IDomainEventSubscriber<RequestCreated>, RequestNotificationHandlers>();
         services.AddScoped<IDomainEventSubscriber<RequestAssigned>, RequestNotificationHandlers>();
         services.AddScoped<IDomainEventSubscriber<RequestStatusChanged>, RequestNotificationHandlers>();
+        services.AddScoped<IDomainEventSubscriber<RequestReleased>, RequestNotificationHandlers>(); // spec 0023
         services.AddScoped<NotificationQueries>();
         services.AddScoped<MarkReadHandlers>();
         return services;

@@ -106,6 +106,16 @@ public sealed class Request
         return null;
     }
 
+    /// <summary>Whether the assignee may give the request back to its unit: "Atandı" only (spec 0023, R-1 / S2).</summary>
+    public bool AcceptsRelease => Status == RequestStatus.Assigned && AssigneeId is null; // skeleton (plan 0023/1): never true
+
+    /// <summary>
+    /// Spec 0023, R-1…R-3 / R-5: the assignee, still staff of the request's unit, gives an "Atandı" request back to its
+    /// unit: "Birime İletildi", unassigned, with a "Bırakıldı" history line.
+    /// </summary>
+    /// <returns><c>null</c> when released, otherwise why not; a refused call changes nothing.</returns>
+    public ReleaseRefusal? Release(Actor actor, DateTimeOffset now) => Id == Guid.Empty ? null : ReleaseRefusal.NotReleasable; // skeleton (plan 0023/1)
+
     /// <summary>
     /// Whether <paramref name="actor"/> works on the request (spec 0011, R-4; BR-12): it is assigned to them and they
     /// are still staff of its unit — the same rule that lets the assignee see it (plan 0010, Risk 4).

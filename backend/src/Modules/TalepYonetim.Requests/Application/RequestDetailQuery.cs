@@ -73,6 +73,7 @@ public sealed class RequestDetailQuery(RequestsDbContext db, ICategoryCatalog ca
         actor.IsStaffOf(request.ItUnit) && request.AcceptsClaim,
         request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.InProgress,
         request.IsWorkedOnBy(actor) && request.NextWorkStatus == RequestStatus.Completed,
+        request.IsWorkedOnBy(actor) && request.AcceptsRelease,
         request.AcceptsComments,
         request.AcceptsComments && internalNotes,
         request.History

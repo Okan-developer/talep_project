@@ -23,6 +23,9 @@ public enum HistoryKind
 
     /// <summary>"Dahili not eklendi": shown to IT roles only, like the note itself (spec 0012, R-4 / R-8).</summary>
     InternalNoteAdded,
+
+    /// <summary>"Bırakıldı": the assignee gave the request back to its unit, Atandı → Birime İletildi (spec 0023, R-5).</summary>
+    Released,
 }
 
 /// <summary>One line of a request's history, shown to its users (BR-14). Append-only.</summary>

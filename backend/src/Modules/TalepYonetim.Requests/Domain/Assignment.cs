@@ -19,3 +19,10 @@ public enum ClaimRefusal
     /// <summary>The request is assigned, or its status is not "Birime İletildi" (S1).</summary>
     NotClaimable,
 }
+
+/// <summary>Why a release was refused (spec 0023, R-3).</summary>
+public enum ReleaseRefusal
+{
+    /// <summary>The status is not "Atandı" (S2).</summary>
+    NotReleasable,
+}
