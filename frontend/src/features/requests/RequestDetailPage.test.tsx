@@ -503,3 +503,95 @@ describe('RequestDetailPage and releasing (spec 0023)', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('RequestDetailPage after a release (spec 0023, review r1 L-2)', () => {
+  const other = 'TLP-2026-000002';
+
+  /** Request 1 assigned to Ayşe, releasable; request 2 forwarded. A claim takes request 1 back for Ayşe. */
+  function releaseServer() {
+    let first = requestDetail({
+      status: 'assigned',
+      assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+      canStartWork: true,
+      canRelease: true,
+    });
+    const back = (version: number): typeof first => ({
+      ...first,
+      status: 'forwardedToUnit',
+      assignee: null,
+      version,
+      canStartWork: false,
+      canRelease: false,
+      canClaim: true,
+    });
+    server.use(
+      http.get(requestUrl, ({ params }) =>
+        HttpResponse.json(
+          params.number === other ? requestDetail({ number: other, title: 'Öbür talep' }) : first,
+        ),
+      ),
+      http.post(releaseUrl, () => {
+        first = back(first.version + 1);
+        return HttpResponse.json(first);
+      }),
+      http.post(claimUrl, () => {
+        first = {
+          ...first,
+          status: 'assigned',
+          assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+          version: first.version + 1,
+          canClaim: false,
+          canStartWork: true,
+          canRelease: true,
+        };
+        return HttpResponse.json(first);
+      }),
+    );
+  }
+
+  async function releaseFirst(user: ReturnType<typeof renderApp>['user']) {
+    const work = await screen.findByRole('region', { name: 'İşlem' });
+    await user.click(within(work).getByRole('button', { name: 'Bırak' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Bırak' }),
+    );
+    await screen.findByText('Talebi bıraktınız. Talep birime geri döndü.');
+  }
+
+  it('back on a released request from another one, there is no empty İşlem part', async () => {
+    releaseServer();
+    const { user, router } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await releaseFirst(user);
+
+    await act(() => router.navigate(`/talepler/${other}`));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Öbür talep' }),
+    ).toBeInTheDocument();
+    await act(() => router.navigate(path));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Üstlenme' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+  });
+
+  it('claimed again on the same page, the release note goes and the work is offered', async () => {
+    releaseServer();
+    const { user } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await releaseFirst(user);
+
+    await user.click(
+      within(screen.getByRole('region', { name: 'Üstlenme' })).getByRole('button', {
+        name: 'Üstlen',
+      }),
+    );
+
+    const work = screen.getByRole('region', { name: 'İşlem' });
+    expect(await within(work).findByRole('button', { name: 'İşleme al' })).toBeInTheDocument();
+    expect(within(work).getByRole('button', { name: 'Bırak' })).toBeInTheDocument();
+    expect(
+      within(work).queryByText('Talebi bıraktınız. Talep birime geri döndü.'),
+    ).not.toBeInTheDocument();
+  });
+});

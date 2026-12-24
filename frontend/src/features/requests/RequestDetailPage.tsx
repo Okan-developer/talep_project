@@ -70,6 +70,9 @@ export function RequestDetailPage() {
   if (canWork && assigneeId !== workedFor) setWorkedFor(assigneeId);
   // Spec 0023: a release leaves no assignee; the part stays for its note on the request it was released from.
   const [releasedFrom, setReleasedFrom] = useState<string | null>(null);
+  // review r1 L-2: the route is not remounted on another request; coming back, the part starts afresh
+  if (releasedFrom !== null && request.data && request.data.number !== releasedFrom)
+    setReleasedFrom(null);
   const showWork =
     canWork ||
     (workedFor !== null && workedFor === assigneeId) ||

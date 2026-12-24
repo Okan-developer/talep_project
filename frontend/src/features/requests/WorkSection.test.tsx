@@ -615,6 +615,8 @@ describe('the release (spec 0023)', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     const waiting = within(section()).getByRole('button', { name: 'Bırakılıyor…' });
     expect(waiting).toBeDisabled();
+    // review r1 L-1: the other step waits too, under its own name
+    expect(within(section()).getByRole('button', { name: 'İşleme al' })).toBeDisabled();
     await user.click(waiting);
     letGo();
 

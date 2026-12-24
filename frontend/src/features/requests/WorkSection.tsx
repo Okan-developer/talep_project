@@ -112,6 +112,16 @@ export function WorkSection({
     void send('release');
   };
 
+  // review r1 L-2: claimed again on this page, the request is the user's once more — the release note goes (the detail it was sent from, still on
+  // screen for a moment, keeps it; B-43)
+  if (
+    note?.kind === 'done' &&
+    note.target === 'release' &&
+    request.assignee &&
+    request.version !== note.version
+  )
+    setNote(null);
+
   const busy = change.isPending || release.isPending;
   // Once a step is done, its button goes: the page may still draw the old detail for a moment (old version; B-43).
   const doneStep = note?.kind === 'done' ? note.target : null;
@@ -127,7 +137,7 @@ export function WorkSection({
       <CardContent className="flex flex-col items-start gap-3">
         {request.canStartWork && doneStep !== 'inProgress' && !releasedHere && (
           <Button type="button" size="sm" disabled={busy} onClick={() => void send('inProgress')}>
-            {busy ? text.starting : text.start}
+            {change.isPending ? text.starting : text.start}
           </Button>
         )}
         {request.canComplete && doneStep !== 'completed' && (
