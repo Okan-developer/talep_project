@@ -1,6 +1,6 @@
 # Spec 0022 — Menüde alt sayfanın bölümü seçili, "bulunamadı" ekranlarında tek başlık
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0022-plan.md`
 - Self-critique: done (G1–G4, 2026-12-24, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-24, ön onay)
