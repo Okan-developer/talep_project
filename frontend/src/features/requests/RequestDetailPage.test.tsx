@@ -7,6 +7,7 @@ import {
   assignableStaffUrl,
   changeStatusUrl,
   claimUrl,
+  releaseUrl,
   requestDetail,
   requestNotFoundProblem,
   requestUrl,
@@ -438,5 +439,67 @@ describe('RequestDetailPage and the work steps (B-43)', () => {
     const part = screen.getByRole('region', { name: 'İşlem' });
     expect(within(part).getByRole('button', { name: 'İşleme al' })).toBeInTheDocument();
     expect(within(part).queryByText('Talep işleme alındı')).not.toBeInTheDocument();
+  });
+});
+
+describe('RequestDetailPage and releasing (spec 0023)', () => {
+  it('AC-7 (spec 0023): after a release the detail shows Birime İletildi, no assignee, Üstlen and the Bırakıldı line', async () => {
+    let current = requestDetail({
+      status: 'assigned',
+      assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' },
+      canStartWork: true,
+      canRelease: true,
+    });
+    server.use(
+      http.get(requestUrl, () => HttpResponse.json(current)),
+      http.post(releaseUrl, () => {
+        current = {
+          ...current,
+          status: 'forwardedToUnit',
+          assignee: null,
+          version: current.version + 1,
+          canStartWork: false,
+          canRelease: false,
+          canClaim: true,
+          history: [
+            ...current.history,
+            {
+              occurredAt: '2026-12-01T09:00:00Z',
+              kind: 'released',
+              actorName: 'Ayşe Yılmaz',
+              status: 'forwardedToUnit',
+              assigneeName: null,
+              previousAssigneeName: null,
+            },
+          ],
+        };
+        return HttpResponse.json(current);
+      }),
+    );
+    const { user } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    const work = await screen.findByRole('region', { name: 'İşlem' });
+
+    await user.click(within(work).getByRole('button', { name: 'Bırak' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Bırak' }),
+    );
+
+    // the section stays for its note on this request (plan 0023, Risk 2)
+    expect(
+      await within(screen.getByRole('region', { name: 'İşlem' })).findByText(
+        'Talebi bıraktınız. Talep birime geri döndü.',
+      ),
+    ).toHaveFocus();
+    const value = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling;
+    expect(value('Durum')).toHaveTextContent('Birime İletildi');
+    expect(value('Atanan')).toHaveTextContent(tr.requests.unassigned);
+    expect(
+      within(screen.getByRole('region', { name: 'Üstlenme' })).getByRole('button', {
+        name: 'Üstlen',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Geçmiş' })).getByText('Bırakıldı'),
+    ).toBeInTheDocument();
   });
 });
