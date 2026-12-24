@@ -34,6 +34,7 @@ public static class RequestsModule
         services.AddScoped<AssignableStaffQuery>();
         services.AddScoped<AssignRequestHandler>();
         services.AddScoped<ClaimRequestHandler>(); // spec 0020
+        services.AddScoped<ReleaseRequestHandler>(); // spec 0023
         services.AddScoped<AssignedToMeQuery>(); // spec 0011
         services.AddScoped<ChangeStatusHandler>();
         services.AddScoped<AddCommentHandler>(); // spec 0012

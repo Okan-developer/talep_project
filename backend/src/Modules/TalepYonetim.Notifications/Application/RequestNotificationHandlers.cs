@@ -12,10 +12,11 @@ namespace TalepYonetim.Notifications.Application;
 /// them. The rule picks the recipients (<see cref="NotificationRecipients"/>); inactive users are left out here; the
 /// actor's name is read now, at the event (R-3, G4). A request forwarded to its unit also tells the unit's active staff
 /// (spec 0019, R-1): the same staff the visibility rule lets see it (spec 0018, R-1). A claim also tells the unit's
-/// active managers (spec 0021, R-1).
+/// active managers (spec 0021, R-1). A release tells the unit's active managers (spec 0023, R-6).
 /// </summary>
 internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotificationChannel channel)
-    : IDomainEventSubscriber<RequestCreated>, IDomainEventSubscriber<RequestAssigned>, IDomainEventSubscriber<RequestStatusChanged>
+    : IDomainEventSubscriber<RequestCreated>, IDomainEventSubscriber<RequestAssigned>, IDomainEventSubscriber<RequestStatusChanged>,
+      IDomainEventSubscriber<RequestReleased>
 {
     public async Task HandleAsync(RequestCreated domainEvent, CancellationToken cancellationToken)
     {
@@ -76,6 +77,20 @@ internal sealed class RequestNotificationHandlers(IItUnitDirectory units, INotif
         ArgumentNullException.ThrowIfNull(domainEvent);
         return DeliverAsync(
             NotificationRecipients.ForStatusChanged(domainEvent.Status, domainEvent.RequesterId, domainEvent.ActorUserId),
+            domainEvent.RequestId,
+            domainEvent.RequestNumber,
+            domainEvent.Title,
+            domainEvent.ActorUserId,
+            domainEvent.OccurredAt,
+            cancellationToken);
+    }
+
+    public async Task HandleAsync(RequestReleased domainEvent, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+        var managers = await units.ListManagersAsync(domainEvent.ItUnit, cancellationToken);
+        await DeliverAsync(
+            NotificationRecipients.ForReleased(managers, domainEvent.ActorUserId),
             domainEvent.RequestId,
             domainEvent.RequestNumber,
             domainEvent.Title,

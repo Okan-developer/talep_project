@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/{number}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReleaseRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/assigned-to-me": {
         parameters: {
             query?: never;
@@ -566,7 +582,7 @@ export interface components {
             name: string;
         };
         /** @enum {unknown} */
-        HistoryKind: "created" | "assigned" | "reassigned" | "started" | "completed" | "commentAdded" | "internalNoteAdded";
+        HistoryKind: "created" | "assigned" | "reassigned" | "started" | "completed" | "commentAdded" | "internalNoteAdded" | "released";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -585,7 +601,7 @@ export interface components {
             password: null | string;
         };
         /** @enum {unknown} */
-        NotificationKind: "newRequestInUnit" | "assignedToYou" | "yourRequestAssigned" | "reassignedAway" | "yourRequestInProgress" | "yourRequestCompleted" | "unitRequestClaimed";
+        NotificationKind: "newRequestInUnit" | "assignedToYou" | "yourRequestAssigned" | "reassignedAway" | "yourRequestInProgress" | "yourRequestCompleted" | "unitRequestClaimed" | "unitRequestReleased";
         NotificationPageView: {
             items: components["schemas"]["NotificationView"][];
             /** Format: int32 */
@@ -616,6 +632,10 @@ export interface components {
             department: string;
             roles: string[];
         };
+        ReleaseRequestInput: {
+            /** Format: uint32 */
+            version: null | number;
+        };
         RequestCommentView: {
             /** Format: date-time */
             createdAt: string;
@@ -640,6 +660,7 @@ export interface components {
             canClaim: boolean;
             canStartWork: boolean;
             canComplete: boolean;
+            canRelease: boolean;
             canComment: boolean;
             canWriteInternalNote: boolean;
             history: components["schemas"]["RequestHistoryView"][];
@@ -1396,6 +1417,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ClaimRequestInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ReleaseRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequestInput"];
             };
         };
         responses: {

@@ -166,6 +166,27 @@ public sealed class NotificationRecipientsTests
         recipients.ShouldBe([new Recipient(Manager, NotificationKind.UnitRequestClaimed)]);
     }
 
+    [Fact]
+    public void Released_NotifiesTheUnitManagers_NotTheReleaser()
+    {
+        // Spec 0023, R-6 / S7: the unit's managers only; the releaser (staff) is the actor
+        var recipients = NotificationRecipients.ForReleased([Manager, OtherManager], Staff);
+
+        recipients.ShouldBe([
+            new Recipient(Manager, NotificationKind.UnitRequestReleased),
+            new Recipient(OtherManager, NotificationKind.UnitRequestReleased),
+        ]);
+    }
+
+    [Fact]
+    public void Released_ByAManagerWhoIsStaff_LeavesThatManagerOut()
+    {
+        // Spec 0023, G2: the releaser is told of nothing, manager or not
+        var recipients = NotificationRecipients.ForReleased([Manager, OtherManager], Manager);
+
+        recipients.ShouldBe([new Recipient(OtherManager, NotificationKind.UnitRequestReleased)]);
+    }
+
     [Theory]
     [InlineData("inProgress", NotificationKind.YourRequestInProgress)]
     [InlineData("completed", NotificationKind.YourRequestCompleted)]

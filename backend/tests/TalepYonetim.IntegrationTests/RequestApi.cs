@@ -157,6 +157,14 @@ public static class RequestApi
     public static async Task<HttpResponseMessage> ClaimFreshAsync(HttpClient client, string token, string number) =>
         await ClaimAsync(client, token, number, await VersionOfAsync(client, token, number));
 
+    /// <summary>POSTs a release (spec 0023) with an explicit version.</summary>
+    public static Task<HttpResponseMessage> ReleaseAsync(HttpClient client, string token, string number, uint? version) =>
+        UserAdminApi.SendAsync(client, HttpMethod.Post, $"{RequestsPath}/{number}/release", token, new { version });
+
+    /// <summary>Reads the current version as <paramref name="token"/>'s user, then releases with it.</summary>
+    public static async Task<HttpResponseMessage> ReleaseFreshAsync(HttpClient client, string token, string number) =>
+        await ReleaseAsync(client, token, number, await VersionOfAsync(client, token, number));
+
     /// <summary>Sets a request's assignee straight in the database (test data for statuses the app cannot reach yet).</summary>
     public static async Task SetAssigneeAsync(string connectionString, string number, Guid? assigneeId)
     {

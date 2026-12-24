@@ -243,3 +243,32 @@ describe('NotificationsPage and the claim notice (spec 0021)', () => {
     expect(router.state.location.pathname).toBe('/talepler/TLP-2026-000001');
   });
 });
+
+describe('NotificationsPage and the release notice (spec 0023)', () => {
+  it('AC-6 (spec 0023): a release notice reads "Biriminizdeki talep bırakıldı" and opens the request', async () => {
+    const manager = userWith(['ItUnitManager'], 'Mert Yönetici');
+    const [row] = notifications(1);
+    let marked = '';
+    serve([
+      { ...row!, kind: 'unitRequestReleased', actorName: 'Bora Kaya', requestTitle: 'Bildirim 1' },
+    ]);
+    server.use(
+      http.post(markReadUrl, ({ params }) => {
+        marked = String(params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get(requestUrl, () => HttpResponse.json(requestDetail())),
+    );
+    const { user, router } = renderApp('/bildirimler', { user: manager });
+
+    const item = await screen.findByRole('button', { name: /Bildirim 1/ });
+    expect(item).toHaveTextContent('Biriminizdeki talep bırakıldı');
+    expect(item).toHaveTextContent('Bora Kaya');
+    expect(item).toHaveTextContent('TLP-2026-000001');
+
+    await user.click(item);
+
+    expect(marked).toBe('n-1');
+    expect(router.state.location.pathname).toBe('/talepler/TLP-2026-000001');
+  });
+});

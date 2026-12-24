@@ -19,6 +19,7 @@ namespace TalepYonetim.Requests.Endpoints;
 /// Spec 0011: "Bana Atanan İşler" needs <c>assignments.view_own</c>; moving the work on needs the user to be the
 /// request's assignee, staff of its unit, which the handler checks against the database (R-4).
 /// Spec 0020: claiming needs the user to be staff of the request's unit, which the handler checks the same way.
+/// Spec 0023: releasing needs the user to be the request's assignee, staff of its unit, checked the same way.
 /// </summary>
 public static class RequestEndpoints
 {
@@ -45,6 +46,7 @@ public static class RequestEndpoints
         requests.MapGet("/{number}/assignable-staff", AssignableStaffAsync).WithName("GetAssignableStaff");
         requests.MapPost("/{number}/assignment", AssignAsync).WithName("AssignRequest");
         requests.MapPost("/{number}/claim", ClaimAsync).WithName("ClaimRequest");
+        requests.MapPost("/{number}/release", ReleaseAsync).WithName("ReleaseRequest");
         requests.MapGet("/assigned-to-me", AssignedToMeAsync).WithName("GetAssignedToMe").RequirePermission(Permissions.AssignmentsViewOwn);
         requests.MapPost("/{number}/status", ChangeStatusAsync).WithName("ChangeRequestStatus");
         requests.MapPost("/{number}/comments", AddCommentAsync).WithName("AddRequestComment");
@@ -218,6 +220,35 @@ public static class RequestEndpoints
         if (outcome.Assigned is { } claimed)
         {
             return TypedResults.Ok(claimed);
+        }
+
+        if (outcome.Errors is { } errors)
+        {
+            return Invalid(errors);
+        }
+
+        return outcome.NotFound ? NotFound()
+            : outcome.Failure == RequestErrors.Changed ? Problem(StatusCodes.Status409Conflict, RequestErrors.ChangedTitle, RequestErrors.Changed)
+            : Problem(StatusCodes.Status403Forbidden, RequestErrors.NotAllowedTitle, outcome.Failure!);
+    }
+
+    /// <summary>
+    /// Spec 0023, R-1…R-4: the assignee gives the request back to its unit — the detail, 400 for the version or the
+    /// status, 403 for someone who sees it but is not its assignee, 404 for someone who does not see it, 409 when it
+    /// changed since the screen read it.
+    /// </summary>
+    private static async Task<Results<Ok<RequestDetailView>, ValidationProblem, ProblemHttpResult>> ReleaseAsync(
+        string number,
+        ReleaseRequestInput input,
+        ReleaseRequestHandler handler,
+        ActorResolver actors,
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await handler.HandleAsync(number, input, await actors.ResolveAsync(principal, cancellationToken), cancellationToken);
+        if (outcome.Released is { } released)
+        {
+            return TypedResults.Ok(released);
         }
 
         if (outcome.Errors is { } errors)

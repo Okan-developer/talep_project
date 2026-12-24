@@ -3,7 +3,14 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestDetail } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
-import { changeStatusUrl, requestDetail, requestUrl, server, userWith } from '@/test/server';
+import {
+  changeStatusUrl,
+  releaseUrl,
+  requestDetail,
+  requestUrl,
+  server,
+  userWith,
+} from '@/test/server';
 
 const path = '/talepler/TLP-2026-000001';
 const ayse = userWith(['SoftwareStaff'], 'Ayşe Yılmaz');
@@ -506,5 +513,152 @@ describe('WorkSection (spec 0011)', () => {
       await within(section()).findByText('Talep tamamlandı');
       expect(calls.change.map((c) => c.resolutionNote)).toEqual(['Not', 'Not']);
     });
+  });
+});
+
+describe('the release (spec 0023)', () => {
+  const releasable: Partial<RequestDetail> = { ...assigned, canRelease: true };
+
+  /** A server holding one request the user may release; a release answers with the request back at its unit. */
+  function releaseScene(
+    options: { answer?: () => Response | undefined; hold?: Promise<void> } = {},
+  ) {
+    const calls = { release: [] as { version: number }[] };
+    let current = requestDetail(releasable);
+    server.use(
+      http.get(requestUrl, () => HttpResponse.json(current)),
+      http.post(releaseUrl, async ({ request }) => {
+        calls.release.push((await request.json()) as { version: number });
+        if (options.hold) await options.hold;
+        const custom = options.answer?.();
+        if (custom) return custom;
+        current = {
+          ...current,
+          status: 'forwardedToUnit',
+          assignee: null,
+          version: current.version + 1,
+          canStartWork: false,
+          canRelease: false,
+          canClaim: true,
+          history: [
+            ...current.history,
+            {
+              occurredAt: '2026-12-01T09:00:00Z',
+              kind: 'released',
+              actorName: 'Ayşe Yılmaz',
+              status: 'forwardedToUnit',
+              assigneeName: null,
+              previousAssigneeName: null,
+            },
+          ],
+        };
+        return HttpResponse.json(current);
+      }),
+    );
+    return calls;
+  }
+
+  const releaseButton = async () =>
+    within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+      name: 'Bırak',
+    });
+
+  it('AC-7: Bırak shows only with canRelease', async () => {
+    releaseScene();
+    const first = renderApp(path, { user: ayse });
+    const region = await screen.findByRole('region', { name: 'İşlem' });
+    expect(within(region).getByRole('button', { name: 'İşleme al' })).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'Bırak' })).toBeInTheDocument();
+    first.unmount();
+
+    scene(); // assigned, may start the work, may not release
+    renderApp(path, { user: ayse });
+    const without = await screen.findByRole('region', { name: 'İşlem' });
+    expect(within(without).getByRole('button', { name: 'İşleme al' })).toBeInTheDocument();
+    expect(within(without).queryByRole('button', { name: 'Bırak' })).not.toBeInTheDocument();
+  });
+
+  it('AC-7: Vazgeç and Esc send nothing and return the focus to Bırak', async () => {
+    const calls = releaseScene();
+    const { user } = renderApp(path, { user: ayse });
+    const release = await releaseButton();
+
+    await user.click(release);
+    const dialog = await screen.findByRole('alertdialog', { name: 'Talebi bırak' });
+    expect(dialog).toHaveTextContent(
+      'Talep birime geri döner ve atanmamış olur. Birimin personeli talebi üstlenebilir, yönetici atayabilir.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Vazgeç' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(release).toHaveFocus();
+
+    await user.click(release);
+    await screen.findByRole('alertdialog');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(release).toHaveFocus();
+
+    expect(calls.release).toHaveLength(0);
+    expect(value('Durum')).toHaveTextContent('Atandı');
+  });
+
+  it('AC-7: a release announces its result with the focus on it and sends once', async () => {
+    let letGo = () => {};
+    const hold = new Promise<void>((resolve) => (letGo = resolve));
+    const calls = releaseScene({ hold });
+    const { user } = renderApp(path, { user: ayse });
+
+    await user.click(await releaseButton());
+    const dialog = await screen.findByRole('alertdialog', { name: 'Talebi bırak' });
+    await user.click(within(dialog).getByRole('button', { name: 'Bırak' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    const waiting = within(section()).getByRole('button', { name: 'Bırakılıyor…' });
+    expect(waiting).toBeDisabled();
+    // review r1 L-1: the other step waits too, under its own name
+    expect(within(section()).getByRole('button', { name: 'İşleme al' })).toBeDisabled();
+    await user.click(waiting);
+    letGo();
+
+    const note = await within(section()).findByText('Talebi bıraktınız. Talep birime geri döndü.');
+    expect(note).toHaveFocus();
+    expect(note).toHaveAttribute('role', 'status');
+    expect(calls.release).toEqual([{ version: 7 }]);
+    expect(within(section()).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('AC-7: a refusal is an alert; an unreachable server offers Tekrar dene', async () => {
+    let answer: 'down' | 'refuse' = 'down';
+    const calls = releaseScene({
+      answer: () =>
+        answer === 'down'
+          ? HttpResponse.error()
+          : problem(409, {
+              status: 409,
+              code: 'request_changed',
+              detail: 'Talep bu arada değişti. Güncel hâli gösteriliyor.',
+            }),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(await releaseButton());
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Bırak' }),
+    );
+
+    expect(await within(section()).findByRole('alert')).toHaveTextContent(
+      'İşlem yapılamadı. Sunucuya şu anda ulaşılamıyor.',
+    );
+    const retry = within(section()).getByRole('button', { name: 'Tekrar dene' });
+    expect(retry).toHaveFocus();
+
+    answer = 'refuse';
+    await user.keyboard('{Enter}');
+
+    const alert = await within(section()).findByText(
+      'Talep bu arada değişti. Güncel hâli gösteriliyor.',
+    );
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert).toHaveFocus();
+    expect(calls.release).toHaveLength(2);
   });
 });
