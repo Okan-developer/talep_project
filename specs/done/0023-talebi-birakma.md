@@ -1,6 +1,6 @@
 # Spec 0023 — Personelin atanan talebi bırakması
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0023-plan.md`
 - Self-critique: done (G1–G6, 2026-12-24, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-24, ön onay)
@@ -109,45 +109,45 @@ mevcut bildirimleri değişmez, yeni bildirim almaz (G6).
 - Split: değerlendirildi, gerekmedi — tek kullanıcı yeteneği (atanan talebi birime geri vermek), 7 kabul kriteri (S9).
 
 ## Acceptance criteria
-- [ ] AC-1 — BT Yazılım biriminin `SoftwareStaff` atananı, "Atandı" durumundaki talebi bırakır: talep "Birime
+- [x] AC-1 — BT Yazılım biriminin `SoftwareStaff` atananı, "Atandı" durumundaki talebi bırakır: talep "Birime
   İletildi" olur, atananı kalmaz. Üstlenerek alınmış ve yöneticinin atadığı talep için, BT Sistem için
   (`SystemStaff`) ve birimin yöneticisi olup personeli de olan atanan için aynısı geçerlidir. Bırakılan talep
   bırakanın "Bana Atanan İşler" listesinden çıkar, birimin iletilen görünümüne döner; bırakan dahil birimin personeli
   yeniden üstlenebilir, yönetici atayabilir.
-- [ ] AC-2 — Durumu "Atandı" olmayan (İşlemde, Birime İletildi, Tamamlandı, İptal Edildi) talebin bırakılması
+- [x] AC-2 — Durumu "Atandı" olmayan (İşlemde, Birime İletildi, Tamamlandı, İptal Edildi) talebin bırakılması
   "Talep bu durumda bırakılamaz." ile reddedilir; talep, geçmişi ve denetim kaydı değişmez.
-- [ ] AC-3 — Atanan olmayan birim personeli, atanan olmayan birim yöneticisi, talep sahibi, öbür birimin personeli,
+- [x] AC-3 — Atanan olmayan birim personeli, atanan olmayan birim yöneticisi, talep sahibi, öbür birimin personeli,
   departman yöneticisi, sistem yöneticisi ve personel rolü kaldırılmış atanan talebi bırakamaz: talebi göremeyen için
   yanıt "bulunamadı"dır, görebilen için "Bu talebi bırakma yetkiniz yok." reddidir; talep değişmez. Detaydaki bırakma
   izni (`canRelease`) yalnızca atanan personele ve yalnızca "Atandı" durumunda açıktır.
-- [ ] AC-4 — Ekranın okuduğu halinden sonra değişmiş talebin bırakılması "Talep bu arada değişti" ile reddedilir;
+- [x] AC-4 — Ekranın okuduğu halinden sonra değişmiş talebin bırakılması "Talep bu arada değişti" ile reddedilir;
   sürüm bilgisi olmayan istek alan hatasıyla reddedilir. Aynı anda bırakma ve yeniden atamada yalnızca biri
   uygulanır; geçmişte tek bir değişiklik satırı oluşur.
-- [ ] AC-5 — Bırakma geçmişe "Bırakıldı" satırını (işlemi yapan bırakan, durum "Birime İletildi") ve denetim
+- [x] AC-5 — Bırakma geçmişe "Bırakıldı" satırını (işlemi yapan bırakan, durum "Birime İletildi") ve denetim
   kaydına bırakma girdisini yazar. Bırakmadan sonra bir yazma başarısız olursa bırakma, geçmiş satırı, denetim
   girdisi ve bildirimler geri alınır.
-- [ ] AC-6 — Talebin biriminin bütün aktif BT Birim Yöneticileri "Biriminizdeki talep bırakıldı" bildirimini,
+- [x] AC-6 — Talebin biriminin bütün aktif BT Birim Yöneticileri "Biriminizdeki talep bırakıldı" bildirimini,
   işlemi yapan olarak bırakanın adıyla alır; talep sahibi, birimin öbür personeli, öbür birimin yöneticisi ve pasif
   yönetici almaz; bırakan birimin yöneticisiyse kendisi almaz. Bildirim panelde ve Bildirimler sayfasında bu metinle
   görünür ve talebe götürür.
-- [ ] AC-7 — Detayda "Bırak" yalnızca bırakma izni varken "İşlem" bölümünde görünür. Onay penceresinde "Vazgeç" ya
+- [x] AC-7 — Detayda "Bırak" yalnızca bırakma izni varken "İşlem" bölümünde görünür. Onay penceresinde "Vazgeç" ya
   da Esc istek göndermez ve odak "Bırak"a döner. Onaylanınca "Talebi bıraktınız. Talep birime geri döndü." duyurulur
   ve odak bu nottadır; detay güncel haliyle (Birime İletildi, atanan yok, "Üstlen") görünür; geçmişte "Bırakıldı"
   satırı görünür. Ret mesajı `alert` olarak duyurulur; sunucuya ulaşılamazsa "Tekrar dene" görünür; gönderilirken
   ikinci istek gitmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 3 (review r1 L-1/L-2, r2, r3; tümü ekran) + VERIFY F-1 testi |
+| Review findings: real / noise / deferred | 5 / 4 / 0 (r1: L-1, L-2 real, I-1 noise; r2: 1 real; r3: 1 real; r4: Info noise; VERIFY: F-1 real, F-2, F-3 noise) |
+| Regressions introduced | 0 (r2 bulgusu fix-1'in kendi içinde yakalandı, ship öncesi düzeldi) |
+| Bugs escaped to production | 0 (ship anında) |
