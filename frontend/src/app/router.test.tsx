@@ -100,9 +100,8 @@ describe('routing (spec 0001 AC-2)', () => {
   it('AC-3 (spec 0022): "Sayfa bulunamadı" has one heading, its description and the way back', () => {
     renderApp('/boyle-bir-sayfa-yok');
 
-    const headings = screen.getAllByRole('heading', { name: 'Sayfa bulunamadı' });
-    expect(headings).toHaveLength(1);
-    expect(headings[0].tagName).toBe('H1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Sayfa bulunamadı' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Sayfa bulunamadı' })).toHaveLength(1);
     expect(screen.getByText(/Aradığınız sayfa/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Genel Bakış’a dön' })).toBeInTheDocument();
   });
