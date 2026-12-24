@@ -576,6 +576,51 @@ describe('RequestDetailPage after a release (spec 0023, review r1 L-2)', () => {
     expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
   });
 
+  it('taken by someone else meanwhile, a refused claim leaves no empty İşlem part (review r2)', async () => {
+    let taken = false;
+    releaseServer();
+    server.use(
+      http.post(claimUrl, () => {
+        taken = true;
+        return HttpResponse.json(
+          {
+            status: 409,
+            code: 'request_changed',
+            detail: 'Talep bu arada değişti. Güncel hâli gösteriliyor.',
+          },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+        );
+      }),
+    );
+    const { user } = renderApp(path, {
+      user: userWith(['SoftwareStaff', 'ItUnitManager'], 'Ayşe Yılmaz'),
+    });
+    await releaseFirst(user);
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(
+          requestDetail({
+            status: taken ? 'assigned' : 'forwardedToUnit',
+            assignee: taken ? { id: 'u-bora', name: 'Bora Kaya' } : null,
+            version: 20,
+          }),
+        ),
+      ),
+    );
+
+    await user.click(
+      within(screen.getByRole('region', { name: 'Üstlenme' })).getByRole('button', {
+        name: 'Üstlen',
+      }),
+    );
+
+    expect(
+      await screen.findByText('Talep bu arada değişti. Güncel hâli gösteriliyor.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Bora Kaya')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+  });
+
   it('claimed again on the same page, the release note goes and the work is offered', async () => {
     releaseServer();
     const { user } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });

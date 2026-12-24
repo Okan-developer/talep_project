@@ -76,7 +76,8 @@ export function RequestDetailPage() {
   const showWork =
     canWork ||
     (workedFor !== null && workedFor === assigneeId) ||
-    (!!request.data && releasedFrom === request.data.number);
+    // review r2: only while nobody holds it — taken by someone else meanwhile, the part goes (review 1 M-1 rule)
+    (!!request.data && releasedFrom === request.data.number && assigneeId === null);
   // Spec 0020: once the claim was offered, its part stays to show the result of the claim (R-7, AC-8), but only on
   // that request: the route is not remounted when moving to another one (review 1 L-1).
   const [claimOfferedFor, setClaimOfferedFor] = useState<string | null>(null);
