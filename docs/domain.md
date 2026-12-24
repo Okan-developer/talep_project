@@ -91,7 +91,9 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
   yeniden atayabilir. Atanan kişi o birimin personeli olmalıdır. Tek istisna üstlenmedir (spec 0020): birimin
   aktif personeli, biriminin atanmamış "Birime İletildi" talebini kendisine atayabilir; başka birine atayamaz,
   atanmış talebi alamaz. Üstlenme, işlemi yapan ve atanan aynı kişi olan bir atama olarak kaydedilir.
-- **BR-12** Talebi `İşlemde` ve `Tamamlandı` durumlarına yalnızca atanmış personel taşıyabilir.
+- **BR-12** Talebi `İşlemde` ve `Tamamlandı` durumlarına yalnızca atanmış personel taşıyabilir. `Atandı` durumundaki
+  talebi yalnızca atanmış personel, hâlâ talebin biriminin personeli olarak, birime geri bırakabilir (spec 0023): talep
+  atanmamış `Birime İletildi` olur.
 - **BR-13** Talep No, oluşturma anında yılın sırasından atomik olarak üretilir ve tekrar etmez.
 - **BR-14** Her durum, onay, atama, yorum ve ek değişikliği `RequestHistory`'ye; onay, atama, durum,
   rol, akış ve ayar değişiklikleri ayrıca `AuditLog`'a yazılır. İkisi de işlemle aynı
@@ -99,10 +101,11 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
 - **BR-15** Bildirim oluşturan olaylar: talep oluşturulması, yeni onay beklenmesi (sıradaki
   onaycıya), onay, ret, personel ataması, ek bilgi istenmesi, durum değişikliği, tamamlanma.
   Bildirim, okunma durumuyla birlikte alıcı başına tutulur.
-  Bugünkü durum (spec 0015, 0019, 0021): uygulama içi bildirim dört olayda oluşur — 0 adımlı akışla birime iletilen talep
+  Bugünkü durum (spec 0015, 0019, 0021, 0023): uygulama içi bildirim beş olayda oluşur — 0 adımlı akışla birime iletilen talep
   (birimin aktif BT Birim Yöneticilerine ve aktif personeline, aynı metinle; spec 0019), atama ve yeniden atama (atanan personele, talep sahibine, yeniden
   atamada önceki personele; personelin üstlenmesinde ayrıca birimin aktif BT Birim Yöneticilerine "Biriminizdeki talep
-  üstlenildi", spec 0021), İşlemde ve Tamamlandı (talep sahibine). İşlemi yapan kendi işlemi için, pasif
+  üstlenildi", spec 0021), personelin talebi bırakması (birimin aktif BT Birim Yöneticilerine "Biriminizdeki talep
+  bırakıldı", spec 0023), İşlemde ve Tamamlandı (talep sahibine). İşlemi yapan kendi işlemi için, pasif
   kullanıcı hiç bildirim almaz; birden çok satıra uyan kişi tek bildirim alır. Okundu işareti geri alınmaz,
   bildirimler silinmez (temizlik: B-34). Onay, ret, ek bilgi ve yorum bildirimleri kendi spec'leriyle eklenir.
   Son onayla birime iletilen talebin (BR-5) bildirim alıcıları onay motoru spec'inde belirlenir (0019 S5).
@@ -125,10 +128,10 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
 
 ### Talep durum geçişleri (taslak — ilk onay/iş akışı spec'i kesinleştirir)
 Uygulanan geçişler: oluşturma (spec 0004); atama, yeniden atama (spec 0010); üstlenme (spec 0020); Atandı → İşlemde ve
-İşlemde → Tamamlandı (spec 0011). Aynı kişiye yeniden atama reddedilir; atanan personel sonradan
+İşlemde → Tamamlandı (spec 0011); bırakma, Atandı → Birime İletildi (spec 0023). Aynı kişiye yeniden atama reddedilir; atanan personel sonradan
 pasifleşse de talep atanmış kalır. İşlemde ve Tamamlandı geçişlerini yalnızca talebin şu anki,
 hâlâ biriminin personeli olan atanan kişisi yapar (BR-12). İşlemde'den Atandı'ya dönüş yalnızca
-yeniden atamayla olur; Tamamlandı'dan yeniden açma yoktur.
+yeniden atamayla olur; İşlemde talep bırakılamaz; Tamamlandı'dan yeniden açma yoktur.
 
 | Kaynak | Hedef | Tetikleyen |
 |---|---|---|
@@ -140,6 +143,7 @@ yeniden atamayla olur; Tamamlandı'dan yeniden açma yoktur.
 | Birime İletildi | Atandı | BT Birim Yöneticisi; atanmamışsa üstlenen birim personeli (BR-11) |
 | Atandı · İşlemde | Atandı | Yeniden atama (BR-11) |
 | Atandı | İşlemde | Atanan personel (BR-12) |
+| Atandı | Birime İletildi | Atanan personel, bırakarak; talep atanmamış olur (BR-12, spec 0023) |
 | Birime İletildi · Atandı · İşlemde | Ek Bilgi Bekleniyor | BT Birim Yöneticisi ya da atanan personel |
 | Ek Bilgi Bekleniyor | (önceki durum) | Talep sahibinin yanıt vermesi |
 | İşlemde | Tamamlandı | Atanan personel (BR-12) |

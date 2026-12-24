@@ -93,6 +93,11 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     yöneticisi) 403 alır. İstek ekranın okuduğu sürümü taşımak zorundadır (yoksa 400); sürüm farkı ya da
     eşzamanlı ikinci üstlenme 409 ile reddedilir ve yalnızca biri kazanır. Personellik ve aktiflik
     üstlenme anında veritabanından yeniden okunur.
+  - Bırakma (spec 0023): "Atandı" durumundaki talebi yalnızca şu anki atananı, hâlâ talebin biriminin personeli
+    olarak bırakır (BR-12 ile aynı kural); talep "Birime İletildi" durumuna ve atanmamış hale döner. Talebi göremeyen
+    (rolü kaldırılan atanan, birimin öbür personeli, Admin) 404; görüp atanan olmayan (birim yöneticisi, talep
+    sahibi) 403 alır. İstek ekranın okuduğu sürümü taşımak zorundadır (yoksa 400); sürüm farkı ya da eşzamanlı başka
+    bir değişiklik 409 ile reddedilir.
   - Durum değişikliği (spec 0011): İşlemde ve Tamamlandı geçişlerini yalnızca talebin şu anki
     atanan kişisi, o birimin personeli olarak yapar (BR-12). Talebi göremeyen (eski personel,
     rolü kaldırılan personel, başka personel, Admin) 404; görüp atanan olmayan (talep sahibi,
@@ -129,7 +134,7 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
     geçer. BT rolü olmayan kullanıcının doğrudan istekle gönderdiği dahili not 403 alır. Talebi göremeyen
     yorum ve dahili not yazamaz (404).
   - Bildirimler (spec 0015): bildirim yalnızca olaydan hemen önce ya da hemen sonra talebi görebilen alıcıya
-    oluşur (birimin yöneticileri — personelin üstlenmesinde de, spec 0021 —, talep sahibi, yeni ve önceki atanan) ve talebin açıklamasını, yorumlarını, dahili
+    oluşur (birimin yöneticileri — personelin üstlenmesinde ve bırakmasında da, spec 0021, 0023 —, talep sahibi, yeni ve önceki atanan) ve talebin açıklamasını, yorumlarını, dahili
     notlarını taşımaz; yalnızca olay türü, Talep No, başlık, işlemi yapanın adı ve zaman. Her bildirim sorgusu
     oturumdaki kullanıcının kimliğiyle (`RecipientId`) süzülür: kullanıcı yalnızca kendi bildirimlerini listeler,
     sayar ve okundu işaretler. Başka kullanıcının bildirimi, var olmayan bir bildirimle aynı 404'ü alır ve okunmamış
