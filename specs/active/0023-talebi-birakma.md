@@ -1,6 +1,6 @@
 # Spec 0023 — Personelin atanan talebi bırakması
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0023-plan.md`
 - Self-critique: done (G1–G6, 2026-12-24, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-24, ön onay)
