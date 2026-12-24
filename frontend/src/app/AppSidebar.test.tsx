@@ -1,8 +1,17 @@
 import { screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { setMedia } from '@/test/media';
 import { renderApp } from '@/test/renderApp';
-import { userWith } from '@/test/server';
+import {
+  adminUser,
+  requestDetail,
+  requestUrl,
+  server,
+  userDetail,
+  userUrl,
+  userWith,
+} from '@/test/server';
 
 const expectedMenu = [
   'Genel Bakış',
@@ -133,5 +142,95 @@ describe('role-based menu (spec 0002, R-11 / AC-14)', () => {
       'Bana Atanan İşler',
       'Profil',
     ]);
+  });
+});
+
+describe('the section of a subpage (spec 0022)', () => {
+  const selected = 'bg-sidebar-accent';
+
+  function expectOnlySelected(label: string, current: 'page' | 'true') {
+    for (const link of menuLinks()) {
+      if (link.textContent === label) {
+        expect(link).toHaveAttribute('aria-current', current);
+        expect(link).toHaveClass(selected);
+      } else {
+        expect(link).not.toHaveAttribute('aria-current');
+        expect(link).not.toHaveClass(selected);
+      }
+    }
+  }
+
+  function expectNoneSelected() {
+    for (const link of menuLinks()) {
+      expect(link).not.toHaveAttribute('aria-current');
+      expect(link).not.toHaveClass(selected);
+    }
+  }
+
+  it('AC-1: a user management subpage keeps Kullanıcı Yönetimi selected as the current location', async () => {
+    server.use(http.get(userUrl, () => HttpResponse.json(userDetail())));
+    const list = renderApp('/yonetim/kullanicilar', { user: adminUser });
+    expectOnlySelected('Kullanıcı Yönetimi', 'page');
+    list.unmount();
+
+    const create = renderApp('/yonetim/kullanicilar/yeni', { user: adminUser });
+    expectOnlySelected('Kullanıcı Yönetimi', 'true');
+    create.unmount();
+
+    const edit = renderApp('/yonetim/kullanicilar/u-1', { user: adminUser });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ayşe Yılmaz' }),
+    ).toBeInTheDocument();
+    expectOnlySelected('Kullanıcı Yönetimi', 'true');
+    edit.unmount();
+
+    server.use(
+      http.get(userUrl, () =>
+        HttpResponse.json(
+          { status: 404, code: 'user_not_found', detail: 'Kullanıcı bulunamadı.' },
+          { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderApp('/yonetim/kullanicilar/abc', { user: adminUser });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Kullanıcı bulunamadı' }),
+    ).toBeInTheDocument();
+    expectOnlySelected('Kullanıcı Yönetimi', 'true');
+  });
+
+  it('AC-1: the mobile drawer shows the same section selected', async () => {
+    setMedia({ mobile: true });
+    const { user } = renderApp('/yonetim/kullanicilar/yeni', { user: adminUser });
+
+    await user.click(screen.getByRole('button', { name: 'Menüyü aç' }));
+    const drawer = screen.getByRole('dialog', { name: 'Ana menü' });
+
+    const item = within(drawer).getByRole('link', { name: 'Kullanıcı Yönetimi' });
+    expect(item).toHaveAttribute('aria-current', 'true');
+    expect(item).toHaveClass(selected);
+    expect(
+      within(drawer)
+        .getAllByRole('link')
+        .filter((link) => link.hasAttribute('aria-current')),
+    ).toEqual([item]);
+  });
+
+  it('AC-2: Yeni Talep Oluştur selects only itself; a request detail and Bildirimler select no item', async () => {
+    server.use(http.get(requestUrl, () => HttpResponse.json(requestDetail())));
+    const create = renderApp('/talepler/yeni');
+    expectOnlySelected('Yeni Talep Oluştur', 'page');
+    create.unmount();
+
+    const detail = renderApp('/talepler/TLP-2026-000001');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expectNoneSelected();
+    detail.unmount();
+
+    renderApp('/bildirimler');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Bildirimler' }),
+    ).toBeInTheDocument();
+    expectNoneSelected();
   });
 });

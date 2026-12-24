@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { UserDetail } from '@/shared/api/client';
+import { tr } from '@/shared/i18n/tr';
 import { renderApp } from '@/test/renderApp';
 import {
   activateUrl,
@@ -277,6 +278,20 @@ describe('UserEditPage (spec 0005)', () => {
 
     expect(router.state.location.pathname).toBe('/yonetim/kullanicilar');
     expect(router.state.location.search).toBe('?rol=Admin');
+  });
+
+  it('AC-3 (spec 0022): "Kullanıcı bulunamadı" has one heading, its description and the way back', async () => {
+    server.use(
+      http.get(userUrl, () =>
+        problem(404, { code: 'user_not_found', detail: 'Kullanıcı bulunamadı.' }),
+      ),
+    );
+    renderApp('/yonetim/kullanicilar/abc', { user: adminUser });
+
+    await screen.findByRole('heading', { level: 1, name: 'Kullanıcı bulunamadı' });
+    expect(screen.getAllByRole('heading', { name: 'Kullanıcı bulunamadı' })).toHaveLength(1);
+    expect(screen.getByText(tr.users.edit.notFoundDescription)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kullanıcı listesine dön' })).toBeInTheDocument();
   });
 
   it('AC-7 / AC-11: "Vazgeç" changes nothing; the dialog takes the focus, Esc closes it, the focus returns', async () => {
