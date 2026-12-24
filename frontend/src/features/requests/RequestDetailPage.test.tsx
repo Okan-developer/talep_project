@@ -592,7 +592,7 @@ describe('RequestDetailPage after a release (spec 0023, review r1 L-2)', () => {
         );
       }),
     );
-    const { user } = renderApp(path, {
+    const { user, queryClient } = renderApp(path, {
       user: userWith(['SoftwareStaff', 'ItUnitManager'], 'Ayşe Yılmaz'),
     });
     await releaseFirst(user);
@@ -618,6 +618,13 @@ describe('RequestDetailPage after a release (spec 0023, review r1 L-2)', () => {
       await screen.findByText('Talep bu arada değişti. Güncel hâli gösteriliyor.'),
     ).toBeInTheDocument();
     expect(await screen.findByText('Bora Kaya')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+
+    // review r3: Bora gives it back too; read again, it is nobody's — still no empty part
+    taken = false;
+    await act(() => queryClient.invalidateQueries());
+    expect(await screen.findByRole('button', { name: 'Üstlen' })).toBeInTheDocument();
+    expect(screen.queryByText('Bora Kaya')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
   });
 

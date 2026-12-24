@@ -73,11 +73,15 @@ export function RequestDetailPage() {
   // review r1 L-2: the route is not remounted on another request; coming back, the part starts afresh
   if (releasedFrom !== null && request.data && request.data.number !== releasedFrom)
     setReleasedFrom(null);
+  // review r3: once anyone holds it again — the user or someone else — the release is over for this page. The
+  // release sets the detail it answered (no assignee) before `onReleased` runs (useReleaseRequest, onSuccess).
+  const heldAgain = assigneeId !== null;
+  if (releasedFrom !== null && heldAgain) setReleasedFrom(null);
   const showWork =
     canWork ||
     (workedFor !== null && workedFor === assigneeId) ||
     // review r2: only while nobody holds it — taken by someone else meanwhile, the part goes (review 1 M-1 rule)
-    (!!request.data && releasedFrom === request.data.number && assigneeId === null);
+    (!!request.data && releasedFrom === request.data.number && !heldAgain);
   // Spec 0020: once the claim was offered, its part stays to show the result of the claim (R-7, AC-8), but only on
   // that request: the route is not remounted when moving to another one (review 1 L-1).
   const [claimOfferedFor, setClaimOfferedFor] = useState<string | null>(null);
