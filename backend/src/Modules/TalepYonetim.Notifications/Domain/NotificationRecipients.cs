@@ -59,7 +59,7 @@ public static class NotificationRecipients
     /// and the unit's other staff are not told (S7).
     /// </summary>
     public static IReadOnlyList<Recipient> ForReleased(IEnumerable<Guid> unitManagers, Guid actorId) =>
-        unitManagers is null || actorId == Guid.Empty ? [] : []; // skeleton (plan 0023/1)
+        Pick(unitManagers.Select(id => new Recipient(id, NotificationKind.UnitRequestReleased)), actorId);
 
     /// <summary>A step of the work: the requester, on "İşlemde" and on "Tamamlandı" only.</summary>
     public static IReadOnlyList<Recipient> ForStatusChanged(string status, Guid requesterId, Guid actorId)

@@ -107,14 +107,31 @@ public sealed class Request
     }
 
     /// <summary>Whether the assignee may give the request back to its unit: "Atandı" only (spec 0023, R-1 / S2).</summary>
-    public bool AcceptsRelease => Status == RequestStatus.Assigned && AssigneeId is null; // skeleton (plan 0023/1): never true
+    public bool AcceptsRelease => Status == RequestStatus.Assigned && AssigneeId is not null;
 
     /// <summary>
     /// Spec 0023, R-1…R-3 / R-5: the assignee, still staff of the request's unit, gives an "Atandı" request back to its
     /// unit: "Birime İletildi", unassigned, with a "Bırakıldı" history line.
     /// </summary>
     /// <returns><c>null</c> when released, otherwise why not; a refused call changes nothing.</returns>
-    public ReleaseRefusal? Release(Actor actor, DateTimeOffset now) => Id == Guid.Empty ? null : ReleaseRefusal.NotReleasable; // skeleton (plan 0023/1)
+    public ReleaseRefusal? Release(Actor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!IsWorkedOnBy(actor))
+        {
+            throw new InvalidOperationException("Only the request's assignee, staff of its unit, releases it.");
+        }
+
+        if (!AcceptsRelease)
+        {
+            return ReleaseRefusal.NotReleasable;
+        }
+
+        AssigneeId = null;
+        Status = RequestStatus.ForwardedToUnit;
+        _history.Add(new RequestHistoryEntry(Guid.CreateVersion7(now), Id, now, actor.UserId, actor.FullName, HistoryKind.Released, Status));
+        return null;
+    }
 
     /// <summary>
     /// Whether <paramref name="actor"/> works on the request (spec 0011, R-4; BR-12): it is assigned to them and they
