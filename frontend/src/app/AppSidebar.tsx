@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router';
+import { matchPath, NavLink, useLocation } from 'react-router';
 import { useAuth } from '@/shared/auth/useAuth';
 import { tr } from '@/shared/i18n/tr';
 import { cn } from '@/shared/lib/utils';
@@ -13,15 +13,18 @@ export function AppSidebar({
   onNavigate?: () => void;
 }) {
   const { can } = useAuth();
+  const { pathname } = useLocation();
   const visible = navItems.filter((item) => !item.permission || can(item.permission));
   return (
     <nav aria-label={tr.nav.label} className="flex-1 overflow-y-auto p-2">
       <ul className="flex flex-col gap-1">
-        {visible.map(({ label, path, icon: Icon }) => (
+        {visible.map(({ label, path, icon: Icon, withSubpages }) => (
           <li key={path}>
             <NavLink
               to={path}
-              end
+              end={!withSubpages}
+              // spec 0022, S2: the item's own page is the current page; its subpage, the current location
+              aria-current={matchPath({ path, end: true }, pathname) ? 'page' : 'true'}
               title={collapsed ? label : undefined}
               onClick={onNavigate}
               className={({ isActive }) =>
