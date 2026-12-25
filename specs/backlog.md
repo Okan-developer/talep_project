@@ -128,10 +128,3 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
   kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
   Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
-- **B-44** — Talep detayındaki `workedFor` talep numarasına bağlı değil: bir talebin son adımı yapıldıktan sonra
-  kullanıcıya atanmış, işlem yapılamayan (ör. tamamlanmış) başka bir talep açılınca düğmesiz ve notsuz boş bir
-  "İşlem" kartı görünür (frontend/src/features/requests/RequestDetailPage.tsx, `workedFor`) — Source: B-43
-  review round 2 L-1 (main'de de var; B-43 öncesinde bu kartta öbür talebin notu görünüyordu) — Severity: Low —
-  Recommendation: `workedFor`'u `claimOfferedFor` gibi talep numarasına bağlamak; "A tamamlandıktan sonra Ayşe'ye
-  atanmış tamamlanmış B'de İşlem bölümü yok" testi, önce kırmızı — Deferred by: Okan Özkan, 2026-12-23, B-43
-  kapsamı dışında (kriter, güvenlik ve veri etkisi yok)
