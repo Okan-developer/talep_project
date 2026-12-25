@@ -66,8 +66,19 @@ export function RequestDetailPage() {
     !!request.data &&
     (request.data.canStartWork || request.data.canComplete || request.data.canRelease);
   const assigneeId = request.data?.assignee?.id ?? null;
-  const [workedFor, setWorkedFor] = useState<string | null>(null);
-  if (canWork && assigneeId !== workedFor) setWorkedFor(assigneeId);
+  // Spec 0024 (B-44): only on the request the step was taken on. The route is not remounted on another request, and
+  // coming back the part would start afresh without its note, so moving to another request ends it (spec 0024, S1).
+  const [workedFor, setWorkedFor] = useState<{ number: string; assigneeId: string | null } | null>(
+    null,
+  );
+  if (workedFor !== null && request.data && request.data.number !== workedFor.number)
+    setWorkedFor(null);
+  if (
+    canWork &&
+    request.data &&
+    (workedFor?.number !== request.data.number || workedFor.assigneeId !== assigneeId)
+  )
+    setWorkedFor({ number: request.data.number, assigneeId });
   // Spec 0023: a release leaves no assignee; the part stays for its note on the request it was released from.
   const [releasedFrom, setReleasedFrom] = useState<string | null>(null);
   // review r1 L-2: the route is not remounted on another request; coming back, the part starts afresh
@@ -79,7 +90,9 @@ export function RequestDetailPage() {
   if (releasedFrom !== null && heldAgain) setReleasedFrom(null);
   const showWork =
     canWork ||
-    (workedFor !== null && workedFor === assigneeId) ||
+    (!!request.data &&
+      workedFor?.number === request.data.number &&
+      workedFor.assigneeId === assigneeId) ||
     // review r2: only while nobody holds it — taken by someone else meanwhile, the part goes (review 1 M-1 rule)
     (!!request.data && releasedFrom === request.data.number && !heldAgain);
   // Spec 0020: once the claim was offered, its part stays to show the result of the claim (R-7, AC-8), but only on

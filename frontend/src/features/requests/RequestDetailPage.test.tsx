@@ -647,3 +647,102 @@ describe('RequestDetailPage after a release (spec 0023, review r1 L-2)', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('RequestDetailPage, the İşlem part stays on its own request (spec 0024, B-44)', () => {
+  const mine = { assignee: { id: 'u-ayse', name: 'Ayşe Yılmaz' } };
+  const other = '/talepler/TLP-2026-000002';
+  /** A is in progress for Ayşe and can be completed; B is Ayşe's too, already completed, nothing to do on it. */
+  function completedOnA() {
+    let completed = false;
+    const done = () => requestDetail({ ...mine, status: 'completed', version: 8 });
+    server.use(
+      http.get(requestUrl, ({ params }) =>
+        params.number === 'TLP-2026-000002'
+          ? HttpResponse.json(
+              requestDetail({
+                ...mine,
+                number: 'TLP-2026-000002',
+                title: 'Ekran titriyor',
+                status: 'completed',
+              }),
+            )
+          : HttpResponse.json(
+              completed
+                ? done()
+                : requestDetail({ ...mine, status: 'inProgress', canComplete: true }),
+            ),
+      ),
+      http.post(changeStatusUrl, () => {
+        completed = true;
+        return HttpResponse.json(done());
+      }),
+    );
+  }
+
+  async function complete(user: ReturnType<typeof renderApp>['user']) {
+    await user.click(await screen.findByRole('button', { name: 'Tamamla' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Talebi tamamla' });
+    await user.click(within(dialog).getByRole('button', { name: 'Tamamla' }));
+    // PB-1: on the request the step was taken on, the part shows its result
+    expect(
+      await within(screen.getByRole('region', { name: 'İşlem' })).findByText('Talep tamamlandı'),
+    ).toBeInTheDocument();
+  }
+
+  it('CB-1 (spec 0024): after completing one request, a completed request assigned to the same person shows no İşlem part', async () => {
+    completedOnA();
+    const { user, router } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await complete(user);
+
+    await act(() => router.navigate(other));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+  });
+
+  it('CB-2 (spec 0024): coming back to the completed request, the İşlem part is gone', async () => {
+    completedOnA();
+    const { user, router } = renderApp(path, { user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz') });
+    await complete(user);
+    await act(() => router.navigate(other));
+    await screen.findByRole('heading', { level: 1, name: 'Ekran titriyor' });
+
+    await act(() => router.navigate(path));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Yazıcı çalışmıyor' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+  });
+
+  it('PB-3 (spec 0024): reassigned to someone else after the step, the İşlem part goes (spec 0011, review 1 M-1)', async () => {
+    let reassigned = false;
+    server.use(
+      http.get(requestUrl, () =>
+        HttpResponse.json(
+          reassigned
+            ? requestDetail({ assignee: { id: 'u-bora', name: 'Bora Kaya' }, version: 9 })
+            : requestDetail({ ...mine, canStartWork: true }),
+        ),
+      ),
+      http.post(changeStatusUrl, () =>
+        HttpResponse.json(
+          requestDetail({ ...mine, status: 'inProgress', version: 8, canComplete: true }),
+        ),
+      ),
+    );
+    const { user, queryClient } = renderApp(path, {
+      user: userWith(['SoftwareStaff'], 'Ayşe Yılmaz'),
+    });
+    await user.click(await screen.findByRole('button', { name: 'İşleme al' }));
+    expect(await screen.findByText('Talep işleme alındı')).toBeInTheDocument();
+
+    reassigned = true;
+    await act(() => queryClient.invalidateQueries());
+
+    expect(await screen.findByText('Bora Kaya')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'İşlem' })).not.toBeInTheDocument();
+  });
+});
