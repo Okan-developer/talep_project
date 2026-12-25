@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Shouldly;
 using TalepYonetim.Requests.Contracts;
 using TalepYonetim.SharedKernel;
@@ -267,6 +268,50 @@ public sealed class ReleaseRequestTests(PostgresFixture postgres) : IClassFixtur
                 response.Dispose();
             }
         }
+    }
+
+    [Fact]
+    public async Task AReleasePastTheVersionCheck_LosingToAReassignmentAtTheUpdate_IsRefused_AndWritesNothing()
+    {
+        // VERIFY F-1: both requests read the same version and pass the early check, then wait on the row in that order
+        // (PostgreSQL grants a row lock first come, first served). The reassignment updates first; the release's
+        // UPDATE then finds the row changed (xmin) and touches nothing. The lock makes it certain, not a matter of timing.
+        var ct = TestContext.Current.CancellationToken;
+        var connectionString = await postgres.CreateDatabaseAsync();
+        await using var host = new AuthTestHost(connectionString);
+        using var client = host.CreateHttpsClient();
+        var scene = await UnitScene.CreateAsync(host, client);
+        var number = await RequestApi.CreateAsync(client, scene.Requester.Token);
+        (await RequestApi.ClaimFreshAsync(client, scene.Bora.Token, number)).EnsureSuccessStatusCode();
+        var version = await RequestApi.VersionOfAsync(client, scene.Bora.Token, number);
+
+        await using var blocker = new NpgsqlConnection(connectionString);
+        await blocker.OpenAsync(ct);
+        await using var hold = await blocker.BeginTransactionAsync(ct);
+        await using (var lockRow = new NpgsqlCommand($"SELECT 1 FROM requests.request WHERE number = '{number}' FOR UPDATE", blocker, hold))
+        {
+            await lockRow.ExecuteNonQueryAsync(ct);
+        }
+
+        var reassignment = RequestApi.AssignAsync(client, scene.Manager.Token, number, scene.Ayse.Id, version);
+        await RequestApi.WaitForLockWaitersAsync(connectionString, 1, ct);
+        var release = RequestApi.ReleaseAsync(client, scene.Bora.Token, number, version);
+        await RequestApi.WaitForLockWaitersAsync(connectionString, 2, ct);
+        await hold.CommitAsync(ct); // releases the row without changing it
+
+        using var reassigned = await reassignment;
+        using var refused = await release;
+        reassigned.StatusCode.ShouldBe(HttpStatusCode.OK);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await UserAdminApi.CodeOf(refused)).ShouldBe("request_changed");
+        (await RequestApi.ScalarAsync<Guid>(connectionString, $"SELECT assignee_id FROM requests.request WHERE number = '{number}'"))
+            .ShouldBe(scene.Ayse.Id);
+        (await RequestApi.ScalarAsync<long>(
+            connectionString,
+            $"SELECT count(*) FROM requests.request_history h JOIN requests.request r ON r.id = h.request_id WHERE r.number = '{number}' AND h.kind = 'Released'"))
+            .ShouldBe(0);
+        (await RequestApi.ScalarAsync<long>(connectionString, "SELECT count(*) FROM audit.audit_log WHERE action = 'RequestReleased'")).ShouldBe(0);
+        (await NotificationApi.OfRequestAsync(connectionString, number)).ShouldNotContain(n => n.Kind == UnitRequestReleased);
     }
 
     [Fact]
