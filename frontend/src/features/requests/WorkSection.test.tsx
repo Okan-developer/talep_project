@@ -318,6 +318,7 @@ describe('WorkSection (spec 0011)', () => {
     held.close();
     await user.keyboard('{Enter}');
     expect(retry).toHaveAttribute('aria-disabled', 'true');
+    expect(retry).not.toBeDisabled(); // a disabled button would drop the focus
     expect(retry).toHaveFocus();
     held.open();
 
@@ -387,6 +388,7 @@ describe('WorkSection (spec 0011)', () => {
     const waiting = within(section()).getByRole('button', { name: 'İşleme alınıyor…' });
     // spec 0025, CB-1: the pressed button keeps the focus, marked unavailable, while its request runs
     expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).not.toBeDisabled(); // a disabled button would drop the focus
     expect(waiting).toHaveFocus();
     release();
 
@@ -414,6 +416,7 @@ describe('WorkSection (spec 0011)', () => {
     const waiting = await within(section()).findByRole('button', { name: 'Tamamlanıyor…' });
     // spec 0025, CB-2: the dialog gone, the focus is back on the waiting button, marked unavailable
     expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).not.toBeDisabled(); // a disabled button would drop the focus
     await waitFor(() => expect(waiting).toHaveFocus());
     // PB-1: pressing it sends nothing and opens no dialog
     await user.click(waiting);
@@ -656,6 +659,7 @@ describe('the release (spec 0023)', () => {
     const waiting = within(section()).getByRole('button', { name: 'Bırakılıyor…' });
     // spec 0025, CB-2: the focus is back on the waiting button, marked unavailable
     expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).not.toBeDisabled(); // a disabled button would drop the focus
     await waitFor(() => expect(waiting).toHaveFocus());
     // review r1 L-1: the other step waits too, under its own name
     expect(within(section()).getByRole('button', { name: 'İşleme al' })).toHaveAttribute(

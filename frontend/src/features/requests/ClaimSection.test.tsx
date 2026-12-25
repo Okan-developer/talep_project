@@ -88,6 +88,7 @@ describe('ClaimSection (spec 0020)', () => {
     const waiting = within(section()).getByRole('button', { name: 'Üstleniliyor…' });
     // spec 0025, CB-1: the pressed button keeps the focus, marked unavailable, while its request runs
     expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).not.toBeDisabled(); // a disabled button would drop the focus
     expect(waiting).toHaveFocus();
     await user.click(waiting);
     release();
@@ -207,6 +208,7 @@ describe('ClaimSection (spec 0020)', () => {
     held.close();
     await user.keyboard('{Enter}');
     expect(retry).toHaveAttribute('aria-disabled', 'true');
+    expect(retry).not.toBeDisabled(); // a disabled button would drop the focus
     expect(retry).toHaveFocus();
     held.open();
 
