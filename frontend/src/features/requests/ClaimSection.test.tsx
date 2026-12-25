@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestDetail } from '@/shared/api/client';
+import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
 import { claimUrl, requestDetail, requestUrl, server, userWith } from '@/test/server';
 
@@ -84,8 +85,12 @@ describe('ClaimSection (spec 0020)', () => {
     );
 
     await user.click(claim);
-    expect(within(section()).getByRole('button', { name: 'Üstleniliyor…' })).toBeDisabled();
-    await user.click(within(section()).getByRole('button', { name: 'Üstleniliyor…' }));
+    const waiting = within(section()).getByRole('button', { name: 'Üstleniliyor…' });
+    // spec 0025, CB-1: the pressed button keeps the focus, marked unavailable, while its request runs
+    expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).not.toBeDisabled(); // a disabled button would drop the focus
+    expect(waiting).toHaveFocus();
+    await user.click(waiting);
     release();
 
     const done = await within(section()).findByText('Talebi üstlendiniz');
@@ -182,5 +187,32 @@ describe('ClaimSection (spec 0020)', () => {
     await user.keyboard('{Enter}');
     await within(section()).findByText('Talebi üstlendiniz');
     await waitFor(() => expect(calls.claim).toHaveLength(2));
+  });
+
+  it('CB-3 (spec 0025): a retry keeps the focus while it runs', async () => {
+    let down = true;
+    const held = gate();
+    const { calls } = scene({
+      hold: held.hold,
+      answer: () => (down ? HttpResponse.error() : undefined),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(await screen.findByRole('button', { name: 'Üstlen' }));
+    expect(await within(section()).findByRole('alert')).toHaveTextContent(
+      'Talep üstlenilemedi. Sunucuya şu anda ulaşılamıyor.',
+    );
+    const retry = within(section()).getByRole('button', { name: 'Tekrar dene' });
+    expect(retry).toHaveFocus();
+
+    down = false;
+    held.close();
+    await user.keyboard('{Enter}');
+    expect(retry).toHaveAttribute('aria-disabled', 'true');
+    expect(retry).not.toBeDisabled(); // a disabled button would drop the focus
+    expect(retry).toHaveFocus();
+    held.open();
+
+    expect(await within(section()).findByText('Talebi üstlendiniz')).toHaveFocus();
+    expect(calls.claim).toHaveLength(2);
   });
 });

@@ -58,7 +58,7 @@ export function ClaimSection({ request }: { request: RequestDetail }) {
       <CardContent className="flex flex-col items-start gap-3">
         {/* Once claimed, no button: the page may still draw the old detail for a moment (canClaim, old version). */}
         {request.canClaim && note?.kind !== 'failed' && note?.kind !== 'claimed' && (
-          <Button type="button" size="sm" disabled={busy} onClick={() => void send()}>
+          <Button type="button" size="sm" pending={busy} onClick={() => void send()}>
             {busy ? text.claiming : text.claim}
           </Button>
         )}
@@ -95,7 +95,7 @@ export function ClaimSection({ request }: { request: RequestDetail }) {
               ref={retryRef}
               variant="outline"
               size="sm"
-              disabled={busy}
+              pending={busy}
               onClick={() => void send()}
             >
               <RefreshCw aria-hidden="true" />

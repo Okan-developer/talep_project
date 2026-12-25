@@ -109,10 +109,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/users/UsersPage.test.tsx, frontend/src/features/requests/MyRequestsPage.test.tsx) —
   Severity: Info — Recommendation: yardımcıyı `src/test/` altına taşıyıp iki dosyadan çağırmak — Deferred by:
   Okan Özkan, 2026-12-08, ayrı temizlik işi; bug-fix yalnız kök nedenle ilgili dosyalara dokunur
-- **B-32** — İstek sürerken odak sayfa gövdesine düşüyor: devre dışı kalan düğme odağı kaybediyor, Tab menünün başına
-  gidiyor; sonuç gelince odak nota ya da "Tekrar dene"ye geçer — Source: spec 0011, review r1 I-5, VERIFY V-2 —
-  Severity: Low — Recommendation: Atama (0010) ve İşlem (0011) bölümlerinde birlikte, `aria-disabled` ya da istek
-  sürerken bölümün durum alanına odak — Deferred by: Okan Özkan, 2026-12-09, spec 0011 VERIFY triage
 - **B-34** — Bildirimler hiç silinmiyor; kullanıcı ve olay sayısı arttıkça bildirim kayıtları sınırsız büyür —
   Source: spec 0015, netleştirme S5 — Severity: Info — Recommendation: okunmuş ve belirli bir süreden eski
   bildirimleri silen periyodik temizlik; süre KVKK (B-2) ve saklama kararıyla birlikte belirlenir — Deferred by:
@@ -128,3 +124,9 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
   kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
   Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
+- **B-45** — Talep detayı dışındaki formlarda istek sürerken gönderme düğmesi devre dışı kalıp odağı kaybediyor; odak
+  sayfa gövdesine düşüyor (B-32'nin aynı deseni): Yeni Talep, giriş, kullanıcı oluştur/düzenle, parola değiştir,
+  pasifleştirme penceresi, bildirim "okundu" düğmeleri, sayfalama — Source: spec 0025, netleştirme S2 — Severity: Low —
+  Recommendation: bu düğmelerde `disabled` yerine `Button pending` (spec 0025), formlarda alan hatası odağı aynen kalır;
+  her ekranda "basılan düğme odakta kalır" testi — Deferred by: Okan Özkan, 2026-12-25, spec 0025 kapsamı talep
+  detayındaki bölümlerle sınırlı

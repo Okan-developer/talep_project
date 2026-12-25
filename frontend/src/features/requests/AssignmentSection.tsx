@@ -105,7 +105,7 @@ export function AssignmentSection({ request }: { request: RequestDetail }) {
                 ))}
               </Select>
             </div>
-            <Button type="submit" size="sm" disabled={!chosen || assign.isPending}>
+            <Button type="submit" size="sm" disabled={!chosen} pending={assign.isPending}>
               {assign.isPending ? text.assigning : label}
             </Button>
           </form>
@@ -143,7 +143,7 @@ export function AssignmentSection({ request }: { request: RequestDetail }) {
               ref={retryRef}
               variant="outline"
               size="sm"
-              disabled={assign.isPending}
+              pending={assign.isPending}
               onClick={() => void send(note.assigneeId)}
             >
               <RefreshCw aria-hidden="true" />

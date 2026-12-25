@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { AssignableStaff, RequestDetail } from '@/shared/api/client';
+import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
 import {
   assignableStaffUrl,
@@ -315,6 +316,37 @@ describe('AssignmentSection (spec 0010)', () => {
     expect(calls.assign.map((c) => c.assigneeId)).toEqual(['u-ayse', 'u-ayse']);
   });
 
+  it('CB-3 (spec 0025): a retry keeps the focus while it runs', async () => {
+    let down = true;
+    const held = gate();
+    const calls = scene({
+      hold: held.hold,
+      answer: () => (down ? HttpResponse.error() : undefined),
+    });
+    const { user } = renderApp(path, { user: manager });
+    const staff = await within(
+      await screen.findByRole('region', { name: 'Atama' }),
+    ).findByLabelText('Personel');
+    await user.selectOptions(staff, 'u-ayse');
+    await user.click(within(section()).getByRole('button', { name: 'Ata' }));
+    expect(await within(section()).findByRole('alert')).toHaveTextContent(
+      'Talep atanamadı. Sunucuya şu anda ulaşılamıyor.',
+    );
+    const retry = within(section()).getByRole('button', { name: 'Tekrar dene' });
+    expect(retry).toHaveFocus();
+
+    down = false;
+    held.close();
+    await user.keyboard('{Enter}');
+    expect(retry).toHaveAttribute('aria-disabled', 'true');
+    expect(retry).not.toBeDisabled(); // a disabled button would drop the focus
+    expect(retry).toHaveFocus();
+    held.open();
+
+    expect(await within(section()).findByText('Talep atandı')).toHaveFocus();
+    expect(calls.assign.map((c) => c.assigneeId)).toEqual(['u-ayse', 'u-ayse']);
+  });
+
   it('AC-10: while sending, the button waits and a second press sends nothing', async () => {
     let release = () => {};
     const hold = new Promise<void>((resolve) => (release = resolve));
@@ -326,7 +358,31 @@ describe('AssignmentSection (spec 0010)', () => {
     await user.selectOptions(staff, 'u-ayse');
 
     await user.dblClick(within(section()).getByRole('button', { name: 'Ata' }));
-    expect(within(section()).getByRole('button', { name: 'Atanıyor…' })).toBeDisabled();
+    const waiting = within(section()).getByRole('button', { name: 'Atanıyor…' });
+    // spec 0025, CB-1: the pressed button keeps the focus, marked unavailable, while its request runs
+    expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).not.toBeDisabled(); // a disabled button would drop the focus
+    expect(waiting).toHaveFocus();
+    release();
+
+    await within(section()).findByText('Talep atandı');
+    expect(calls.assign).toHaveLength(1);
+  });
+
+  it('G4 (spec 0025): while sending, submitting the form another way sends nothing', async () => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    const calls = scene({ hold });
+    const { user } = renderApp(path, { user: manager });
+    const staff = await within(
+      await screen.findByRole('region', { name: 'Atama' }),
+    ).findByLabelText('Personel');
+    await user.selectOptions(staff, 'u-ayse');
+    await user.click(within(section()).getByRole('button', { name: 'Ata' }));
+    await within(section()).findByRole('button', { name: 'Atanıyor…' });
+
+    // not through the waiting button: an implicit submit of the form itself
+    fireEvent.submit(staff.closest('form')!);
     release();
 
     await within(section()).findByText('Talep atandı');

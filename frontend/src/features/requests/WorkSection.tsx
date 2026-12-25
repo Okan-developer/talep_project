@@ -136,7 +136,7 @@ export function WorkSection({
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3">
         {request.canStartWork && doneStep !== 'inProgress' && !releasedHere && (
-          <Button type="button" size="sm" disabled={busy} onClick={() => void send('inProgress')}>
+          <Button type="button" size="sm" pending={busy} onClick={() => void send('inProgress')}>
             {change.isPending ? text.starting : text.start}
           </Button>
         )}
@@ -149,10 +149,11 @@ export function WorkSection({
             onCloseAutoFocus={(event) => {
               if (!confirmed.current) return; // cancel, Esc: back to "Tamamla" (AC-4)
               confirmed.current = false;
-              event.preventDefault();
+              // spec 0025, S3: still sending, the focus goes back to the waiting button; else the result has it
+              if (!sending.current) event.preventDefault();
             }}
             trigger={
-              <Button type="button" size="sm" disabled={busy}>
+              <Button type="button" size="sm" pending={busy}>
                 {busy ? text.completing : text.complete}
               </Button>
             }
@@ -203,10 +204,11 @@ export function WorkSection({
             onCloseAutoFocus={(event) => {
               if (!releaseConfirmed.current) return; // cancel, Esc: back to "Bırak"
               releaseConfirmed.current = false;
-              event.preventDefault();
+              // spec 0025, S3: still sending, the focus goes back to the waiting button; else the result has it
+              if (!sending.current) event.preventDefault();
             }}
             trigger={
-              <Button type="button" size="sm" variant="outline" disabled={busy}>
+              <Button type="button" size="sm" variant="outline" pending={busy}>
                 {release.isPending ? text.releasing : text.release}
               </Button>
             }
@@ -260,7 +262,7 @@ export function WorkSection({
               ref={retryRef}
               variant="outline"
               size="sm"
-              disabled={busy}
+              pending={busy}
               onClick={() => void send(note.target, note.resolutionNote)}
             >
               <RefreshCw aria-hidden="true" />
