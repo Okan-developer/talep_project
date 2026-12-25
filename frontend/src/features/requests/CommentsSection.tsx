@@ -149,7 +149,7 @@ export function CommentsSection({ request }: { request: RequestDetail }) {
                 onChange={(event) => setInternal(event.target.checked)}
               />
             )}
-            <Button type="submit" size="sm" disabled={busy}>
+            <Button type="submit" size="sm" pending={busy}>
               {busy ? text.sending : text.send}
             </Button>
           </form>
@@ -188,7 +188,7 @@ export function CommentsSection({ request }: { request: RequestDetail }) {
               type="button"
               variant="outline"
               size="sm"
-              disabled={busy}
+              pending={busy}
               onClick={() => void send()}
             >
               <RefreshCw aria-hidden="true" />
