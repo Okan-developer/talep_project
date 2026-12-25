@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestDetail } from '@/shared/api/client';
+import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
 import {
   changeStatusUrl,
@@ -294,6 +295,36 @@ describe('WorkSection (spec 0011)', () => {
     expect(calls.change.map((c) => c.status)).toEqual(['inProgress', 'inProgress']);
   });
 
+  it('CB-3 (spec 0025): a retry keeps the focus while it runs', async () => {
+    let down = true;
+    const held = gate();
+    const { calls } = scene({
+      hold: held.hold,
+      answer: () => (down ? HttpResponse.error() : undefined),
+    });
+    const { user } = renderApp(path, { user: ayse });
+    await user.click(
+      await within(await screen.findByRole('region', { name: 'İşlem' })).findByRole('button', {
+        name: 'İşleme al',
+      }),
+    );
+    expect(await within(section()).findByRole('alert')).toHaveTextContent(
+      'İşlem yapılamadı. Sunucuya şu anda ulaşılamıyor.',
+    );
+    const retry = within(section()).getByRole('button', { name: 'Tekrar dene' });
+    expect(retry).toHaveFocus();
+
+    down = false;
+    held.close();
+    await user.keyboard('{Enter}');
+    expect(retry).toHaveAttribute('aria-disabled', 'true');
+    expect(retry).toHaveFocus();
+    held.open();
+
+    expect(await within(section()).findByText('Talep işleme alındı')).toHaveFocus();
+    expect(calls.change.map((c) => c.status)).toEqual(['inProgress', 'inProgress']);
+  });
+
   // B-43: a step may end before the page draws the moved request: for that moment the detail on screen still offers
   // the step. A second press then must not send the old version again (same window as spec 0020 fix-1).
   it('B-43: once started, no "İşleme al" is offered even while the detail still offers it', async () => {
@@ -353,7 +384,10 @@ describe('WorkSection (spec 0011)', () => {
     );
 
     await user.dblClick(start);
-    expect(within(section()).getByRole('button', { name: 'İşleme alınıyor…' })).toBeDisabled();
+    const waiting = within(section()).getByRole('button', { name: 'İşleme alınıyor…' });
+    // spec 0025, CB-1: the pressed button keeps the focus, marked unavailable, while its request runs
+    expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).toHaveFocus();
     release();
 
     await within(section()).findByText('Talep işleme alındı');
@@ -377,7 +411,13 @@ describe('WorkSection (spec 0011)', () => {
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tamamla' }),
     );
 
-    expect(await within(section()).findByRole('button', { name: 'Tamamlanıyor…' })).toBeDisabled();
+    const waiting = await within(section()).findByRole('button', { name: 'Tamamlanıyor…' });
+    // spec 0025, CB-2: the dialog gone, the focus is back on the waiting button, marked unavailable
+    expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(() => expect(waiting).toHaveFocus());
+    // PB-1: pressing it sends nothing and opens no dialog
+    await user.click(waiting);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     release();
     await within(section()).findByText('Talep tamamlandı');
     expect(calls.change).toEqual([{ status: 'completed', version: 7 }]);
@@ -614,10 +654,16 @@ describe('the release (spec 0023)', () => {
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     const waiting = within(section()).getByRole('button', { name: 'Bırakılıyor…' });
-    expect(waiting).toBeDisabled();
+    // spec 0025, CB-2: the focus is back on the waiting button, marked unavailable
+    expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(() => expect(waiting).toHaveFocus());
     // review r1 L-1: the other step waits too, under its own name
-    expect(within(section()).getByRole('button', { name: 'İşleme al' })).toBeDisabled();
+    expect(within(section()).getByRole('button', { name: 'İşleme al' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await user.click(waiting);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     letGo();
 
     const note = await within(section()).findByText('Talebi bıraktınız. Talep birime geri döndü.');

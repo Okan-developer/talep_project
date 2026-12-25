@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { RequestComment, RequestDetail } from '@/shared/api/client';
+import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
 import { commentsUrl, requestDetail, requestUrl, server, userWith } from '@/test/server';
 
@@ -284,7 +285,10 @@ describe('CommentsSection (spec 0012)', () => {
     await user.type(field(), 'Yorum');
 
     await user.dblClick(within(section()).getByRole('button', { name: 'Gönder' }));
-    expect(within(section()).getByRole('button', { name: 'Gönderiliyor…' })).toBeDisabled();
+    const waiting = within(section()).getByRole('button', { name: 'Gönderiliyor…' });
+    // spec 0025, CB-1: the pressed button keeps the focus, marked unavailable, while its request runs
+    expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).toHaveFocus();
     release();
 
     await within(section()).findByText('Yorum eklendi');
@@ -308,6 +312,34 @@ describe('CommentsSection (spec 0012)', () => {
 
     down = false;
     await user.keyboard('{Enter}');
+    expect(await within(section()).findByText('Yorum eklendi')).toHaveFocus();
+    expect(calls.add.map((c) => c.body)).toEqual(['Yorum', 'Yorum']);
+  });
+
+  it('CB-3 (spec 0025): a retry keeps the focus while it runs', async () => {
+    let down = true;
+    const held = gate();
+    const calls = scene({
+      hold: held.hold,
+      answer: () => (down ? HttpResponse.error() : undefined),
+    });
+    const { user } = renderApp(path, { user: rana });
+    await screen.findByRole('region', { name: 'Yorumlar' });
+    await user.type(field(), 'Yorum');
+    await user.click(within(section()).getByRole('button', { name: 'Gönder' }));
+    expect(
+      await within(section()).findByText('Yorum gönderilemedi. Sunucuya şu anda ulaşılamıyor.'),
+    ).toBeInTheDocument();
+    const retry = within(section()).getByRole('button', { name: 'Tekrar dene' });
+    expect(retry).toHaveFocus();
+
+    down = false;
+    held.close();
+    await user.keyboard('{Enter}');
+    expect(retry).toHaveAttribute('aria-disabled', 'true');
+    expect(retry).toHaveFocus();
+    held.open();
+
     expect(await within(section()).findByText('Yorum eklendi')).toHaveFocus();
     expect(calls.add.map((c) => c.body)).toEqual(['Yorum', 'Yorum']);
   });
