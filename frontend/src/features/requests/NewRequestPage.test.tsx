@@ -11,6 +11,7 @@ import {
   requestUrl,
   server,
 } from '@/test/server';
+import { expectWaiting } from '@/test/waiting';
 
 const unitSelect = () => screen.getByLabelText(/BT Birimi/);
 const categorySelect = () => screen.getByLabelText(/Kategori/);
@@ -234,7 +235,7 @@ describe('NewRequestPage (spec 0004)', () => {
 
     await user.dblClick(submitButton());
 
-    expect(screen.getByRole('button', { name: 'Oluşturuluyor…' })).toBeDisabled();
+    expectWaiting(screen.getByRole('button', { name: 'Oluşturuluyor…' })); // CB-1 (spec 0026)
     release();
     await screen.findByText('Talebiniz oluşturuldu: TLP-2026-000001');
     expect(posts).toBe(1);

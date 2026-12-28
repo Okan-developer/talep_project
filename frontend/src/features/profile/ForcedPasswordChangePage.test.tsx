@@ -12,6 +12,7 @@ import {
   server,
   userWith,
 } from '@/test/server';
+import { expectWaiting } from '@/test/waiting';
 
 const pending = pendingUserWith(['Requester'], 'Yeni Kişi');
 const changedUser = userWith(['Requester'], 'Yeni Kişi');
@@ -185,7 +186,7 @@ describe('ForcedPasswordChangePage (spec 0006, R-6)', () => {
     await fill(user);
     await user.dblClick(submit());
 
-    expect(screen.getByRole('button', { name: 'Parola değiştiriliyor…' })).toBeDisabled();
+    expectWaiting(screen.getByRole('button', { name: 'Parola değiştiriliyor…' })); // CB-1 (spec 0026)
     release();
     expect(
       await screen.findByText(

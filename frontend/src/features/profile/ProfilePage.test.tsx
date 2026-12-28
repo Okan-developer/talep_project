@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChangePasswordInput } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
 import { passwordUrl, profileUrl, requesterProfile, server, userWith } from '@/test/server';
+import { expectWaiting } from '@/test/waiting';
 
 const requester = userWith(['Requester'], 'Talep Sahibi');
 const current = () => screen.getByLabelText(/^Mevcut parola/);
@@ -181,7 +182,7 @@ describe('ProfilePage (spec 0007)', () => {
     await fill(user);
     await user.dblClick(submit());
 
-    expect(screen.getByRole('button', { name: 'Parola değiştiriliyor…' })).toBeDisabled();
+    expectWaiting(screen.getByRole('button', { name: 'Parola değiştiriliyor…' })); // CB-1 (spec 0026)
     release();
     expect(await screen.findByText('Parolanız değiştirildi.')).toBeInTheDocument();
     expect(bodies).toHaveLength(1);

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,7 @@ import {
   sessionFor,
   userWith,
 } from '@/test/server';
+import { expectUsable, expectWaiting } from '@/test/waiting';
 import { LoginPage } from './LoginPage';
 
 function Landing() {
@@ -159,7 +160,7 @@ describe('LoginPage (spec 0002)', () => {
     );
   });
 
-  it('AC-19: while submitting the button is disabled and a second click sends nothing', async () => {
+  it('AC-19 / CB-1 (spec 0026): while submitting the button waits with the focus and a second click sends nothing', async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
     const bodies = loginHandler(async () => {
@@ -172,7 +173,7 @@ describe('LoginPage (spec 0002)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
     const busy = await screen.findByRole('button', { name: 'Giriş yapılıyor…' });
-    expect(busy).toBeDisabled();
+    expectWaiting(busy);
     await user.click(busy);
     release();
 
@@ -207,14 +208,58 @@ describe('LoginPage (spec 0002)', () => {
     await user.type(screen.getByLabelText('E-posta'), 'admin@demo.local');
     await user.type(screen.getByLabelText('Parola'), 'Demo.2026!');
     await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
-    expect(await screen.findByRole('button', { name: 'Giriş yapılıyor…' })).toBeDisabled();
+    expectWaiting(await screen.findByRole('button', { name: 'Giriş yapılıyor…' }));
 
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.',
     );
-    expect(screen.getByRole('button', { name: 'Giriş yap' })).toBeEnabled();
+    expectUsable(screen.getByRole('button', { name: 'Giriş yap' }));
+  });
+
+  it('G1 (spec 0026): while submitting, sending the form again (Enter in a field, a submit) sends nothing', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const bodies = loginHandler(async () => {
+      await gate;
+      return HttpResponse.json(sessionFor(adminUser));
+    });
+    const { user } = renderLogin();
+    await user.type(screen.getByLabelText('E-posta'), 'admin@demo.local');
+    await user.type(screen.getByLabelText('Parola'), 'Demo.2026!');
+
+    await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
+    await screen.findByRole('button', { name: 'Giriş yapılıyor…' });
+    await user.type(screen.getByLabelText('Parola'), '{Enter}');
+    fireEvent.submit(screen.getByLabelText('Parola').closest('form')!);
+    release();
+
+    expect(await screen.findByText('landed:/')).toBeInTheDocument();
+    expect(bodies).toHaveLength(1);
+  });
+
+  it('CB-2 (spec 0026): a picked demo user keeps the focus while logging in; the demo buttons wait', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(http.get(demoUsersUrl, () => HttpResponse.json(demoUsers)));
+    const bodies = loginHandler(async () => {
+      await gate;
+      return HttpResponse.json(sessionFor(userWith(['SoftwareStaff'], 'BT Yazılım Personeli')));
+    });
+    const { user } = renderLogin();
+    const list = await screen.findByRole('region', { name: 'Demo kullanıcı seç' });
+    const picked = within(list).getByRole('button', { name: /BT Yazılım Personeli/ });
+
+    await user.click(picked);
+
+    await waitFor(() => expectWaiting(picked));
+    for (const other of within(list).getAllByRole('button'))
+      expectWaiting(other, { focused: false });
+    await user.click(within(list).getAllByRole('button')[0]!);
+    release();
+    expect(await screen.findByText('landed:/')).toBeInTheDocument();
+    expect(bodies).toHaveLength(1);
   });
 
   it('AC-6: in Development the seven demo users are listed; picking one logs in through the normal login', async () => {

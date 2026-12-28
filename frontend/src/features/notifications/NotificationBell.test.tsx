@@ -1,8 +1,9 @@
 import { focusManager } from '@tanstack/react-query';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import type { Notification } from '@/shared/api/client';
+import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
 import {
   markReadUrl,
@@ -15,6 +16,7 @@ import {
   server,
   userWith,
 } from '@/test/server';
+import { expectUsable, expectWaiting } from '@/test/waiting';
 
 const requester = userWith(['Requester'], 'Rana Talep');
 const bell = () => screen.getByRole('button', { name: /^Bildirimler/ });
@@ -27,6 +29,56 @@ function serve(rows: Notification[], asked: URLSearchParams[] = []) {
 }
 
 describe('NotificationBell (spec 0015)', () => {
+  it('CB-4 (spec 0026): while marking all read the button keeps the focus and a second press sends nothing', async () => {
+    serve(notifications(3));
+    const held = gate();
+    let posts = 0;
+    server.use(
+      http.post(readAllUrl, async () => {
+        posts += 1;
+        await held.hold;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    held.close();
+    const { user } = renderApp('/', { user: requester });
+    await user.click(await screen.findByRole('button', { name: 'Bildirimler, 3 okunmamış' }));
+    await within(panel()).findAllByRole('listitem');
+    const markAll = within(panel()).getByRole('button', { name: 'Tümünü okundu işaretle' });
+
+    await user.click(markAll);
+    await waitFor(() => expectWaiting(markAll));
+    await user.click(markAll);
+    held.open();
+
+    await waitFor(() => expect(posts).toBe(1));
+    expectWaiting(markAll);
+  });
+
+  it('CB-2 (spec 0026): an unread notification keeps the focus while it is marked', async () => {
+    serve(notifications(2));
+    const held = gate();
+    server.use(
+      http.post(markReadUrl, async () => {
+        await held.hold;
+        return HttpResponse.error();
+      }),
+    );
+    held.close();
+    const { user } = renderApp('/', { user: requester });
+    await user.click(await screen.findByRole('button', { name: 'Bildirimler, 2 okunmamış' }));
+    const item = (await within(panel()).findAllByRole('button', { name: /Bildirim 1/ }))[0]!;
+
+    await user.click(item);
+    await waitFor(() => expectWaiting(item));
+    held.open();
+
+    expect(
+      await within(panel()).findByText('Bildirim okundu işaretlenemedi. Lütfen tekrar deneyin.'),
+    ).toBeInTheDocument();
+    expectUsable(item);
+  });
+
   it('AC-6: with no unread notification the bell has no badge and is named "Bildirimler"', async () => {
     serve(notifications(2, 0));
     renderApp('/', { user: requester });
@@ -209,7 +261,7 @@ describe('NotificationBell (spec 0015)', () => {
     expect(screen.getByRole('button', { name: 'Bildirimler, 2 okunmamış' })).toBeInTheDocument();
   });
 
-  it('AC-9: "Tümünü okundu işaretle" clears the count and is then disabled', async () => {
+  it('AC-9 / CB-4 (spec 0026): "Tümünü okundu işaretle" clears the count and then waits with the focus', async () => {
     serve(notifications(3));
     const { user } = renderApp('/', { user: requester });
     await user.click(await screen.findByRole('button', { name: 'Bildirimler, 3 okunmamış' }));
@@ -219,8 +271,8 @@ describe('NotificationBell (spec 0015)', () => {
 
     expect(await screen.findByRole('button', { name: 'Bildirimler' })).toBeInTheDocument();
     expect(badge()).not.toBeInTheDocument();
-    expect(within(panel()).getByRole('button', { name: 'Tümünü okundu işaretle' })).toBeDisabled();
     expect(within(panel()).queryByText('Okunmadı')).not.toBeInTheDocument();
+    expectWaiting(within(panel()).getByRole('button', { name: 'Tümünü okundu işaretle' }));
   });
 
   it('AC-9: a notification that came after the last count enables "Tümünü okundu işaretle" when the panel opens (review r1 L-1)', async () => {
@@ -235,7 +287,7 @@ describe('NotificationBell (spec 0015)', () => {
     expect(
       await screen.findByRole('button', { name: 'Bildirimler, 1 okunmamış' }),
     ).toBeInTheDocument();
-    expect(within(panel()).getByRole('button', { name: 'Tümünü okundu işaretle' })).toBeEnabled();
+    expectUsable(within(panel()).getByRole('button', { name: 'Tümünü okundu işaretle' }));
   });
 
   it('AC-9: when "Tümünü okundu işaretle" fails the error shows and the count stays', async () => {
