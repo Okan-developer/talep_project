@@ -1,6 +1,6 @@
 # Spec 0027 — Süresi dolmuş oturum kayıtlarının temizlenmesi
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0027-plan.md`
 - Self-critique: done (G1–G4, 2026-12-28, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-28, ön onay)

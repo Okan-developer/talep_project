@@ -12,6 +12,9 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
     /// <summary>How long a just-rotated token still names the session to keep on a password change (spec 0007, R-6).</summary>
     public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long the rows of an ended session are kept after it ended (spec 0027, K1).</summary>
+    public static readonly TimeSpan EndedRetention = TimeSpan.FromDays(7);
+
     public async Task<(string Value, DateTimeOffset ExpiresAt)> StartSessionAsync(Guid userId, CancellationToken cancellationToken)
     {
         var value = TokenService.NewRefreshTokenValue();
@@ -112,6 +115,18 @@ public sealed class RefreshTokenStore(IdentityDbContext db, TimeProvider timePro
         }
 
         await others.ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
+    }
+
+    /// <summary>
+    /// Spec 0027, R-1 / R-2: deletes every row of the sessions that ended more than <see cref="EndedRetention"/>
+    /// before <paramref name="now"/>, rotated, revoked or never used. A session's rows all carry its end
+    /// (<see cref="RefreshToken.Rotate"/>), so a session goes as a whole; live sessions keep every row, which reuse
+    /// detection and the rotation grace read. Returns how many rows went.
+    /// </summary>
+    public Task<int> DeleteEndedAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var endedBefore = now - EndedRetention;
+        return db.RefreshTokens.Where(t => t.ExpiresAt < endedBefore).ExecuteDeleteAsync(cancellationToken);
     }
 
     // Row lock: two concurrent rotations of one token are serialised, so at most one succeeds.
