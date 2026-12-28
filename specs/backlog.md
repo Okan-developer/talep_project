@@ -31,10 +31,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   testten kaçabilir — Source: spec 0001, VERIFY G-3 (frontend/src/styles/theme-contrast.test.ts) —
   Severity: Info — Recommendation: review lens'e "yeni renk çifti → listeye ekle" maddesi —
   Deferred by: Okan Özkan, 2026-11-23, bugün hata yok; ilk yeni renk çiftinde ele alınır
-- **B-7** — `refresh_token` tablosu temizlenmiyor; her yenileme yeni satır ekliyor — Source: spec 0002,
-  review round 1 L-5 (backend/src/Modules/TalepYonetim.Identity/Infrastructure/RefreshTokenStore.cs) —
-  Severity: Low — Recommendation: süresi 7 günden fazla geçmiş satırları silen periyodik temizlik —
-  Deferred by: Okan Özkan, 2026-11-27, hiçbir kriteri etkilemiyor; üretime geçiş spec'inde ele alınır
 - **B-8** — Login girdisi endpoint'te elle doğrulanıyor; docs/security.md FluentValidation ya da
   DataAnnotations diyor — Source: spec 0002, review round 1 I-3
   (backend/src/Modules/TalepYonetim.Identity/Endpoints/AuthEndpoints.cs) — Severity: Info —
@@ -124,3 +120,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
   kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
   Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
+- **B-46** — `RefreshTokenCleanupTests::Cleanup_Disabled_NeverRuns` düz `FakeTimeProvider` kullanıyor ve bekleyiş
+  kurulmadan zamanı ileri sarıyor; `Enabled` yok sayılsa ve zamanlayıcı ilerletmeden sonra kurulsa test yanlışlıkla
+  yeşil kalabilir (yalnızca kaçırma yönünde) — Source: spec 0027, VERIFY round 1, Info
+  (backend/tests/TalepYonetim.IntegrationTests/RefreshTokenCleanupTests.cs) — Severity: Info — Recommendation: bu
+  testte de `TimerCountingClock` kullanıp hiçbir bekleyiş kurulmadığını iddia etmek — Deferred by: Okan Özkan (ön
+  onay), 2026-12-28, bozma 3 koşunun 3'ünde ve üç başka testte yakalandı; hassas alanda yalnızca bu için yeni bir
+  test turu ve review açmaya değmez

@@ -76,6 +76,10 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   seçin — from bootstrap.
 - Npgsql `timestamptz` yalnızca UTC kabul eder — `DateTimeOffset` ya da `DateTime` (Kind=Utc)
   kullanın; `DateTime.Now` kullanmayın, saati `TimeProvider`'dan alın — from bootstrap.
+- `BackgroundService` + `FakeTimeProvider`: `ExecuteAsync` thread pool'da başlar ve bir turun sonraki bekleyişi
+  turun log satırından sonra kurulur; zamanı hemen ileri saran test bekleyişi kaçırır ve sahte saatte bir tur kayar —
+  `Advance`'tan önce zamanlayıcının kurulduğunu bekleyin (ör. `CreateTimer`'ı zamanlayıcı kurulduktan sonra sayan bir
+  sahte saat) — from spec 0027, review round 1 (L-1), round 2 (L2-1).
 - TanStack Query `keepPreviousData` altında yeni anahtar yüklenirken `data` önceki anahtarın yanıtıdır
   (`isPlaceholderData`) — ekran adresten bir değeri kendisi düşürüyorsa (ör. bilinmeyen kişi → "Tümü") o
   yanıtı "sonuç yok" diye çizmeyin: yeni anahtarın ilk gerçek yanıtına ya da hataya kadar iskeleti tutun ve

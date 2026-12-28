@@ -67,6 +67,8 @@ public static class IdentityModule
         services.AddScoped<DemoUserSeeder>();
         services.AddScoped<TokenService>();
         services.AddScoped<RefreshTokenStore>();
+        services.AddOptions<RefreshTokenCleanupOptions>().BindConfiguration(RefreshTokenCleanupOptions.Section); // spec 0027
+        services.AddHostedService<RefreshTokenCleanup>();
         services.AddScoped<SessionIssuer>();
         services.AddScoped<LoginHandler>();
         services.AddScoped<FluentValidation.IValidator<LoginInput>, LoginInputValidator>(); // backlog B-8

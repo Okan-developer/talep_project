@@ -32,6 +32,9 @@ Her plan ve review'da uyulması zorunlu temel kurallar.
   - Refresh token `httpOnly` + `Secure` + `SameSite=Strict` cookie'de taşınır ve her kullanımda
     döndürülür (rotation). Yeniden kullanılan eski bir refresh token, o token ailesinin tamamını
     iptal eder. Refresh token'lar DB'de hash'li saklanır; çıkış yapınca iptal edilir.
+  - **Saklama (spec 0027):** bitişi (giriş + 7 gün) üzerinden 7 günden fazla geçmiş oturumların refresh token
+    satırları günlük bir arka plan göreviyle silinir; bitmemiş oturumların iptal edilmiş ve döndürülmüş satırları
+    yeniden kullanım tespiti için kalır. Görev yalnızca silinen satır sayısını log'a yazar.
   - Giriş endpoint'inde hız sınırı ve hesap kilitleme uygulanır.
   - **Parola politikası (spec 0007):** en az 10, en fazla 128 karakter (görünen karakter; kırpılmaz,
     yalnızca boşluk olamaz); harf/rakam/sembol zorunluluğu yoktur. Kullanıcı kendi parolasını
