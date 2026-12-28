@@ -313,8 +313,9 @@ internal sealed class TimerCountingClock(DateTimeOffset start) : FakeTimeProvide
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
+        var timer = base.CreateTimer(callback, state, dueTime, period); // counted once it is set (review r2 L2-1)
         _created.AddOrUpdate(dueTime, 1, (_, count) => count + 1);
-        return base.CreateTimer(callback, state, dueTime, period);
+        return timer;
     }
 
     /// <summary>Waits (at most 10 s) until <paramref name="count"/> timers due after <paramref name="dueTime"/> exist.</summary>
