@@ -1,6 +1,6 @@
 # Spec 0027 — Süresi dolmuş oturum kayıtlarının temizlenmesi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0027-plan.md`
 - Self-critique: done (G1–G4, 2026-12-28, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-28, ön onay)
@@ -58,19 +58,19 @@ none — no user interface. Kullanıcı açısından davranış değişmez (K5).
   `FOR UPDATE` kilit testi (B-17).
 
 ## Acceptance criteria
-- [ ] AC-1 — Bitişi üzerinden 7 günden fazla geçmiş kayıtlar silinir: döndürülmüş, iptal edilmiş ve hiç kullanılmamış
+- [x] AC-1 — Bitişi üzerinden 7 günden fazla geçmiş kayıtlar silinir: döndürülmüş, iptal edilmiş ve hiç kullanılmamış
   (R-1).
-- [ ] AC-2 — Sınır: bitişi üzerinden tam 7 gün geçmiş kayıt kalır; bitmemiş oturumların iptal edilmiş ve döndürülmüş
+- [x] AC-2 — Sınır: bitişi üzerinden tam 7 gün geçmiş kayıt kalır; bitmemiş oturumların iptal edilmiş ve döndürülmüş
   kayıtları kalır (R-2, G1).
-- [ ] AC-3 — Temizlikten sonra süren bir oturum yenilenir; aynı oturumun döndürülmüş eski kaydı yeniden kullanılırsa
+- [x] AC-3 — Temizlikten sonra süren bir oturum yenilenir; aynı oturumun döndürülmüş eski kaydı yeniden kullanılırsa
   bütün oturum yine iptal edilir; parola değişikliği öteki oturumları yine kapatır (R-6).
-- [ ] AC-4 — Temizlik açılıştan 1 dakika sonra ilk kez, sonra her 24 saatte bir çalışır; ayar kapalıyken hiç
+- [x] AC-4 — Temizlik açılıştan 1 dakika sonra ilk kez, sonra her 24 saatte bir çalışır; ayar kapalıyken hiç
   çalışmaz (R-3).
-- [ ] AC-5 — Bir tur veritabanı hatasıyla biterse uyarı log'u yazılır, uygulama yanıt vermeye devam eder ve sonraki tur
+- [x] AC-5 — Bir tur veritabanı hatasıyla biterse uyarı log'u yazılır, uygulama yanıt vermeye devam eder ve sonraki tur
   yeniden çalışır (R-4).
-- [ ] AC-6 — Her tur silinen kayıt sayısını log'a yazar; log satırlarında token değeri, özeti ya da kullanıcı kimliği
+- [x] AC-6 — Her tur silinen kayıt sayısını log'a yazar; log satırlarında token değeri, özeti ya da kullanıcı kimliği
   yoktur (R-5).
-- [ ] AC-7 — Silinmiş bir kayıtla yenileme denemesi "oturum süresi doldu" yanıtını alır (K5).
+- [x] AC-7 — Silinmiş bir kayıtla yenileme denemesi "oturum süresi doldu" yanıtını alır (K5).
 
 Öz-eleştiri G1–G4 (2026-12-28, Okan Özkan, ön onayla kabul): sınır "7 günden fazla"dır, tam 7 gün kalır (G1); bir
 oturumun bütün kayıtları aynı bitişi taşıdığı için bir oturum ya tamamen silinir ya hiç silinmez, yarım zincir kalmaz —
@@ -78,17 +78,17 @@ testle kanıtlanır (AC-1, AC-3) (G2); temizlik kullanıcının hesabını, roll
 uygulama kapanırken süren bir tur iptal edilir ve kapanışı bekletmez (G4).
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 2 (review r1 L-1, L-2; review r2 L2-1 — yalnızca test ve belge) |
+| Review findings: real / noise / deferred | 3 / 2 / 1 (review: L-1, L-2, L2-1 real; VERIFY: 1 defer → B-46, 2 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |

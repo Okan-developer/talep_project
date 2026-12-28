@@ -120,3 +120,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
   kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
   Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
+- **B-46** — `RefreshTokenCleanupTests::Cleanup_Disabled_NeverRuns` düz `FakeTimeProvider` kullanıyor ve bekleyiş
+  kurulmadan zamanı ileri sarıyor; `Enabled` yok sayılsa ve zamanlayıcı ilerletmeden sonra kurulsa test yanlışlıkla
+  yeşil kalabilir (yalnızca kaçırma yönünde) — Source: spec 0027, VERIFY round 1, Info
+  (backend/tests/TalepYonetim.IntegrationTests/RefreshTokenCleanupTests.cs) — Severity: Info — Recommendation: bu
+  testte de `TimerCountingClock` kullanıp hiçbir bekleyiş kurulmadığını iddia etmek — Deferred by: Okan Özkan (ön
+  onay), 2026-12-28, bozma 3 koşunun 3'ünde ve üç başka testte yakalandı; hassas alanda yalnızca bu için yeni bir
+  test turu ve review açmaya değmez
