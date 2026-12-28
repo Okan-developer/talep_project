@@ -75,11 +75,11 @@ export function DeactivateDialog({
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <AlertDialogCancel asChild>
-          <Button type="button" variant="outline" disabled={busy}>
+          <Button type="button" variant="outline" pending={busy}>
             {tr.users.dialog.cancel}
           </Button>
         </AlertDialogCancel>
-        <Button type="button" disabled={busy} onClick={() => void confirm()}>
+        <Button type="button" pending={busy} onClick={() => void confirm()}>
           {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
           {busy ? tr.users.dialog.working : action}
         </Button>

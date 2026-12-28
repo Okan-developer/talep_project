@@ -37,7 +37,7 @@ export function NotificationsPage() {
         <Button
           variant="outline"
           size="sm"
-          disabled={(unread.data ?? 0) === 0 || markAll.isPending}
+          pending={(unread.data ?? 0) === 0 || markAll.isPending} // spec 0026, S4: the focus stays when it is done
           onClick={() => markAll.mutate()}
         >
           {texts.markAllRead}

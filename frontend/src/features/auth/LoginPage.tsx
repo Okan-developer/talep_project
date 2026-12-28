@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CircleAlert, Info, LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState, type BaseSyntheticEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { DemoUser } from '@/shared/api/client';
@@ -35,6 +35,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
+  const sending = useRef(false);
+  const [loggingIn, setLoggingIn] = useState(false);
   const {
     register,
     handleSubmit,
@@ -46,16 +48,27 @@ export function LoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
-  const submit = handleSubmit(async ({ email, password }) => {
-    setServerError(null);
-    const outcome = await login(email.trim(), password);
-    if (outcome.ok) {
-      void navigate(safeReturnTo(params.get('returnTo')), { replace: true });
-      return;
+  const send = async ({ email, password }: LoginForm) => {
+    if (sending.current) return; // spec 0026, G1: sending the form again while it logs in sends nothing
+    sending.current = true;
+    setLoggingIn(true);
+    try {
+      setServerError(null);
+      const outcome = await login(email.trim(), password);
+      if (outcome.ok) {
+        void navigate(safeReturnTo(params.get('returnTo')), { replace: true });
+        return;
+      }
+      resetField('password');
+      setServerError(messageFor(outcome));
+    } finally {
+      sending.current = false;
+      setLoggingIn(false);
     }
-    resetField('password');
-    setServerError(messageFor(outcome));
-  });
+  };
+  // A second submit ends its own `isSubmitting` early; the login that runs still keeps the button waiting (G1).
+  const busy = isSubmitting || loggingIn;
+  const submit = (event?: BaseSyntheticEvent) => handleSubmit(send)(event);
 
   const pickDemoUser = (user: DemoUser) => {
     setValue('email', user.email, { shouldValidate: true });
@@ -84,7 +97,12 @@ export function LoginPage() {
           </p>
         )}
 
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-busy={isSubmitting}>
+        <form
+          noValidate
+          onSubmit={(event) => void submit(event)}
+          className="flex flex-col gap-4"
+          aria-busy={busy}
+        >
           <div className="flex flex-col gap-1.5">
             <label htmlFor="login-email" className="text-sm font-medium">
               {tr.auth.email}
@@ -132,13 +150,13 @@ export function LoginPage() {
             </p>
           )}
 
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <LoaderCircle aria-hidden="true" className="animate-spin" />}
-            {isSubmitting ? tr.auth.submitting : tr.auth.submit}
+          <Button type="submit" pending={busy}>
+            {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+            {busy ? tr.auth.submitting : tr.auth.submit}
           </Button>
         </form>
 
-        <DemoUserList onPick={pickDemoUser} disabled={isSubmitting} />
+        <DemoUserList onPick={pickDemoUser} pending={busy} />
       </section>
     </main>
   );

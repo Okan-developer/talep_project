@@ -1,6 +1,6 @@
 # Spec 0026 — Formlarda istek sürerken odak düğmede kalır (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0026-plan.md`
 - Self-critique: done (G1–G3, 2026-12-28, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-28, ön onay)

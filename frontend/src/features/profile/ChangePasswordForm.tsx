@@ -190,7 +190,7 @@ export function ChangePasswordForm({
       </Field>
 
       <div>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" pending={busy}>
           {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
           {busy ? tr.profile.submitting : tr.profile.submit}
         </Button>

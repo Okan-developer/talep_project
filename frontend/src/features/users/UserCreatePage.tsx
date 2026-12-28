@@ -197,7 +197,7 @@ function UserCreateForm({ onCreated }: { onCreated: (user: CreatedUser) => void 
         </fieldset>
 
         <div>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" pending={busy}>
             {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
             {busy ? tr.users.create.submitting : tr.users.create.submit}
           </Button>

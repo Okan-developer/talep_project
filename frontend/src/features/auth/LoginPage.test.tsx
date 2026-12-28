@@ -233,6 +233,8 @@ describe('LoginPage (spec 0002)', () => {
     await screen.findByRole('button', { name: 'Giriş yapılıyor…' });
     await user.type(screen.getByLabelText('Parola'), '{Enter}');
     fireEvent.submit(screen.getByLabelText('Parola').closest('form')!);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expectWaiting(screen.getByRole('button', { name: 'Giriş yapılıyor…' }), { focused: false });
     release();
 
     expect(await screen.findByText('landed:/')).toBeInTheDocument();

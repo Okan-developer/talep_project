@@ -3,6 +3,7 @@ import type { Notification } from '@/shared/api/client';
 import { tr } from '@/shared/i18n/tr';
 import { formatDateTime } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
+import { pendingPress } from '@/shared/ui/pending';
 import { useMarkRead } from './api';
 
 const texts = tr.notifications;
@@ -36,7 +37,7 @@ export function useOpenNotification(onOpened?: () => void) {
 
 /**
  * One notification (R-3): the event's text, Talep No and title, who did it and when. An unread one says
- * "Okunmadı" in words, not only by its look (R-7).
+ * "Okunmadı" in words, not only by its look (R-7). While it is marked read it waits and keeps the focus (spec 0026, CB-2).
  */
 export function NotificationItem({
   notification,
@@ -51,11 +52,10 @@ export function NotificationItem({
   return (
     <button
       type="button"
-      onClick={() => onOpen(notification)}
-      disabled={busy}
+      {...pendingPress(busy, () => onOpen(notification))}
       aria-busy={busy}
       className={cn(
-        'flex w-full flex-col items-start gap-1 rounded-md px-3 py-2 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60',
+        'flex w-full flex-col items-start gap-1 rounded-md px-3 py-2 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
         unread && 'bg-muted/50',
       )}
     >
