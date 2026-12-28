@@ -1,6 +1,6 @@
 # Spec 0028 — Kullanıcı aramasında NUL karakteri hata değil uyarı olur (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0028-plan.md`
 - Self-critique: done (G1–G3, 2026-12-28, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-28, ön onay)
@@ -25,16 +25,16 @@ Netleştirme kararları (S1–S2, 2026-12-28, Okan Özkan, ön onayla kabul):
   kuralı doğrudan API çağıranlar içindir.
 
 ## Changed behavior
-- [ ] CB-1 — Aramada NUL olan istek (`?search=%00`, `?search=ab%00cd`) 400 ve `search` alanında "Bu alanda kullanılamayan
+- [x] CB-1 — Aramada NUL olan istek (`?search=%00`, `?search=ab%00cd`) 400 ve `search` alanında "Bu alanda kullanılamayan
   bir karakter var." alır; 500 dönmez.
-- [ ] CB-2 — Adresteki (`/yonetim/kullanicilar?ara=d%00isk`) ya da kutuya yapıştırılan NUL aramaya gönderilmez; liste
+- [x] CB-2 — Adresteki (`/yonetim/kullanicilar?ara=d%00isk`) ya da kutuya yapıştırılan NUL aramaya gönderilmez; liste
   NUL'suz terimle gelir, ekranda hata görünmez; kutu NUL'suz terimi gösterir.
 
 ## Preserved behavior
-- [ ] PB-1 — Öteki kontrol karakterleri (sekme, `%07`) hata vermez, yazıldığı gibi aranır (S1) (G1).
-- [ ] PB-2 — Arama bugünkü gibi çalışır: ad ya da e-postanın herhangi bir parçası, Türkçe büyük/küçük harf duyarsız, baştaki
+- [x] PB-1 — Öteki kontrol karakterleri (sekme, `%07`) hata vermez, yazıldığı gibi aranır (S1) (G1).
+- [x] PB-2 — Arama bugünkü gibi çalışır: ad ya da e-postanın herhangi bir parçası, Türkçe büyük/küçük harf duyarsız, baştaki
   ve sondaki boşluk kırpılır, `%` ve `_` düz karakterdir, boş arama süzmez (spec 0005 AC-3).
-- [ ] PB-3 — Öteki filtrelerin hataları (departman, rol, durum, sayfa) aynı yanıtta bugünkü gibi döner (G2).
+- [x] PB-3 — Öteki filtrelerin hataları (departman, rol, durum, sayfa) aynı yanıtta bugünkü gibi döner (G2).
 
 ## Out of scope
 - Kullanıcı aramasına uzunluk sınırı (bugün yok; ayrı karar) (G3).
@@ -45,7 +45,16 @@ testle sabitlenir (G1); NUL hatası öteki filtre hatalarıyla birlikte tek yan�
 girmez, çünkü 500 üretmiyor ve spec 0005'in kararı (G3).
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 0 / 0 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
