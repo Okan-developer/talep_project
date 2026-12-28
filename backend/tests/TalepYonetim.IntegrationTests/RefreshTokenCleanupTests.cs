@@ -125,7 +125,7 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
     [Fact]
     public async Task Cleanup_RunsOneMinuteAfterStart_ThenEveryDay()
     {
-        var time = new FakeTimeProvider(Now);
+        var time = new TimerCountingClock(Now);
         var logs = new LogCapture();
         await using var host = new AuthTestHost(
             await postgres.CreateDatabaseAsync(), time: time, testServices: services => Enable(services, logs));
@@ -135,7 +135,9 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
         await InsertAsync(host, userId, endedAt, rotations: 1);
         await InsertAsync(host, otherId, endedAt);
         var live = await InsertAsync(host, userId, Now);
+        var hashes = await HashesAsync(host); // review r1 L-2: the deleted rows' hashes too
 
+        await time.WaitForTimersAsync(RefreshTokenCleanup.FirstRunDelay, 1);
         time.Advance(TimeSpan.FromSeconds(59));
         await Task.Delay(300, TestContext.Current.CancellationToken); // "not yet" can only miss, never flake
         (await RowIdsAsync(host)).Count.ShouldBe(4);
@@ -146,7 +148,9 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
         (await RowIdsAsync(host)).ShouldBe(live);
 
         // a session that ends in the meantime is deleted by the next daily run, not before
-        await InsertAsync(host, otherId, time.GetUtcNow() - RefreshToken.Lifetime - TimeSpan.FromDays(7) - TimeSpan.FromHours(1));
+        var endedSince = await InsertAsync(host, otherId, time.GetUtcNow() - RefreshToken.Lifetime - TimeSpan.FromDays(7) - TimeSpan.FromHours(1));
+        hashes.AddRange(await HashesOfAsync(host, endedSince));
+        await time.WaitForTimersAsync(RefreshTokenCleanup.Interval, 1);
         time.Advance(TimeSpan.FromDays(1) - TimeSpan.FromSeconds(1));
         await Task.Delay(300, TestContext.Current.CancellationToken);
         RunLines(logs).Count.ShouldBe(1);
@@ -158,7 +162,6 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
         var lines = RunLines(logs);
         lines[0].ShouldContain(" 3 ");
         lines[1].ShouldContain(" 1 ");
-        var hashes = await HashesAsync(host);
         foreach (var line in logs.Lines.Where(l => l.Contains(CleanupCategory, StringComparison.Ordinal)))
         {
             line.ShouldNotContain(userId.ToString());
@@ -191,7 +194,7 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
     [Fact]
     public async Task Cleanup_WithoutDatabase_WarnsAndTriesAgainNextDay()
     {
-        var time = new FakeTimeProvider(Now);
+        var time = new TimerCountingClock(Now);
         var logs = new LogCapture();
         await using var host = new AuthTestHost(
             StartupFailureGuardTests.UnreachableDatabase,
@@ -200,10 +203,12 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
             allowStartupDatabaseFailure: true);
         using var client = host.CreateHttpsClient();
 
+        await time.WaitForTimersAsync(RefreshTokenCleanup.FirstRunDelay, 1);
         time.Advance(TimeSpan.FromMinutes(1));
         await WaitForWarningsAsync(logs, 1);
         using var status = await AuthClient.GetWithTokenAsync(client, "/api/system/status", host.CreateAccessToken("Requester"));
         status.StatusCode.ShouldBe(HttpStatusCode.OK); // the API keeps answering
+        await time.WaitForTimersAsync(RefreshTokenCleanup.Interval, 1);
         time.Advance(TimeSpan.FromDays(1));
         await WaitForWarningsAsync(logs, 2);
 
@@ -261,6 +266,13 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
         return await db.RefreshTokens.AsNoTracking().Select(t => t.TokenHash).ToListAsync(TestContext.Current.CancellationToken);
     }
 
+    private static async Task<List<string>> HashesOfAsync(AuthTestHost host, List<Guid> ids)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        return await db.RefreshTokens.AsNoTracking().Where(t => ids.Contains(t.Id)).Select(t => t.TokenHash).ToListAsync(TestContext.Current.CancellationToken);
+    }
+
     private static List<string> RunLines(LogCapture logs) =>
         logs.Lines.Where(l => l.StartsWith($"Information {CleanupCategory}:", StringComparison.Ordinal)).ToList();
 
@@ -287,5 +299,32 @@ public sealed class RefreshTokenCleanupTests(PostgresFixture postgres) : IClassF
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         body.RootElement.GetProperty("code").GetString().ShouldBe("session_expired");
+    }
+}
+
+/// <summary>
+/// A fake clock that counts the timers created with each due time, so a test advances only after the background
+/// cleanup registered its wait: <c>ExecuteAsync</c> starts on the thread pool, and the next wait is registered after
+/// the run's log line (review r1 L-1).
+/// </summary>
+internal sealed class TimerCountingClock(DateTimeOffset start) : FakeTimeProvider(start)
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<TimeSpan, int> _created = new();
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        _created.AddOrUpdate(dueTime, 1, (_, count) => count + 1);
+        return base.CreateTimer(callback, state, dueTime, period);
+    }
+
+    /// <summary>Waits (at most 10 s) until <paramref name="count"/> timers due after <paramref name="dueTime"/> exist.</summary>
+    public async Task WaitForTimersAsync(TimeSpan dueTime, int count)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (_created.GetValueOrDefault(dueTime) < count)
+        {
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, $"timed out waiting for {count} timer(s) due after {dueTime}");
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
     }
 }
