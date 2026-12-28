@@ -1,6 +1,6 @@
 # Spec 0028 — Kullanıcı aramasında NUL karakteri hata değil uyarı olur (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0028-plan.md`
 - Self-critique: done (G1–G3, 2026-12-28, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-28, ön onay)
