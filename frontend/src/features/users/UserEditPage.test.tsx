@@ -14,6 +14,7 @@ import {
   usersResponse,
   userUrl,
 } from '@/test/server';
+import { expectUsable, expectWaiting } from '@/test/waiting';
 
 const path = '/yonetim/kullanicilar/u-1';
 
@@ -184,7 +185,7 @@ describe('UserEditPage (spec 0005)', () => {
     await user.type(screen.getByLabelText(/Ad soyad/), 'Ayşe Demir');
 
     await user.dblClick(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('button', { name: 'Kaydediliyor…' })).toBeDisabled();
+    expectWaiting(await screen.findByRole('button', { name: 'Kaydediliyor…' })); // CB-1 (spec 0026)
     release();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -339,8 +340,11 @@ describe('UserEditPage (spec 0005)', () => {
     await user.click(screen.getByRole('button', { name: 'Pasifleştir' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.dblClick(within(dialog).getByRole('button', { name: 'Pasifleştir' }));
-    expect(within(dialog).getByRole('button', { name: 'İşleniyor…' })).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: 'Vazgeç' })).toBeDisabled();
+    expectWaiting(within(dialog).getByRole('button', { name: 'İşleniyor…' })); // CB-3 (spec 0026)
+    expectWaiting(within(dialog).getByRole('button', { name: 'Vazgeç' }), { focused: false });
+    await user.keyboard('{Escape}'); // G2: the dialog stays while it works
+    await user.click(within(dialog).getByRole('button', { name: 'Vazgeç' }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     release();
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
@@ -369,7 +373,7 @@ describe('UserEditPage (spec 0005)', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Kendi hesabınızı pasifleştiremezsiniz.',
     );
-    expect(within(dialog).getByRole('button', { name: 'Pasifleştir' })).toBeEnabled();
+    expectUsable(within(dialog).getByRole('button', { name: 'Pasifleştir' }));
   });
 
   it('AC-7: a deactivated user is reactivated through the same dialog', async () => {

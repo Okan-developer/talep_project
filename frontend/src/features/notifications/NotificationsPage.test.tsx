@@ -1,18 +1,21 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { Notification } from '@/shared/api/client';
+import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
 import {
   markReadUrl,
   notifications,
   notificationsServer,
   notificationsUrl,
+  readAllUrl,
   requestDetail,
   requestUrl,
   server,
   userWith,
 } from '@/test/server';
+import { expectUsable, expectWaiting } from '@/test/waiting';
 
 const requester = userWith(['Requester'], 'Rana Talep');
 const list = () => screen.getByRole('list', { name: 'Bildirimler' });
@@ -139,7 +142,50 @@ describe('NotificationsPage (spec 0015)', () => {
     renderApp('/bildirimler', { user: requester });
 
     expect(await screen.findByRole('heading', { name: 'Bildiriminiz yok' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tümünü okundu işaretle' })).toBeDisabled();
+    expectWaiting(screen.getByRole('button', { name: 'Tümünü okundu işaretle' }), {
+      focused: false,
+    });
+  });
+
+  it('S4 (spec 0026): with nothing unread a press on "Tümünü okundu işaretle" sends nothing', async () => {
+    serve(notifications(2, 0));
+    let posts = 0;
+    server.use(
+      http.post(readAllUrl, () => {
+        posts += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = renderApp('/bildirimler', { user: requester });
+    await screen.findByText('2 bildirim');
+
+    await user.click(screen.getByRole('button', { name: 'Tümünü okundu işaretle' }));
+
+    expect(screen.getByRole('button', { name: 'Tümünü okundu işaretle' })).toHaveFocus();
+    expect(posts).toBe(0);
+  });
+
+  it('CB-2 (spec 0026): an unread notification keeps the focus while it is marked', async () => {
+    serve(notifications(2));
+    const held = gate();
+    server.use(
+      http.post(markReadUrl, async () => {
+        await held.hold;
+        return HttpResponse.error();
+      }),
+    );
+    held.close();
+    const { user } = renderApp('/bildirimler', { user: requester });
+    const item = await screen.findByRole('button', { name: /Bildirim 1/ });
+
+    await user.click(item);
+    await waitFor(() => expectWaiting(item));
+    held.open();
+
+    expect(
+      await screen.findByText('Bildirim okundu işaretlenemedi. Lütfen tekrar deneyin.'),
+    ).toBeInTheDocument();
+    expectUsable(item);
   });
 
   it('AC-8 / AC-9: the page works with the keyboard alone: next page, then open a notification', async () => {
@@ -202,7 +248,7 @@ describe('NotificationsPage (spec 0015)', () => {
     ).toBeInTheDocument();
   });
 
-  it('AC-9: "Tümünü okundu işaretle" marks every one read, clears the count and is then disabled', async () => {
+  it('AC-9 / CB-4 (spec 0026): "Tümünü okundu işaretle" marks every one read, clears the count and then waits with the focus', async () => {
     serve(notifications(3));
     const { user } = renderApp('/bildirimler', { user: requester });
     await screen.findByText('3 bildirim');
@@ -211,7 +257,7 @@ describe('NotificationsPage (spec 0015)', () => {
 
     expect(await screen.findByRole('button', { name: 'Bildirimler' })).toBeInTheDocument();
     expect(within(list()).queryByText('Okunmadı')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tümünü okundu işaretle' })).toBeDisabled();
+    expectWaiting(screen.getByRole('button', { name: 'Tümünü okundu işaretle' }));
   });
 });
 

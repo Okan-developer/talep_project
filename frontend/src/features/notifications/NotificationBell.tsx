@@ -93,7 +93,7 @@ function Panel({ unread, onClose }: { unread: number; onClose: () => void }) {
         <Button
           variant="ghost"
           size="sm"
-          disabled={unread === 0 || markAll.isPending}
+          pending={unread === 0 || markAll.isPending} // spec 0026, S4: the focus stays when it is done
           onClick={() => markAll.mutate()}
         >
           {texts.markAllRead}

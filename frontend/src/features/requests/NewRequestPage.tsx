@@ -195,7 +195,7 @@ export function NewRequestPage() {
         </Field>
 
         <div>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" pending={busy}>
             {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
             {busy ? tr.requests.new.submitting : tr.requests.new.submit}
           </Button>

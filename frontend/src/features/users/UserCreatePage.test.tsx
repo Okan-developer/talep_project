@@ -12,6 +12,7 @@ import {
   usersUrl,
   userUrl,
 } from '@/test/server';
+import { expectUsable, expectWaiting } from '@/test/waiting';
 
 const path = '/yonetim/kullanicilar/yeni';
 const password = createdUser().initialPassword;
@@ -308,7 +309,7 @@ describe('UserCreatePage (spec 0006)', () => {
     await user.dblClick(submit());
 
     const button = await screen.findByRole('button', { name: 'Oluşturuluyor…' });
-    expect(button).toBeDisabled();
+    expectWaiting(button); // CB-1 (spec 0026)
     await user.click(button);
     release();
     await screen.findByRole('heading', { level: 1, name: 'Kullanıcı oluşturuldu' });
@@ -329,7 +330,7 @@ describe('UserCreatePage (spec 0006)', () => {
       'Kullanıcı oluşturulamadı. Sunucuya ulaşılamadı; lütfen tekrar deneyin.',
     );
     expectValuesKept();
-    expect(submit()).toBeEnabled();
+    expectUsable(submit());
   });
 
   it('a refusal (no longer an active Admin) shows the server’s message and the values stay', async () => {
