@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Shouldly;
 using static TalepYonetim.IntegrationTests.UserAdminApi;
 
@@ -85,6 +86,58 @@ public sealed class UserListTests(PostgresFixture postgres) : IClassFixture<Post
         using var page = await GetJsonAsync(client, $"{UsersPath}?search={Uri.EscapeDataString(term)}", token);
 
         page.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData("%00")]
+    [InlineData("ab%00cd")]
+    public async Task ANulInTheSearch_IsATurkishValidationError_NotA500(string encoded)
+    {
+        // spec 0028, CB-1 (B-25): PostgreSQL text refuses NUL, so the search says so as a field error
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await SignedInAdminAsync(host, client);
+
+        using var response = await AuthClient.GetWithTokenAsync(client, $"{UsersPath}?search={encoded}", token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        problem.RootElement.GetProperty("errors").GetProperty("search").EnumerateArray().Select(m => m.GetString())
+            .ShouldBe(["Bu alanda kullanılamayan bir karakter var."]);
+    }
+
+    [Fact]
+    public async Task ANulAndAnUnknownRole_AreReportedTogether()
+    {
+        // spec 0028, PB-3 / G2: the NUL error comes with the other filters' errors, in one answer
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await SignedInAdminAsync(host, client);
+
+        using var response = await AuthClient.GetWithTokenAsync(client, $"{UsersPath}?search=a%00&role=Nobody", token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var errors = problem.RootElement.GetProperty("errors");
+        errors.GetProperty("search").EnumerateArray().Select(m => m.GetString()).ShouldBe(["Bu alanda kullanılamayan bir karakter var."]);
+        errors.GetProperty("role").EnumerateArray().Select(m => m.GetString()).ShouldBe(["Geçerli bir seçim yapın."]);
+    }
+
+    [Fact]
+    public async Task OtherControlCharacters_AreSearchedAsTyped()
+    {
+        // spec 0028, PB-1 / S1: only NUL is refused; a tab or another control character matches as typed
+        await using var host = new AuthTestHost(await postgres.CreateDatabaseAsync());
+        using var client = host.CreateHttpsClient();
+        var (_, token) = await SignedInAdminAsync(host, client);
+        await SeedNamedUserAsync(host, "Ali\tVeli", "aliveli@test.local", Accounting, "Requester");
+        await SeedNamedUserAsync(host, "Ali Veli", "ali.veli@test.local", Accounting, "Requester");
+
+        using var tab = await GetJsonAsync(client, $"{UsersPath}?search={Uri.EscapeDataString("i\tV")}", token);
+        using var bell = await GetJsonAsync(client, $"{UsersPath}?search=%07", token);
+
+        NamesOf(tab).ShouldBe(["Ali\tVeli"]);
+        bell.RootElement.GetProperty("totalCount").GetInt32().ShouldBe(0);
     }
 
     [Theory]
