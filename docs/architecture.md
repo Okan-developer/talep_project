@@ -43,6 +43,11 @@ Spec 0015 ile Bildirim'in ilk dilimi geldi: şema `notifications`, tablo `notifi
 okunma zamanı). Tek kanal uygulama içidir (`InAppNotificationChannel`); alıcıyı saf bir kural
 (`NotificationRecipients`) seçer, pasif kullanıcıyı `IItUnitDirectory.ActiveAmongAsync` eler.
 
+Arka plan görevleri (spec 0027): bir modülün zamanlanmış işi kendi `Infrastructure` katmanında bir
+`BackgroundService`'tir; zamanı `TimeProvider`'dan alır, her turu kendi DI kapsamında çalıştırır, hatada yalnızca
+uyarı yazıp sonraki turu bekler ve bir ayarla kapatılabilir. Harici zamanlayıcı kullanılmaz. İlki Kimlik'in
+`RefreshTokenCleanup`'ıdır (süresi dolmuş oturum kayıtları, günde bir).
+
 ### Frontend
 | Bölüm | Sorumluluk |
 |---|---|
