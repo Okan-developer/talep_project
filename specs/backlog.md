@@ -124,9 +124,3 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
   kırmızı olursa tam çıktıyı kaydet, testi belirle, R-03 ile düzelt; kanıt üst üste 5 yeşil koşu — Deferred by:
   Okan Özkan, 2026-12-18, adı bilinmeyen ve yeniden üretilemeyen bir hata şimdi düzeltilemez
-- **B-45** — Talep detayı dışındaki formlarda istek sürerken gönderme düğmesi devre dışı kalıp odağı kaybediyor; odak
-  sayfa gövdesine düşüyor (B-32'nin aynı deseni): Yeni Talep, giriş, kullanıcı oluştur/düzenle, parola değiştir,
-  pasifleştirme penceresi, bildirim "okundu" düğmeleri, sayfalama — Source: spec 0025, netleştirme S2 — Severity: Low —
-  Recommendation: bu düğmelerde `disabled` yerine `Button pending` (spec 0025), formlarda alan hatası odağı aynen kalır;
-  her ekranda "basılan düğme odakta kalır" testi — Deferred by: Okan Özkan, 2026-12-25, spec 0025 kapsamı talep
-  detayındaki bölümlerle sınırlı
