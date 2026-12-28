@@ -1,6 +1,6 @@
 # Spec 0026 — Formlarda istek sürerken odak düğmede kalır (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0026-plan.md`
 - Self-critique: done (G1–G3, 2026-12-28, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-28, ön onay)
@@ -40,24 +40,24 @@ penceresi işlem sürerken "Vazgeç" ve Esc ile kapanmaz (bugünkü kural) (G2).
 alanının devre dışı olması istekle ilgili değildir, değişmez (G3).
 
 ## Changed behavior
-- [ ] CB-1 — Form gönderme düğmelerinde ("Giriş yap", "Talep Oluştur", kullanıcı "Oluştur", "Kaydet", "Parolayı
+- [x] CB-1 — Form gönderme düğmelerinde ("Giriş yap", "Talep Oluştur", kullanıcı "Oluştur", "Kaydet", "Parolayı
   değiştir") istek sürerken odak bekleme metnini gösteren düğmededir ve düğme kullanılamaz olarak işaretlidir
   (`aria-disabled="true"`).
-- [ ] CB-2 — Demo kullanıcı seçilince giriş sürerken odak basılan demo düğmesinde kalır; demo düğmeleri kullanılamaz
+- [x] CB-2 — Demo kullanıcı seçilince giriş sürerken odak basılan demo düğmesinde kalır; demo düğmeleri kullanılamaz
   olarak işaretlidir. Okunmamış bir bildirime basılınca okundu işaretlenirken odak o satırda kalır ve satır kullanılamaz
   olarak işaretlidir (zil paneli ve Bildirimler sayfası).
-- [ ] CB-3 — Pasifleştirme/etkinleştirme penceresinde onaylanınca işlem sürerken odak penceredeki "İşleniyor…"
+- [x] CB-3 — Pasifleştirme/etkinleştirme penceresinde onaylanınca işlem sürerken odak penceredeki "İşleniyor…"
   düğmesindedir; o düğme ve "Vazgeç" kullanılamaz olarak işaretlidir.
-- [ ] CB-4 — "Tümünü okundu işaretle"ye basılınca işaretleme sürerken ve bittikten sonra odak düğmede kalır; işaretlenecek
+- [x] CB-4 — "Tümünü okundu işaretle"ye basılınca işaretleme sürerken ve bittikten sonra odak düğmede kalır; işaretlenecek
   bildirim yokken düğme kullanılamaz olarak işaretlidir (S4; zil paneli ve Bildirimler sayfası).
 
 ## Preserved behavior
-- [ ] PB-1 — İstek sürerken ikinci basış ya da formun yeniden gönderilmesi hiçbir şey göndermez; işaretlenecek bildirim
+- [x] PB-1 — İstek sürerken ikinci basış ya da formun yeniden gönderilmesi hiçbir şey göndermez; işaretlenecek bildirim
   yokken "Tümünü okundu işaretle" bir şey göndermez (G1, S4).
-- [ ] PB-2 — Sonuç gelince odak bugünkü gibidir: başarıda sayfa geçişi, alan hatasında alan (parola R-5a), pencere
+- [x] PB-2 — Sonuç gelince odak bugünkü gibidir: başarıda sayfa geçişi, alan hatasında alan (parola R-5a), pencere
   başarıyla kapanınca açan düğme, hata mesajları ve düğmenin yeniden kullanılabilir olması.
-- [ ] PB-3 — Sayfalamada sayfa değişince odak listeye geçer (S3, kod değişmez).
-- [ ] PB-4 — Pasifleştirme penceresi işlem sürerken "Vazgeç" ve Esc ile kapanmaz (G2); kategori alanı birim seçilmeden
+- [x] PB-3 — Sayfalamada sayfa değişince odak listeye geçer (S3, kod değişmez).
+- [x] PB-4 — Pasifleştirme penceresi işlem sürerken "Vazgeç" ve Esc ile kapanmaz (G2); kategori alanı birim seçilmeden
   devre dışıdır (G3).
 
 ## Out of scope
@@ -65,7 +65,16 @@ alanının devre dışı olması istekle ilgili değildir, değişmez (G3).
 - Sunucu, API, yetki; düğme metinleri ve görünümü.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | 0 |
+| Fix rounds | 1 (A-3 test sırası, check zaman aşımı) + review L-1 ve VERIFY I-1 belge |
+| Review findings: real / noise / deferred | 2 / 2 / 0 (review: L-1 real, I-1 noise; VERIFY: I-1 real, I-2 noise) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
