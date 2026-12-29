@@ -107,7 +107,8 @@ sayılır. Yeni kullanıcı Aktif olarak oluşur.
   üstlenildi", spec 0021), personelin talebi bırakması (birimin aktif BT Birim Yöneticilerine "Biriminizdeki talep
   bırakıldı", spec 0023), İşlemde ve Tamamlandı (talep sahibine). İşlemi yapan kendi işlemi için, pasif
   kullanıcı hiç bildirim almaz; birden çok satıra uyan kişi tek bildirim alır. Okundu işareti geri alınmaz,
-  bildirimler silinmez (temizlik: B-34). Onay, ret, ek bilgi ve yorum bildirimleri kendi spec'leriyle eklenir.
+  okunmasının üzerinden 90 günden fazla geçmiş bildirimler günde bir silinir, okunmamışlar silinmez (spec 0029).
+  Onay, ret, ek bilgi ve yorum bildirimleri kendi spec'leriyle eklenir.
   Son onayla birime iletilen talebin (BR-5) bildirim alıcıları onay motoru spec'inde belirlenir (0019 S5).
 - **BR-16** Geciken Talep tanımı yukarıdaki sözlüktedir. SLA süreleri Sistem Ayarları'ndan okunur.
 - **BR-17** Kullanıcı yalnızca görme yetkisi olduğu talepleri görür (`docs/security.md`, AuthZ).

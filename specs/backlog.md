@@ -97,10 +97,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/users/UsersPage.test.tsx, frontend/src/features/requests/MyRequestsPage.test.tsx) —
   Severity: Info — Recommendation: yardımcıyı `src/test/` altına taşıyıp iki dosyadan çağırmak — Deferred by:
   Okan Özkan, 2026-12-08, ayrı temizlik işi; bug-fix yalnız kök nedenle ilgili dosyalara dokunur
-- **B-34** — Bildirimler hiç silinmiyor; kullanıcı ve olay sayısı arttıkça bildirim kayıtları sınırsız büyür —
-  Source: spec 0015, netleştirme S5 — Severity: Info — Recommendation: okunmuş ve belirli bir süreden eski
-  bildirimleri silen periyodik temizlik; süre KVKK (B-2) ve saklama kararıyla birlikte belirlenir — Deferred by:
-  Okan Özkan, 2026-12-14, spec 0015 kapsamı dışında
 - **B-35** — Bildirim zilinin 60 sn testinde "gizli sekmede sayı sorulmaz" yarısı kırmızıya düşemiyor: kontrol,
   yanıt gelmeden yapılıyor; `refetchIntervalInBackground: true` olsa da test yeşil kalır — Source: spec 0015,
   VERIFY F-1 (frontend/src/features/notifications/NotificationBell.test.tsx) — Severity: Low — Recommendation:

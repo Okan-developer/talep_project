@@ -46,7 +46,9 @@ okunma zamanı). Tek kanal uygulama içidir (`InAppNotificationChannel`); alıc�
 Arka plan görevleri (spec 0027): bir modülün zamanlanmış işi kendi `Infrastructure` katmanında bir
 `BackgroundService`'tir; zamanı `TimeProvider`'dan alır, her turu kendi DI kapsamında çalıştırır, hatada yalnızca
 uyarı yazıp sonraki turu bekler ve bir ayarla kapatılabilir. Harici zamanlayıcı kullanılmaz. İlki Kimlik'in
-`RefreshTokenCleanup`'ıdır (süresi dolmuş oturum kayıtları, günde bir).
+`RefreshTokenCleanup`'ıdır (süresi dolmuş oturum kayıtları, günde bir); ikincisi Bildirimler'in `NotificationCleanup`'ı
+(okunmasının üzerinden 90 günden fazla geçmiş bildirimler, günde bir; okunmamışlar kalır — spec 0029). Test
+sunucularında (`AuthTestHost`) ikisi de kapalı başlar; onları sınayan testler açar.
 
 ### Frontend
 | Bölüm | Sorumluluk |
