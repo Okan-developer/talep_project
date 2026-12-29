@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
+import { hiddenListTop } from '@/test/scroll';
 import {
   adminUser,
   server,
@@ -292,5 +293,21 @@ describe('UsersPage regressions (B-26)', () => {
     expect(screen.getByLabelText('Durum')).toHaveValue('');
     expect(screen.getByLabelText('Ara')).toHaveValue('');
     await waitFor(() => expect(last(asked)).toEqual({ page: '1' }));
+  });
+});
+
+describe('spec 0030 (B-23)', () => {
+  it("CB-2 (spec 0030): a keyboard page change shows the list's top below the header", async () => {
+    server.use(usersResponse(userSummaries(21)));
+    const { user } = renderApp('/yonetim/kullanicilar', { user: adminUser });
+    const list = await screen.findByRole('table', { name: 'Kullanıcı Yönetimi' });
+    const scrolled = hiddenListTop(list);
+
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Sayfa 2 / 2')).toBeInTheDocument();
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: 'start' });
+    expect(list).toHaveFocus();
   });
 });

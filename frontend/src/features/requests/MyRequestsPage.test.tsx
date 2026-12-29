@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RequestSummary } from '@/shared/api/client';
 import { SEARCH_DELAY_MS } from './listFilters';
 import { renderApp } from '@/test/renderApp';
+import { hiddenListTop } from '@/test/scroll';
 import {
   filterRequestRows,
   loginUrl,
@@ -950,5 +951,21 @@ describe('MyRequestsPage, a list that shrinks under the open page (spec 0010, R-
     expect(screen.queryByText(/Sayfa 2 \/ 1/)).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).not.toBeInTheDocument();
     expect(table()).toHaveFocus();
+  });
+});
+
+describe('spec 0030 (B-23)', () => {
+  it("CB-1 (spec 0030): a keyboard page change shows the list's top below the header", async () => {
+    server.use(myRequestsResponse(summaries(21)));
+    const { user } = renderApp('/taleplerim');
+    const list = await screen.findByRole('table', { name: 'Taleplerim' });
+    const scrolled = hiddenListTop(list);
+
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Sayfa 2 / 2')).toBeInTheDocument();
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: 'start' });
+    expect(list).toHaveFocus();
   });
 });
