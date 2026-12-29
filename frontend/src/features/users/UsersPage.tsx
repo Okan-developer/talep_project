@@ -16,11 +16,14 @@ export const SEARCH_DELAY_MS = 300;
 
 const statuses = ['active', 'inactive'] as const;
 
+/** Spec 0028, S2: the server refuses a NUL in the search (B-25); the screen leaves it out, so it never shows an error. */
+const withoutNul = (value: string) => value.replaceAll('\u0000', '');
+
 function filtersOf(params: URLSearchParams): UserFilters {
   const status = params.get('durum');
   const page = Number(params.get('sayfa') ?? '1');
   return {
-    search: params.get('ara') ?? '',
+    search: withoutNul(params.get('ara') ?? ''),
     departmentId: params.get('departman') ?? '',
     role: params.get('rol') ?? '',
     status: status === 'active' || status === 'inactive' ? status : '',
@@ -63,7 +66,7 @@ export function UsersPage() {
 
   // The search applies on the address as it is when the wait ends, not as it was when the typing started:
   // a filter chosen in between is kept (B-26).
-  const applyTypedSearch = useEffectEvent((typed: string) => update({ ara: typed }));
+  const applyTypedSearch = useEffectEvent((typed: string) => update({ ara: withoutNul(typed) }));
   useEffect(() => {
     if (term === filters.search) return;
     searchTimer.current = setTimeout(() => applyTypedSearch(term), SEARCH_DELAY_MS);

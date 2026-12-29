@@ -97,6 +97,25 @@ describe('UsersPage (spec 0005)', () => {
     );
   });
 
+  it('CB-2 (spec 0028): a NUL in the address or the box is left out of the search, so the screen never shows an error', async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(usersResponse(userSummaries(3), asked));
+    const { user } = renderApp('/yonetim/kullanicilar?ara=d%00isk', { user: adminUser });
+
+    await screen.findByRole('table', { name: 'Kullanıcı Yönetimi' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Ara')).toHaveValue('disk');
+    expect(last(asked)).toEqual({ page: '1', search: 'disk' });
+
+    await user.clear(screen.getByLabelText('Ara'));
+    await user.click(screen.getByLabelText('Ara'));
+    await user.paste('mon\u0000itör');
+
+    await waitFor(() => expect(last(asked)).toEqual({ page: '1', search: 'monitör' }));
+    expect(asked.every((query) => !(query.get('search') ?? '').includes('\u0000'))).toBe(true);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('AC-3: without results it says so, and "Filtreleri temizle" goes back to the full list', async () => {
     const asked: URLSearchParams[] = [];
     server.use(

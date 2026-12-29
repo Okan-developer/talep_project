@@ -69,6 +69,13 @@ public static class UserAdminEndpoints
             errors["status"] = [ValidationMessages.InvalidChoice];
         }
 
+        if (search is not null && search.Contains('\0', StringComparison.Ordinal))
+        {
+            // Spec 0028 (B-25): PostgreSQL text refuses NUL — a field error, not a 500. Only NUL: any other character is
+            // searched as typed (S1), as in Taleplerim (review 0009 round 1 and 2, L-1).
+            errors["search"] = [ValidationMessages.InvalidCharacter];
+        }
+
         var requested = page ?? 1;
         if (requested < 1)
         {
