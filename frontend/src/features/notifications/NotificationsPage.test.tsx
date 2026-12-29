@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Notification } from '@/shared/api/client';
 import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
+import { hiddenListTop } from '@/test/scroll';
 import {
   markReadUrl,
   notifications,
@@ -316,5 +317,21 @@ describe('NotificationsPage and the release notice (spec 0023)', () => {
 
     expect(marked).toBe('n-1');
     expect(router.state.location.pathname).toBe('/talepler/TLP-2026-000001');
+  });
+});
+
+describe('spec 0030 (B-23)', () => {
+  it("CB-2 (spec 0030): a keyboard page change shows the list's top below the header", async () => {
+    serve(notifications(21));
+    const { user } = renderApp('/bildirimler', { user: requester });
+    const list = await screen.findByRole('list', { name: 'Bildirimler' });
+    const scrolled = hiddenListTop(list);
+
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Sayfa 2 / 2')).toBeInTheDocument();
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: 'start' });
+    expect(list).toHaveFocus();
   });
 });

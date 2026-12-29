@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
+import { focusListTop } from '@/shared/ui/focusList';
 import {
   normalizeSearch,
   readFilters,
@@ -131,7 +132,7 @@ export function useListFilters<T extends Paged>(
     pageChanged.current = true;
     setLoadingFor('page');
     setPaging({ filterKey, page: next });
-    tableRef.current?.focus();
+    focusListTop(tableRef.current); // and its top below the header (spec 0030)
   };
 
   // One rule for where the focus goes once the user has changed page (spec 0008): whatever replaces

@@ -5,6 +5,7 @@ import { tr } from '@/shared/i18n/tr';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { focusListTop } from '@/shared/ui/focusList';
 import { Input } from '@/shared/ui/input';
 import { Select } from '@/shared/ui/select';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -99,7 +100,7 @@ export function UsersPage() {
       next.set('sayfa', String(page));
       return next;
     });
-    tableRef.current?.focus(); // the page button may vanish; the focus stays on the list
+    focusListTop(tableRef.current); // the page button may vanish; the focus stays on the list, its top in view (spec 0030)
   };
 
   return (

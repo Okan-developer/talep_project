@@ -4,6 +4,7 @@ import { tr } from '@/shared/i18n/tr';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { focusListTop } from '@/shared/ui/focusList';
 import { Pagination } from '@/shared/ui/Pagination';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { PAGE_SIZE, useMarkAllRead, useNotifications, useUnreadCount } from './api';
@@ -25,7 +26,7 @@ export function NotificationsPage() {
 
   const changePage = (next: number) => {
     setPage(next);
-    listRef.current?.focus();
+    focusListTop(listRef.current); // spec 0030
   };
 
   const loading = list.isPlaceholderData;

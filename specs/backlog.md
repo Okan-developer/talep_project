@@ -79,12 +79,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/shared/ui/checkbox.tsx:19) — Severity: Low — Recommendation: `focus-visible:ring-offset-2
   ring-offset-background` eklemek — Deferred by: Okan Özkan, 2026-12-03, kozmetik; boş kutularda halka net, davranış
   doğru
-- **B-23** — Taleplerim'de 1280×860'ta klavyeyle "Sonraki"ye basılınca sayfa altta kalıyor; odaktaki listenin
-  halkasının üst kenarı yapışkan uygulama başlığının (`header.sticky.top-0`, h-14) altına giriyor — Source: spec 0008,
-  VERIFY round 1 F-1 (frontend/src/app/AppShell.tsx, frontend/src/features/requests/MyRequestsPage.tsx) — Severity:
-  Info — Recommendation: kaydırma alanına başlık yüksekliği kadar `scroll-padding-top` vermek ya da odaklanırken
-  listeyi görünür alana kaydırmak — Deferred by: Okan Özkan, 2026-12-03, main'de de aynı; yukarı kaydırınca kenar
-  görünüyor, CB-1 karşılanıyor
 - **B-24** — Aynı tarayıcıda iki sekme "Parolanızı değiştirin" ekranındayken parola birinde değiştirilirse diğerinin
   bellekteki kullanıcısı token yenilenene (en fazla 15 dk) ya da sayfa yeniden yüklenene kadar `mustChangePassword:
   true` kalır; orada ilk parolayla yeniden deneme "Mevcut parola hatalı." alır ve kilit sayacını artırır — Source: spec

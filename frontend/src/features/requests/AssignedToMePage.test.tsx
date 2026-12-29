@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { AssignedRequestSummary, RequestDetail } from '@/shared/api/client';
 import { renderApp } from '@/test/renderApp';
+import { hiddenListTop } from '@/test/scroll';
 import {
   assignedSummaries,
   assignedToMeResponse,
@@ -476,5 +477,21 @@ describe('AssignedToMePage status filter and search (spec 0013)', () => {
     expect(screen.getByRole('link', { name: 'TLP-2026-000006' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(router.state.location.pathname).toBe('/talepler/TLP-2026-000006');
+  });
+});
+
+describe('spec 0030 (B-23)', () => {
+  it("CB-2 (spec 0030): a keyboard page change shows the list's top below the header", async () => {
+    server.use(assignedToMeResponse(() => assignedSummaries(21)));
+    const { user } = renderApp('/bana-atananlar', { user: staff });
+    const list = await screen.findByRole('table', { name: 'Bana Atanan İşler' });
+    const scrolled = hiddenListTop(list);
+
+    screen.getByRole('button', { name: 'Sonraki sayfa' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Sayfa 2 / 2')).toBeInTheDocument();
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: 'start' });
+    expect(list).toHaveFocus();
   });
 });

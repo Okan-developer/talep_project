@@ -35,7 +35,7 @@ export function AppShell() {
         >
           <div
             className={cn(
-              'flex h-14 items-center border-b px-4 font-semibold',
+              'flex h-(--header-height) items-center border-b px-4 font-semibold',
               collapsed && 'justify-center px-0',
             )}
           >
@@ -49,7 +49,10 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+        <header
+          data-app-header
+          className="sticky top-0 z-10 flex h-(--header-height) items-center gap-2 border-b bg-background/95 px-4 backdrop-blur"
+        >
           {isMobile ? (
             <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
               <SheetTrigger asChild>
@@ -58,7 +61,7 @@ export function AppShell() {
                 </Button>
               </SheetTrigger>
               <SheetContent title={tr.nav.label}>
-                <div className="flex h-14 items-center border-b px-4 font-semibold">
+                <div className="flex h-(--header-height) items-center border-b px-4 font-semibold">
                   {tr.app.name}
                 </div>
                 <AppSidebar onNavigate={() => setDrawerOpen(false)} />
