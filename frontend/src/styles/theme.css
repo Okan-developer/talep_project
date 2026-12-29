@@ -8,6 +8,7 @@
  * (src/styles/theme-contrast.test.ts, spec 0001 AC-10). Keep values as 6-digit hex.
  */
 :root {
+  --header-height: 3.5rem; /* the sticky header's height (AppShell); the document's scroll padding follows it */
   --background: #ffffff;
   --foreground: #0f172a;
   --card: #ffffff;
@@ -74,6 +75,11 @@
 @layer base {
   * {
     border-color: var(--border);
+  }
+
+  /* Spec 0030 (S3): a scroll to a focus leaves the sticky header (AppShell) and the focus ring room at the top. */
+  html {
+    scroll-padding-top: calc(var(--header-height) + 0.5rem);
   }
 
   body {
