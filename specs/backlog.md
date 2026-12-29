@@ -74,11 +74,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (backend/tests/TalepYonetim.IntegrationTests/PasswordChangeAuditTests.cs) — Severity: Info — Recommendation: aranan
   sırlar listesine `access` eklemek — Deferred by: Okan Özkan, 2026-12-02, kayda yalnızca kullanıcı kimliği ve zaman
   yazılıyor; bugün yapısal sızıntı yolu yok
-- **B-21** — İşaretli onay kutusunun odak halkası kutunun dolgusuyla aynı renkte; odaklı ve odaksız işaretli kutu
-  yalnızca 2 px büyümeyle ayrılıyor (WCAG 1.4.11) — Source: spec 0005, VERIFY round 1, Y-1
-  (frontend/src/shared/ui/checkbox.tsx:19) — Severity: Low — Recommendation: `focus-visible:ring-offset-2
-  ring-offset-background` eklemek — Deferred by: Okan Özkan, 2026-12-03, kozmetik; boş kutularda halka net, davranış
-  doğru
 - **B-24** — Aynı tarayıcıda iki sekme "Parolanızı değiştirin" ekranındayken parola birinde değiştirilirse diğerinin
   bellekteki kullanıcısı token yenilenene (en fazla 15 dk) ya da sayfa yeniden yüklenene kadar `mustChangePassword:
   true` kalır; orada ilk parolayla yeniden deneme "Mevcut parola hatalı." alır ve kilit sayacını artırır — Source: spec
