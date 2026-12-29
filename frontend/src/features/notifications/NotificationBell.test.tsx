@@ -14,6 +14,7 @@ import {
   requestDetail,
   requestUrl,
   server,
+  unreadCountUrl,
   userWith,
 } from '@/test/server';
 import { expectUsable, expectWaiting } from '@/test/waiting';
@@ -66,14 +67,25 @@ describe('NotificationBell (spec 0015)', () => {
   });
 
   it('AC-6: while the tab is visible a new notification shows within 60 seconds; a hidden tab does not ask', async () => {
+    // Spec 0032 (B-35): the hidden half is proven by counting the requests, not by a check made before a reply
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
       const rows = serve([]);
+      let asked = 0;
+      server.use(
+        http.get(unreadCountUrl, () => {
+          asked += 1;
+          return HttpResponse.json({ count: rows.filter((n) => !n.isRead).length });
+        }),
+      );
       renderApp('/', { user: requester });
       await screen.findByRole('button', { name: 'Bildirimler' });
+      await waitFor(() => expect(asked).toBeGreaterThan(0));
+      const before = asked;
 
       rows.push(...notifications(1));
       focusManager.setFocused(false);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
       await act(() => vi.advanceTimersByTimeAsync(60_000));
       expect(screen.getByRole('button', { name: 'Bildirimler' })).toBeInTheDocument();
 
@@ -82,6 +94,8 @@ describe('NotificationBell (spec 0015)', () => {
       expect(
         await screen.findByRole('button', { name: 'Bildirimler, 1 okunmamış' }),
       ).toBeInTheDocument();
+      // A request sent while hidden would be counted here however late its reply came (S1)
+      expect(asked).toBe(before + 1);
     } finally {
       focusManager.setFocused(undefined);
       vi.useRealTimers();

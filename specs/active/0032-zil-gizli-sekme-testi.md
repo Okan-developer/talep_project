@@ -1,6 +1,6 @@
 # Spec 0032 — Bildirim zilinin gizli sekme kuralı testle korunur (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0032-plan.md`
 - Self-critique: done (G1–G2, 2026-12-29, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-29, ön onay)
