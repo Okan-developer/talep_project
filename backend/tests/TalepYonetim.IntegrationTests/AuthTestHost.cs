@@ -61,6 +61,7 @@ public sealed class AuthTestHost(
         builder.UseSetting("Jwt:SigningKey", "integration-test-signing-key-0123456789abcdef");
         // Spec 0027, K7: the fake clocks of other tests must not drive a cleanup; the cleanup tests switch it on.
         builder.UseSetting("Identity:RefreshTokenCleanup:Enabled", "false");
+        builder.UseSetting("Notifications:Cleanup:Enabled", "false"); // spec 0029, S3: the same for the notification cleanup
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestEndpointsFilter>());
         if (time is not null)
         {
