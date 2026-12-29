@@ -969,7 +969,7 @@ describe('spec 0030 (B-23)', () => {
     expect(list).toHaveFocus();
   });
 
-  it("CB-4 (spec 0030): a page change with the mouse also shows the list's top, without a focus ring", async () => {
+  it("CB-4 (spec 0030): a page change with the mouse also shows the list's top", async () => {
     server.use(myRequestsResponse(summaries(21)));
     const { user } = renderApp('/taleplerim');
     const list = await screen.findByRole('table', { name: 'Taleplerim' });
