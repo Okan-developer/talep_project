@@ -86,12 +86,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   (frontend/src/features/users/UsersPage.test.tsx, frontend/src/features/requests/MyRequestsPage.test.tsx) —
   Severity: Info — Recommendation: yardımcıyı `src/test/` altına taşıyıp iki dosyadan çağırmak — Deferred by:
   Okan Özkan, 2026-12-08, ayrı temizlik işi; bug-fix yalnız kök nedenle ilgili dosyalara dokunur
-- **B-35** — Bildirim zilinin 60 sn testinde "gizli sekmede sayı sorulmaz" yarısı kırmızıya düşemiyor: kontrol,
-  yanıt gelmeden yapılıyor; `refetchIntervalInBackground: true` olsa da test yeşil kalır — Source: spec 0015,
-  VERIFY F-1 (frontend/src/features/notifications/NotificationBell.test.tsx) — Severity: Low — Recommendation:
-  gizli sekmede 60 sn ilerletip okunmamış sayısı isteklerini sayan bir assert eklemek ve
-  `refetchIntervalInBackground: true` kırmasıyla kırmızıya döndüğünü göstermek — Deferred by: Okan Özkan,
-  2026-12-15, spec 0015 SHIP; görünür sekmedeki yenileme kanıtlı, hiçbir AC kanıtsız değil
 - **B-39** — frontend-test bir `--fast` koşusunda bir kez kırmızı oldu, çıktı kaydedilmedi; düşen test bilinmiyor,
   14 koşuda yeniden üretilemedi (ara sıra düşen bir test olabilir) — Source: spec 0017, review round 4
   (`specs/plans/0017-plan.md`, Build evidence Fix-3) — Severity: Info — Recommendation: frontend-test yeniden
