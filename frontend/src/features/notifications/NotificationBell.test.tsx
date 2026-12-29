@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import type { Notification } from '@/shared/api/client';
+import { unreadCountQueryKey } from '@/features/notifications/api';
 import { gate } from '@/test/gate';
 import { renderApp } from '@/test/renderApp';
 import {
@@ -67,7 +68,9 @@ describe('NotificationBell (spec 0015)', () => {
   });
 
   it('AC-6: while the tab is visible a new notification shows within 60 seconds; a hidden tab does not ask', async () => {
-    // Spec 0032 (B-35): the hidden half is proven by counting the requests, not by a check made before a reply
+    // Spec 0032 (B-35): the hidden half is proven by counting the requests, not by a check made before a reply.
+    // A request still running makes the next interval join it instead of sending one (TanStack Query), so each
+    // interval is waited out until no count request runs: every hidden interval that asks is counted (review r1 L-1).
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
       const rows = serve([]);
@@ -78,15 +81,26 @@ describe('NotificationBell (spec 0015)', () => {
           return HttpResponse.json({ count: rows.filter((n) => !n.isRead).length });
         }),
       );
-      renderApp('/', { user: requester });
+      const { queryClient } = renderApp('/', { user: requester });
+      // waitFor polls with setInterval, which is fake here: wait in real time until no count request runs
+      const settled = async () => {
+        const running = () => queryClient.isFetching({ queryKey: unreadCountQueryKey });
+        for (let i = 0; i < 200 && running() > 0; i++) {
+          await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+        }
+        expect(running()).toBe(0);
+      };
       await screen.findByRole('button', { name: 'Bildirimler' });
       await waitFor(() => expect(asked).toBeGreaterThan(0));
+      await settled();
       const before = asked;
 
       rows.push(...notifications(1));
       focusManager.setFocused(false);
       await act(() => vi.advanceTimersByTimeAsync(60_000));
+      await settled();
       await act(() => vi.advanceTimersByTimeAsync(60_000));
+      await settled();
       expect(screen.getByRole('button', { name: 'Bildirimler' })).toBeInTheDocument();
 
       focusManager.setFocused(true);
@@ -94,7 +108,8 @@ describe('NotificationBell (spec 0015)', () => {
       expect(
         await screen.findByRole('button', { name: 'Bildirimler, 1 okunmamış' }),
       ).toBeInTheDocument();
-      // A request sent while hidden would be counted here however late its reply came (S1)
+      await settled();
+      // Every request a hidden interval sent is counted here, each interval having been waited out (S1)
       expect(asked).toBe(before + 1);
     } finally {
       focusManager.setFocused(undefined);

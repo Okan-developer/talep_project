@@ -85,6 +85,10 @@ Kesin sürümler walking skeleton'da lockfile'larla (`packages.lock.json`, `pack
   yanıtı "sonuç yok" diye çizmeyin: yeni anahtarın ilk gerçek yanıtına ya da hataya kadar iskeleti tutun ve
   testte DOM'u yeni istek gönderilip tutulurken doğrulayın; adres değişti diye ekranın da değiştiğini
   varsaymayın — from spec 0017, review round 1 (M-1).
+- TanStack Query `refetchInterval` testinde istek saymak, süren bir istek yüzünden hiç gönderilmeyen istekleri göremez
+  (sonraki aralık süren isteğe bağlanır) — her aralıktan sonra `queryClient.isFetching({ queryKey })` 0 olana kadar
+  bekleyin; `setInterval` sahteyse Testing Library `waitFor` yeniden denemez, gerçek `setTimeout` ile döngüyle bekleyin
+  — from spec 0032, review round 1 (L-1).
 - Vitest varsayılan olarak izleme (watch) modunda açılır — check içinde her zaman `vitest run`
   kullanın — from bootstrap.
 - react-router `setSearchParams(fn)` `fn`'e çağrıldığı render'daki parametreleri verir, adresin o anki

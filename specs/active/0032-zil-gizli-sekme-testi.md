@@ -20,7 +20,9 @@ gizli sekmede sunucuya giden okunmamış sayısı isteklerini sayar; kural bozul
 Netleştirme kararı (S1, 2026-12-29, Okan Özkan, ön onayla kabul):
 - S1 — Kanıt yanıtın zamanlamasına değil isteklerin sayısına dayanır: gizli dönemde iki 60 sn'lik aralık geçer, sonra
   sekme görünür olur ve bir aralık daha geçer; görünür aralığın isteği geldiğinde toplam istek sayısı tam olarak bir
-  artmış olmalıdır. Gizli dönemde giden her istek bu sayıyı büyütür, yani yanıtın gecikmesi sonucu değiştirmez.
+  artmış olmalıdır. Süren bir istek sonraki aralığın yeni istek göndermesini engellediği için (TanStack Query) her
+  aralıktan sonra süren sayım isteği kalmayana kadar beklenir; böylece gizli dönemde istek gönderen her aralık sayılır
+  ve yanıtın gecikmesi sonucu değiştirmez (review round 1 L-1).
 
 ## Changed behavior
 none — no observable behavior change (üretim kodu değişmez; yalnızca `NotificationBell.test.tsx` güçlenir).
@@ -37,7 +39,8 @@ none — no observable behavior change (üretim kodu değişmez; yalnızca `Noti
 
 Öz-eleştiri G1–G2 (2026-12-29, Okan Özkan, ön onayla kabul): bozma deneyi (`refetchIntervalInBackground: true`) kayda
 geçer, yoksa testin kırmızıya düşebildiği kanıtlanmış olmaz (G1); test yalnızca `setInterval` sahte saatini kullanır,
-MSW yanıtları gerçek zamanda gelir; sayım bu yüzden bekleme süresine bağlı değildir (G2).
+MSW yanıtları gerçek zamanda gelir; her aralıktan sonra süren istek kalmayana kadar gerçek zamanda beklendiği için sayım
+yanıt süresine bağlı değildir (G2).
 
 ## Definition of Done
 - [ ] `scripts/check` green
