@@ -1,6 +1,6 @@
 # Spec 0032 — Bildirim zilinin gizli sekme kuralı testle korunur (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0032-plan.md`
 - Self-critique: done (G1–G2, 2026-12-29, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-29, ön onay)
@@ -28,10 +28,10 @@ Netleştirme kararı (S1, 2026-12-29, Okan Özkan, ön onayla kabul):
 none — no observable behavior change (üretim kodu değişmez; yalnızca `NotificationBell.test.tsx` güçlenir).
 
 ## Preserved behavior
-- [ ] PB-1 — Sekme gizliyken 60 sn'lik aralıklar okunmamış sayısını sunucuya sormaz; test bu kural bozulunca
+- [x] PB-1 — Sekme gizliyken 60 sn'lik aralıklar okunmamış sayısını sunucuya sormaz; test bu kural bozulunca
   (`refetchIntervalInBackground: true`) kırmızıya döner (S1).
-- [ ] PB-2 — Sekme görünürken 60 sn içinde yeni bildirim zilde görünür (spec 0015 AC-6).
-- [ ] PB-3 — Sayfa değişince sayı yeniden sorulur; zilin öteki testleri bugünkü gibi geçer (spec 0015 AC-6…AC-9).
+- [x] PB-2 — Sekme görünürken 60 sn içinde yeni bildirim zilde görünür (spec 0015 AC-6).
+- [x] PB-3 — Sayfa değişince sayı yeniden sorulur; zilin öteki testleri bugünkü gibi geçer (spec 0015 AC-6…AC-9).
 
 ## Out of scope
 - Yenileme süresi ya da kuralın kendisi.
@@ -43,7 +43,16 @@ MSW yanıtları gerçek zamanda gelir; her aralıktan sonra süren istek kalmaya
 yanıt süresine bağlı değildir (G2).
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | 1 (A-1: S1/G2 metni düzeltildi — review L-1) |
+| Fix rounds | 2 (review r1 L-1; VERIFY r1 I-1 — yalnızca test ve belge) |
+| Review findings: real / noise / deferred | 2 / 0 / 0 (review: L-1; VERIFY: I-1) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
