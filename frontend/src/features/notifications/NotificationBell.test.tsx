@@ -82,16 +82,17 @@ describe('NotificationBell (spec 0015)', () => {
         }),
       );
       const { queryClient } = renderApp('/', { user: requester });
-      // waitFor polls with setInterval, which is fake here: wait in real time until no count request runs
-      const settled = async () => {
-        const running = () => queryClient.isFetching({ queryKey: unreadCountQueryKey });
-        for (let i = 0; i < 200 && running() > 0; i++) {
+      // waitFor polls with setInterval, which is fake here: wait in real time instead (docs/conventions.md)
+      const until = async (done: () => boolean) => {
+        for (let i = 0; i < 200 && !done(); i++) {
           await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
         }
-        expect(running()).toBe(0);
+        expect(done()).toBe(true);
       };
+      const settled = () =>
+        until(() => queryClient.isFetching({ queryKey: unreadCountQueryKey }) === 0);
       await screen.findByRole('button', { name: 'Bildirimler' });
-      await waitFor(() => expect(asked).toBeGreaterThan(0));
+      await until(() => asked > 0);
       await settled();
       const before = asked;
 
