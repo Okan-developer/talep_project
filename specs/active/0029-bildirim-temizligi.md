@@ -1,6 +1,6 @@
 # Spec 0029 — Eski okunmuş bildirimlerin temizlenmesi (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0029-plan.md`
 - Self-critique: done (G1–G4, 2026-12-29, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-29, ön onay)

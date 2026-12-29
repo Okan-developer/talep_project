@@ -318,6 +318,9 @@ internal sealed class TimerCountingClock(DateTimeOffset start) : FakeTimeProvide
         return timer;
     }
 
+    /// <summary>How many timers due after <paramref name="dueTime"/> were created so far (spec 0029: none when disabled).</summary>
+    public int TimersCreated(TimeSpan dueTime) => _created.GetValueOrDefault(dueTime);
+
     /// <summary>Waits (at most 10 s) until <paramref name="count"/> timers due after <paramref name="dueTime"/> exist.</summary>
     public async Task WaitForTimersAsync(TimeSpan dueTime, int count)
     {
