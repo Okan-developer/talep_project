@@ -33,12 +33,14 @@ Netleştirme kararları (S1–S3, 2026-12-29, Okan Özkan, ön onayla kabul):
 - [ ] CB-2 — Aynı davranış Bana Atananlar, Birim Talepleri, Kullanıcı Yönetimi ve Bildirimler'de, 1280×860 ve 390×844'te
   geçerlidir; liste ekrandan uzun olsa da başı görünür (S2).
 - [ ] CB-3 — Sayfa aşağı kaydırılmışken Shift+Tab ile yukarıdaki bir öğeye dönülünce öğe başlığın altında kalmaz (S3).
+- [ ] CB-4 — Sayfa düğmesine fareyle tıklanınca da ekran listenin başına gelir; fare kullanımında odak halkası çizilmez
+  (VERIFY round 1 F-1).
 
 ## Preserved behavior
 - [ ] PB-1 — Klavyeyle sayfa değişince odak listeye gelir ve Tab ilk satırın bağlantısına gider; yüklenemeyen sayfada odak
   "Tekrar dene"ye gider (spec 0008 CB-1…CB-3, PB-1; spec 0004 AC-15).
 - [ ] PB-2 — Listenin başı zaten görünürken sayfa değişince ekran kaymaz (S1) (G1).
-- [ ] PB-3 — Filtre değişikliği, ilk yükleme ve fareyle tıklama odağı ve ekranı bugünkü gibi bırakır (spec 0009 Risk 10);
+- [ ] PB-3 — Filtre değişikliği, ilk yükleme ve sayfalama dışındaki fare tıklamaları odağı ve ekranı bugünkü gibi bırakır (spec 0009 Risk 10);
   odak halkası dört kenarıyla çizilir (spec 0008 CB-1).
 
 ## Out of scope
