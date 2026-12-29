@@ -82,6 +82,12 @@
     scroll-padding-top: calc(var(--header-height) + 0.5rem);
   }
 
+  /* The sticky header's own controls are always in view: the room above must not scroll the page to them
+     (spec 0030, review round 1 L-1). */
+  [data-app-header] * {
+    scroll-margin-top: calc(-1 * (var(--header-height) + 0.5rem));
+  }
+
   body {
     background-color: var(--background);
     color: var(--foreground);

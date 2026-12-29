@@ -49,7 +49,10 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-(--header-height) items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+        <header
+          data-app-header
+          className="sticky top-0 z-10 flex h-(--header-height) items-center gap-2 border-b bg-background/95 px-4 backdrop-blur"
+        >
           {isMobile ? (
             <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
               <SheetTrigger asChild>

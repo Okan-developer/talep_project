@@ -13,7 +13,16 @@ describe('the sticky header and the document scroll (spec 0030)', () => {
     );
   });
 
+  it("the sticky header's own controls are left out of that room, so a focus on them never scrolls (review r1 L-1)", () => {
+    expect(css).toMatch(
+      /\[data-app-header\] \*\s*\{[^}]*scroll-margin-top:\s*calc\(-1 \* \(var\(--header-height\) \+ 0\.5rem\)\);/,
+    );
+    expect(shell).toMatch(/<header\s+data-app-header\s+className="sticky top-0/);
+  });
+
   it('the header takes its height from the same variable', () => {
-    expect(shell).toMatch(/<header className="sticky top-0[^"]*\bh-\(--header-height\)/);
+    expect(shell).toMatch(
+      /<header\s+data-app-header\s+className="sticky top-0[^"]*\bh-\(--header-height\)/,
+    );
   });
 });
