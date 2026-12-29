@@ -1,6 +1,6 @@
 # Spec 0029 — Eski okunmuş bildirimlerin temizlenmesi (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0029-plan.md`
 - Self-critique: done (G1–G4, 2026-12-29, Okan Özkan, önerilerin tamamı ön onayla kabul; spec onayı: Okan Özkan, 2026-12-29, ön onay)
@@ -34,20 +34,20 @@ Netleştirme kararları (S1–S4, 2026-12-29, Okan Özkan, ön onayla kabul; her
   Panelin, sayfanın ve zilin görünüşü değişmez.
 
 ## Changed behavior
-- [ ] CB-1 — Okunmasının üzerinden 90 günden fazla geçmiş okunmuş bildirimler, hangi kullanıcıya ait olursa olsun silinir (S1).
-- [ ] CB-2 — Sınır: okunmasının üzerinden tam 90 gün geçmiş bildirim kalır; daha yeni okunmuşlar kalır; okunmamışlar,
+- [x] CB-1 — Okunmasının üzerinden 90 günden fazla geçmiş okunmuş bildirimler, hangi kullanıcıya ait olursa olsun silinir (S1).
+- [x] CB-2 — Sınır: okunmasının üzerinden tam 90 gün geçmiş bildirim kalır; daha yeni okunmuşlar kalır; okunmamışlar,
   olayları ne kadar eski olursa olsun kalır (S1, S2) (G1, G2).
-- [ ] CB-3 — Temizlik açılıştan 1 dakika sonra ilk kez, sonra her 24 saatte bir kendiliğinden çalışır; ayar kapalıyken
+- [x] CB-3 — Temizlik açılıştan 1 dakika sonra ilk kez, sonra her 24 saatte bir kendiliğinden çalışır; ayar kapalıyken
   hiç çalışmaz, bekleyiş bile kurmaz (S3).
-- [ ] CB-4 — Bir tur veritabanı hatasıyla biterse uyarı log'u yazılır, uygulama yanıt vermeye devam eder ve sonraki tur
+- [x] CB-4 — Bir tur veritabanı hatasıyla biterse uyarı log'u yazılır, uygulama yanıt vermeye devam eder ve sonraki tur
   yeniden çalışır (S3).
-- [ ] CB-5 — Her tur silinen bildirim sayısını log'a yazar; log satırlarında alıcı kimliği, Talep No ya da başlık yoktur (S3).
+- [x] CB-5 — Her tur silinen bildirim sayısını log'a yazar; log satırlarında alıcı kimliği, Talep No ya da başlık yoktur (S3).
 
 ## Preserved behavior
-- [ ] PB-1 — Temizlikten sonra kullanıcının listesi kalan bildirimleri en yeni üstte gösterir, toplam yalnızca
+- [x] PB-1 — Temizlikten sonra kullanıcının listesi kalan bildirimleri en yeni üstte gösterir, toplam yalnızca
   kalanları sayar; okunmamış sayısı değişmez (S4).
-- [ ] PB-2 — Bildirim oluşturma, listeleme, sayma ve okundu işaretleme bugünkü gibi çalışır (spec 0015 AC-1…AC-10).
-- [ ] PB-3 — Oturum kaydı temizliği (spec 0027) bugünkü gibi çalışır ve test sunucularında kapalı başlar.
+- [x] PB-2 — Bildirim oluşturma, listeleme, sayma ve okundu işaretleme bugünkü gibi çalışır (spec 0015 AC-1…AC-10).
+- [x] PB-3 — Oturum kaydı temizliği (spec 0027) bugünkü gibi çalışır ve test sunucularında kapalı başlar.
 
 ## Out of scope
 - Kişisel veri saklama süreleri ve KVKK (B-2): 90 gün o kararla yeniden ele alınabilir.
@@ -61,7 +61,16 @@ haberdir ve sayaçta görünür (G2); süre sabittir, ayar yalnızca açar/kapat
 uygulama kapanırken süren bir tur iptal edilir ve kapanışı bekletmez (G4).
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 1 / 0 / 0 (review: 0; VERIFY: 1 Info real — yalnızca eşleme tablosu, A-2) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (ship anında) |
