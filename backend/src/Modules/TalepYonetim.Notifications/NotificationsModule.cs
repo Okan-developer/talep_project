@@ -29,6 +29,8 @@ public static class NotificationsModule
         services.AddScoped<IDomainEventSubscriber<RequestReleased>, RequestNotificationHandlers>(); // spec 0023
         services.AddScoped<NotificationQueries>();
         services.AddScoped<MarkReadHandlers>();
+        services.AddOptions<NotificationCleanupOptions>().BindConfiguration(NotificationCleanupOptions.Section); // spec 0029
+        services.AddHostedService<NotificationCleanup>();
         return services;
     }
 
